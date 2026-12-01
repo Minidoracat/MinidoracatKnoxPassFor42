@@ -33,7 +33,9 @@ end
 local function restore()
     for i = #guard, 1, -1 do
         local c, x0, y0 = guard[i][1], guard[i][2], guard[i][3]
-        if not c:isDead() and c:getCurrentSquare() then   -- 這一幀死掉、移出世界的不碰（放回會把牠加回格子）
+        -- 這一幀被打死、還沒變屍體的照樣放回（屍體才躺在門外）；已變屍體移出世界的 getCurrentSquare 是 nil
+        -- （IsoDeadBody.java:394-395、IsoMovingObject.java:743），不碰：放回會把牠加回格子
+        if c:getCurrentSquare() then
             for _, p in ipairs(flipped) do
                 if crossed(p, x0, y0, c:getX(), c:getY()) then
                     c:setForceX(x0)

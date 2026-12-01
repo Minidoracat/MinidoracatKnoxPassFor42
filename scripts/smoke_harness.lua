@@ -471,7 +471,8 @@ local function newZombie(x, y)
         __index = {
             getX = function(s) return s._x end, getY = function(s) return s._y end, getZ = function() return 0 end,
             getInventory = function(s) return s._inv end,   -- 殭屍沒有鑰匙（ToggleDoorActual 照樣查，IsoDoor.java:1382）
-            getCurrentSquare = function(s) return square(math.floor(s._x), math.floor(s._y), 0) end, isDead = Player.isDead, setForceX = Player.setForceX,
+            getCurrentSquare = function(s) return not s._gone and square(math.floor(s._x), math.floor(s._y), 0) or nil end,   -- _gone：變屍體移出世界
+            isDead = Player.isDead, setForceX = Player.setForceX,
             setForceY = Player.setForceY, setCurrentSquareFromPosition = Player.setCurrentSquareFromPosition,
             setMovingSquareNow = Player.setMovingSquareNow,
         },
@@ -7183,16 +7184,19 @@ local function scenarioShootThrough()
     fire("OnTick")
     check(all(see, isClosed) and all(others, isClosed), "下一次 OnTick 全部關回")
     local lx, ly = arm[1]:getSquare():getX(), arm[1]:getSquare():getY()   -- 北向門線 y = ly
-    local pushing, inside, along, dying = newZombie(lx, ly - 1), newZombie(lx, ly), newZombie(lx + 1, ly - 1), newZombie(lx - 1, ly - 1)
+    local pushing, inside, along = newZombie(lx, ly - 1), newZombie(lx, ly), newZombie(lx + 1, ly - 1)
+    local dying, corpse = newZombie(lx - 1, ly - 1), newZombie(lx + 1, ly)
     fire("OnWeaponSwingHitPoint", me, gun())
     pushing._y = ly + 0.2              -- 暫開這一幀從北邊穿過門線
     inside._y = ly - 0.3               -- 從南邊穿到北邊
     along._x = lx + 1.9                -- 沿門線走，沒過線
-    dying._y, dying._dead = ly + 0.2, true
+    dying._y, dying._dead = ly + 0.2, true                        -- 這一槍打死、還沒變屍體
+    corpse._y, corpse._dead, corpse._gone = ly - 0.2, true, true  -- 這一幀已變屍體移出世界
     fire("OnTick")
     check(pushing._x == lx + 0.5 and pushing._y == ly - 0.5 and inside._y == ly + 0.5,
         "暫開那一幀跨過暫開門線的殭屍放回開槍那一刻的位置（兩個方向都擋）")
-    check(along._x == lx + 1.9 and along._y == ly - 0.5 and dying._y == ly + 0.2, "沒跨門線的照牠走；這一幀死掉的不碰")
+    check(dying._y == ly - 0.5, "這一幀被打死、還沒變屍體的也放回（屍體躺在門外）")
+    check(along._x == lx + 1.9 and along._y == ly - 0.5 and corpse._y == ly - 0.2, "沒跨門線的照牠走；已移出世界的不碰")
     check(not arm[1]:isAnimating() and not host:isAnimating() and arm[1]._smName == nil,
         "關回排在動畫補播之前：BarrierAnim 沒看到開關變化，不播開門動畫")
 
