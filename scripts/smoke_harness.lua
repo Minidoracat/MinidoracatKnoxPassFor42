@@ -1,5 +1,5 @@
 --[[
-煙霧測試：用假的 PZ 全域載入**真正的** MOD Lua（shared Core/Gates/Parts、server Ledger/Sensor/Server；不載 client），
+煙霧測試：用假的 PZ 全域載入**真正的** MOD Lua（shared Core/Gates/Parts/ShootThrough、server Ledger/Sensor/Server；不載 client），
 跑行為情境並斷言結果。
 
     lua scripts/smoke_harness.lua        （repo 根目錄執行；標準 Lua 5.3 以上：drainable mock 用 string.pack）
@@ -135,7 +135,7 @@ Capability = { CanOpenLockedDoors = "CanOpenLockedDoors", CanSetupSafehouses = "
 local W
 local function newWorld()
     return {
-        squares = {}, unloaded = {}, players = {}, locals = {}, zombies = {}, vehicles = {},
+        squares = {}, unloaded = {}, players = {}, locals = {}, zombies = {}, vehicles = {}, debugOpts = {},
         scripts = {}, template = nil, safehouse = {}, houseAt = {}, factions = {}, houses = {}, steam = false, hours = 1000, rand = 12345,
         nextItemId = 1233423, nextVid = 1,
         sent = {}, sendServerCalls = 0, itemStats = 0, removeSent = 0, addSent = 0, handsRemoved = 0,
@@ -148,6 +148,8 @@ local function newWorld()
         thumpSyncs = 0, modDataTx = 0,   -- IsoThumpable 在伺服器上改耐久時送出的同步（T:286-293）
     }
 end
+-- 除錯選項：沒有這個名字回 false（DebugOptions.getBoolean，DebugOptions.java:363-365）
+function getDebugOptions() return { getBoolean = function(_, name) return W.debugOpts[name] == true end } end
 -- MapObjects.OnLoadWithSprite（Lua/MapObjects.java:134-176）：每張 sprite 依 priority 各記一個回呼，同 priority 後來的
 -- 取代先來的（:141-153）。W.onLoadSprite[名稱][priority]；onLoad(名稱, priority) 取一個，loadSprite(物件) 模擬區塊載入時
 -- 引擎照 priority 由高到低逐一呼叫（:184-218）
@@ -762,7 +764,7 @@ function Door:ToggleDoorSilent()
     self._open = not self._open
     if self._closedName then self._spriteObj = namedSprite(self._open and self._openName or self._closedName) end
 end
-function Door:setOpen(b) self._open = b end   -- D:165-167：只設欄位，不 sync
+function Door:setOpen(b) self._open, self._rawOpen = b, true end   -- D:165-167：只設欄位，不換圖、不 sync
 function Door:changeSprite(d)                  -- D:3163-3165：照開關換 sprite，不 sync
     if d._closedName then d._spriteObj = namedSprite(d._open and d._openName or d._closedName) end
 end
@@ -927,10 +929,14 @@ IsoDoor = {
         return o._group.pieces[i]
     end,
     isDoubleDoorObstructed = function(o) return o._group.obstructed == true end,
-    -- 車庫門 index：關著 1–3、開著的 sprite 4–6 換算回 1–3（D:3035-3061）；Prev 往 x-1／y+1、Next 往 x+1／y-1（D:3064-3144）
+    -- 車庫門 index：看目前 sprite 的 GarageDoor 值（關門圖 1–3、開門圖 4–6）與 open 欄位，開著配關門圖回 -1（D:3035-3061）。
+    -- 只對被 setOpen 改過的片照這條算（_rawOpen）：其他測試直接設 _open 當成已同步，沒換圖。Prev 往 x-1／y+1、Next 往 x+1／y-1（D:3064-3144）
     getGarageDoorIndex = function(o)
-        if o and o._garage and o._square then return o._garage end
-        return -1
+        if not (o and o._garage and o._square) then return -1 end
+        if not (o._rawOpen and o._openName) then return o._garage end
+        local v = o._garage + (o:getSprite():getName() == o._openName and 3 or 0)
+        if not o._open then return v end
+        return v >= 4 and v - 3 or -1
     end,
     getGarageDoorPrev = function(o)
         local idx = IsoDoor.getGarageDoorIndex(o)
@@ -987,6 +993,14 @@ IsoDoor = {
 IsoFlagType = setmetatable({}, { __index = function(_, k) return k end })
 IsoPropertyType = setmetatable({}, { __index = function(_, k) return k end })
 IsoObjectType = setmetatable({}, { __index = function(_, k) return "type." .. k end })
+-- 看得穿的車道 tile 帶 doorTrans（build_barrier_tiles.py lane_props；build_model_gates.py slot_props 的 see_through：
+-- 單臂與雙桿閘門、鐵網大門 A 與上色款、鐵欄杆 C、滑動門 a／c／f／g／ablack）。鋼板、木板、捲門沒有
+local function seeThroughLane(prefix)
+    if prefix == "MinidoracatKnoxPass_barrier" or prefix == "MinidoracatKnoxPass_barrier2" or prefix == "MinidoracatKnoxPass_gate_c"
+        or string.match(prefix, "^MinidoracatKnoxPass_gate_a") then return true end
+    local look = string.match(prefix, "^MinidoracatKnoxPass_slide%d_(%l+)%d+[lr]$")
+    return look == "a" or look == "c" or look == "f" or look == "g" or look == "ablack"
+end
 -- 單一物件的 tile 屬性：Square:has 逐件看，IsoObject:getProperties（sprite 的屬性，IsoObject.java:3284-3286）看自己
 local function objHas(o, flag)
     local sp = o.getSprite and o:getSprite()
@@ -999,6 +1013,7 @@ local function objHas(o, flag)
     end
     -- 二樓隱形牆（WallN／W 載入時連帶設 cut，IsoWorld.java:894-918；索引單數是 N 邊）；_flags＝測試放的牆或門框
     if prefix == "MinidoracatKnoxPass_upperwall" and flag == (tonumber(i) % 2 == 1 and "cutN" or "cutW") then return true end
+    if flag == "doorTrans" and gd and seeThroughLane(prefix) then return true end
     return o._flags ~= nil and o._flags[flag] == true
 end
 function Square:has(flag)
@@ -1529,7 +1544,7 @@ end
 
 local KP
 local MOD_FILES = {
-    "MinidoracatKnoxPass/Core", "MinidoracatKnoxPass/Gates", "MinidoracatKnoxPass/Parts",
+    "MinidoracatKnoxPass/Core", "MinidoracatKnoxPass/Gates", "MinidoracatKnoxPass/Parts", "MinidoracatKnoxPass/ShootThrough",
     "MinidoracatKnoxPass/Ledger", "MinidoracatKnoxPass/Sensor", "MinidoracatKnoxPass/Server",
     "MinidoracatKnoxPass/Barrier", "MinidoracatKnoxPass/ReaderPost", "Items/MinidoracatKnoxPass_Distributions",
 }
@@ -6135,8 +6150,8 @@ local function scenarioRollFlood()
     -- 跨區塊的鏈只載入一部分：錨點關著、中間第 5 片開著（8500～44000：回送都到了之後，超過 30 秒上限＋QUIET；只改伺服器欄位）
     -- 時一直不補（補那片會連它的「開著」一起同步，客戶端整條打開），關上後重算
     case("靜候途中有一片開著", 250, 4500, function(t, owner, lanes)
-        if t == 8500 then lanes[5]:setOpen(true) end
-        if t == 44000 then lanes[5]:setOpen(false) end
+        if t == 8500 then lanes[5]._open = true end   -- 直接設欄位：當成已換圖的開著（setOpen 會走 _rawOpen 的引擎規則）
+        if t == 44000 then lanes[5]._open = false end
     end, 44000 + QUIET, 44000 + QUIET + 1000)
     -- A 回到門口就不走：靜候最多等 30 秒（從撐門到期、登記靜候起算），之後不看門口，鏈靜滿 QUIET 就補
     case("有人一直站在門口", 250, 4500, function(t, owner)
@@ -7117,6 +7132,88 @@ local function scenarioForceOpen()
     clean(from, "撬棍強開")
 end
 
+-- 隔著關著、看得穿的 Knox Pass 門開槍（shared/ShootThrough.lua）：開槍那一刻暫開，下一次 OnTick 關回
+local function scenarioShootThrough()
+    out("情境：隔著看得穿的門開槍")
+    freshWorld("sp")
+    local from = #logLines + 1
+    local me = newPlayer("me", 220, 104)
+    me._local = true
+    W.locals = { me }
+    local function gun(aimed)   -- 射程 20：命中名單 20 格，加中間片到門端 5 格
+        return { isAimedFirearm = function() return aimed ~= false end, getMaxRange = function() return 20 end,
+            getRangeMod = function() return 1 end }
+    end
+    local arm = buildBarrier(200, 100, "N", me)   -- 單臂閘門：車道 0..2
+    local mesh = buildModelGate("MinidoracatKnoxPass_gate_a", 0, 6, "N", true, 210, 100, me).lanes   -- 鐵網大門 A
+    local steel = buildModelGate("MinidoracatKnoxPass_slide1_b34l", 0, 3, "N", true, 230, 100, me, "L").lanes   -- 鋼板滑動門
+    local far = buildBarrier(300, 100, "N", me)   -- 有追蹤（120 格內），在射程外
+    local map = makeDoor("IsoDoor", 240, 100)     -- 地圖上看得穿的門，沒有 Knox Pass
+    map._flags = { doorTrans = true }
+    step()
+    local see = { arm[0], arm[1], arm[2] }
+    for k = 1, 6 do see[#see + 1] = mesh[k] end
+    local others = { steel[1], steel[2], steel[3], far[0], far[1], far[2], map }
+    local function all(list, fn)
+        for _, o in ipairs(list) do if not fn(o) then return false end end
+        return true
+    end
+    local function isOpen(o) return o:IsOpen() end
+    local function isClosed(o) return not o:IsOpen() end
+    local names = {}
+    for _, o in ipairs(see) do names[o] = o:getSprite():getName() end
+    check(all(see, isClosed) and all(others, isClosed), "開槍前門都關著")
+
+    fire("OnWeaponSwingHitPoint", me, gun())
+    check(all(see, isOpen) and all(see, function(o) return o._view.open == false and o:getSprite():getName() == names[o] end),
+        "開槍那一刻：射程內 Knox Pass 看得穿的門片（閘門、鐵網大門）當成開著；只改欄位，不同步、不換圖")
+    check(all(others, isClosed), "鋼板滑動門、射程外的閘門、沒有 Knox Pass 的地圖門照樣關著")
+    fire("OnWeaponSwingHitPoint", me, gun())   -- 同一槍觸發兩次（實機 shootgate-sp 1201d）
+    check(all(see, isOpen), "同一槍第二次觸發：門片照樣開著")
+    local host = mesh[KP.hostLane(6)]
+    fire("OnTick")
+    check(all(see, isClosed) and all(others, isClosed), "下一次 OnTick 全部關回")
+    check(not arm[1]:isAnimating() and not host:isAnimating() and arm[1]._smName == nil,
+        "關回排在動畫補播之前：BarrierAnim 沒看到開關變化，不播開門動畫")
+
+    local stranger = newPlayer("stranger", 221, 104)   -- 線上別人的角色（不是本機玩家）
+    fire("OnWeaponSwingHitPoint", stranger, gun())
+    fire("OnWeaponSwingHitPoint", me, gun(false))
+    fire("OnWeaponSwingHitPoint", newZombie(220, 104), gun())
+    check(all(see, isClosed), "別人開槍、近戰武器、殭屍：都不動門")
+
+    local mate = newPlayer("mate", 222, 104)   -- 分割畫面的第二位本機玩家
+    mate._local = true
+    W.locals = { me, mate }
+    fire("OnWeaponSwingHitPoint", me, gun())
+    fire("OnWeaponSwingHitPoint", mate, gun(false))
+    check(all(see, isClosed), "分割畫面：同一批更新裡另一位本機玩家近戰出手時，上一槍暫開的已關回")
+    fire("OnWeaponSwingHitPoint", me, gun())
+    fire("OnSave")
+    check(all(see, isClosed), "暫開到 OnTick 之間存檔：先關回，存檔裡不會是開著")
+    W.debugOpts["Threading.Animation"] = true
+    fire("OnWeaponSwingHitPoint", me, gun())
+    check(all(see, isClosed), "除錯選項背景動畫執行緒開著（命中先算完、事件晚到）：不暫開，照原版擋子彈")
+    W.debugOpts["Threading.Animation"] = nil
+    W.locals = { me }
+
+    arm[1]:ToggleDoor(me)   -- 真的開著的門：開槍後照樣開著
+    runMs(4250)
+    fire("OnWeaponSwingHitPoint", me, gun())
+    step()
+    check(arm[0]:IsOpen() and arm[1]:IsOpen() and arm[2]:IsOpen() and all({ mesh[1], mesh[6] }, isClosed),
+        "本來就開著的門不會被關上；暫開的照樣關回")
+    clean(from, "隔著看得穿的門開槍（SP）")
+
+    freshWorld()   -- 專用伺服器：沒有 BarrierAnim，命中封包也會觸發這個事件（PlayerHitPacket.java:225）
+    from = #logLines + 1
+    local lanes = buildBarrier(200, 100, "N", newPlayer("builder", 201, 103))
+    fire("OnWeaponSwingHitPoint", newPlayer("shooter", 201, 104), gun())
+    step()
+    check(not lanes[0]:IsOpen() and not lanes[1]:IsOpen(), "專用伺服器：不動門")
+    clean(from, "隔著看得穿的門開槍（伺服器）")
+end
+
 -- 讀頭的汽車電瓶（使用者 2026-11-12）：能管理的人裝上／取下，伺服器重驗；沒有電網與發電機時每開一次扣 0.5%（滿電 200 次），
 -- 有電網不扣；扣到不夠就不開；電瓶不會跟著讀頭或門消失
 local function scenarioBattery()
@@ -7297,7 +7394,7 @@ local tests = {
     scenarioPassThrough, scenarioZombieLock, scenarioLockHold, scenarioModelGates, scenarioUpperWall, scenarioLaggyEcho, scenarioRollFlood, scenarioRollFloodEdges,
     scenarioShare,
     scenarioCoManagers, scenarioOutsideSafehouse, scenarioWatchWalk, scenarioWatchMissing, scenarioNeatCrafting, scenarioWatchDrive, scenarioIndestructible,
-    scenarioRoadText, scenarioBasement, scenarioForceOpen,
+    scenarioRoadText, scenarioBasement, scenarioForceOpen, scenarioShootThrough,
     scenarioFlash,
     scenarioDismantle,
     scenarioBattery,

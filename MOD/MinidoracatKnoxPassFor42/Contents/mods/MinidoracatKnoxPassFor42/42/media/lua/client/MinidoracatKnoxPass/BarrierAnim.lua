@@ -41,6 +41,7 @@ local SWEEP_MS = 1000                                            -- 多久查一
 
 local tracked = {}   -- 掛模型那片 → { anchor, open, start, q, chan, tileset, base, close, rest, width, fast, ms, sm, want,
                      --   滑動門另有 stow, mark, byMark, mstart, mchan, mq, msm }
+A.hosts = tracked   -- 開槍時找附近看得穿的門（shared/ShootThrough.lua，只讀）
 local anchors = {}   -- 錨點 → 掛模型那片（那格還沒載入：false）
 local channels = {}  -- 通道名稱 → { sm = SpriteModel 腳本物件, user = 正在用的那片（標記的通道也記中間片） }
 local lastSweep = 0
