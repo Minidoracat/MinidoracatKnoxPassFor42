@@ -3,7 +3,7 @@
 -- 算開著（:7613-7614），所以打得穿。這裡在開槍那一刻（OnWeaponSwingHitPoint，CombatManager.java:987，早於算命中的 :1007）把
 -- 射程內關著、帶 doorTrans 的 Knox Pass 門片當成開著（IsoDoor.setOpen 只改欄位，IsoDoor.java:165：不換圖、不同步），下一次 OnTick
 -- 關回。只在開槍的本機玩家那邊做：命中由開槍的那台算。鋼板、木板、捲門沒有 doorTrans，照樣擋；地圖門與其他 MOD 的門不動
--- （2026-12-01 使用者裁定：只套 Knox Pass 自建、看得穿的門）。暫開到關回之間殭屍沒有穿門（shootgate-sp：12 隻推門、隔門開槍）。
+-- （2026-12-01 使用者裁定：只套 Knox Pass 自建、看得穿的門）。暫開到關回之間殭屍沒有穿門（shootgate-sp：12 隻推門、隔門開槍；hole=2 最壞情況）。
 -- 放 shared：同一事件照註冊順序呼叫（Event.java:31），shared 比 client、server 先載入（LuaManager.java:1248-1249，各 MOD 依序），
 -- 關回才排在 BarrierAnim、DriveWarn、Sensor 與之後載入的 MOD 讀門狀態的 OnTick 之前。專用伺服器沒有 BarrierAnim，也沒有本機玩家
 require "MinidoracatKnoxPass/Core"
@@ -14,7 +14,12 @@ local flipped = {}  -- 這一槍暫開的門片
 
 local function restore()
     for i = #flipped, 1, -1 do
-        flipped[i]:setOpen(false)
+        local p = flipped[i]
+        p:setOpen(false)
+        -- 暫開那一幀若有角色重建這個 chunk 的碰撞形狀快取，門會當成開著漏掉、留到下一次重算（CollideWithObstaclesPoly.java:838-852,
+        -- 894-929），推門的殭屍就能貼到門線上：關回後重算這一格清掉快取（IsoGridSquare.java:7381），下一次照關著的門重建
+        local sq = p:getSquare()
+        if sq then sq:RecalcProperties() end
         flipped[i] = nil
     end
 end

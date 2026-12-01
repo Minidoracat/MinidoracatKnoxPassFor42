@@ -583,6 +583,7 @@ function Square:transmitRemoveItemFromSquare(o, safelyRemove)
     end
 end
 function Square:RecalcAllWithNeighbours() end
+function Square:RecalcProperties() self._recalc = (self._recalc or 0) + 1 end   -- 只記次數（IsoGridSquare.java:7226-7390）
 function Square:setSquareChanged()   -- IsoGridSquare.java:4719-4724（這裡只模擬室內判定那段；尋路通知記在 W.pathChanged）
     W.pathChanged = W.pathChanged or {}
     W.pathChanged[self] = true
@@ -7173,6 +7174,9 @@ local function scenarioShootThrough()
     local host = mesh[KP.hostLane(6)]
     fire("OnTick")
     check(all(see, isClosed) and all(others, isClosed), "下一次 OnTick 全部關回")
+    local function recalced(o) return (o:getSquare()._recalc or 0) > 0 end
+    check(all(see, recalced) and all(others, function(o) return not recalced(o) end),
+        "關回時重算暫開過的那幾格（丟掉暫開時可能建好、少了門的碰撞形狀快取）；沒暫開的門不重算")
     check(not arm[1]:isAnimating() and not host:isAnimating() and arm[1]._smName == nil,
         "關回排在動畫補播之前：BarrierAnim 沒看到開關變化，不播開門動畫")
 
