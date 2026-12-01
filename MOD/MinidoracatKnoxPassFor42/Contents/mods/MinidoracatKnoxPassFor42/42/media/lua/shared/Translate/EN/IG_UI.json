@@ -408,5 +408,5 @@
     "IGUI_KnoxPass_MapNamesWorld": "Show gate types on the world map",
     "IGUI_KnoxPass_RoadText": "KNOX PASS text on barrier roads",
     "IGUI_KnoxPass_RoadText_tooltip": "The boom barrier and the double boom barrier have KNOX PASS painted on the road, so players can tell the gate stops vehicles. Untick to hide the text on your own screen only. The white stop line stays.",
-    "IGUI_KnoxPass_WhatsNew": "New: sliding gates. The gate slides along the fence line, so you can park right in front of it. Build menu: 7 looks, 3 widths, 2 heights."
+    "IGUI_KnoxPass_WhatsNew": "Fixed: you can now shoot zombies through closed Knox Pass gates you can see through, like chain-link and iron bars. The gate stays closed."
 }

@@ -391,6 +391,12 @@ Check that:
 [*] An unlocked gate can be opened by zombies when the server lets zombies open doors, as in vanilla.
 [*] To stop them from breaking it at all: ask the server owner to turn on the sandbox option "Gates with a reader can't be broken", or ask a server admin to tick "Indestructible" for that gate in the manage window.
 [/list]
+[h3]Can I shoot through a gate?[/h3]
+[list]
+[*] Through the ones you can see through: the Chain-link and Iron Bars two-story gates; the Chain-link, Black Chain-link, Iron Bars, Industrial Yellow and Barbed Wire sliding gates; and the Boom Barrier and Double Boom Barrier. Your shots hit the zombies behind it, and the gate stays closed and takes no damage from them.
+[*] Steel Plate, Wooden Planks and the garage roll-up doors can't be seen through, so they still stop bullets.
+[*] Closed chain-link gates that come with the map also stop bullets; that is the game's own rule.
+[/list]
 [h3]My teammate can't open the management window?[/h3]
 [list]
 [*] Only the owner, co-managers and server admins can; sharing with a faction or safehouse only covers opening and closing on foot.
