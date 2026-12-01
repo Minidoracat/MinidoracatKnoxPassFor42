@@ -4,9 +4,13 @@
 -- 射程內關著、帶 doorTrans 的 Knox Pass 門片當成開著（IsoDoor.setOpen 只改欄位，IsoDoor.java:165：不換圖、不同步），下一次 OnTick
 -- 關回。只在開槍的本機玩家那邊做：命中由開槍的那台算。鋼板、木板、捲門沒有 doorTrans，照樣擋；地圖門與其他 MOD 的門不動
 -- （2026-12-01 使用者裁定：只套 Knox Pass 自建、看得穿的門）。
--- 暫開這一幀，排在開槍者後面做碰撞的角色（每幀照 cell 物件清單排，MovingObjectUpdateScheduler.java:42-57）過門線不會被擋
--- （IsoDoor.TestCollide 只看 isOpen，IsoDoor.java:883-886），推門的殭屍會趁這一幀穿過去（shootgate-sp 鎖 30 FPS 實機 1201y）；
--- Lua 在這之間沒有掛點，所以開槍時記下門線兩側的角色，關回時把這一幀跨過暫開門線的放回開槍那一刻的位置，等於被門擋下。
+-- 關回：這一槍打到第一個角色時（OnWeaponHitCharacter，在 Hit 裡，IsoGameCharacter.java:6120；命中名單早已算完，CombatManager.java:1007，
+-- 之後不再看視線）就關回，其他角色這一幀還沒動。多人的擊退終點在 Hit 之後才算（CombatManager.java:1225），直線檢查看門開不開
+-- （HitReactionNetworkAI.java:224-228、IsoDoor.java:169-175），門開著會把門另一邊的終點送給伺服器，所以要在那之前關回。
+-- 沒打到角色的槍等到下一次 OnTick（或下一次出手、存檔）才關回；這段時間排在開槍者後面做碰撞的角色（每幀照 cell 物件清單排，
+-- MovingObjectUpdateScheduler.java:42-57）過門線不會被擋（IsoDoor.TestCollide 只看 isOpen，IsoDoor.java:883-886），推門的殭屍會趁這一幀
+-- 穿過去（shootgate-sp 鎖 30 FPS 實機 1201y）。Lua 在這之間沒有掛點，所以開槍時記下門線兩側的角色，關回時把跨過暫開門線的放回
+-- 開槍那一刻的位置，等於被門擋下。
 -- 放 shared：同一事件照註冊順序呼叫（Event.java:31），shared 比 client、server 先載入（LuaManager.java:1248-1249，各 MOD 依序），
 -- 關回才排在 BarrierAnim、DriveWarn、Sensor 與之後載入的 MOD 讀門狀態的 OnTick 之前。專用伺服器沒有 BarrierAnim，也沒有本機玩家
 require "MinidoracatKnoxPass/Core"
@@ -14,7 +18,7 @@ local KP = MinidoracatKnoxPass
 
 local REACH = 5     -- 中間片到門端最多幾格（最寬 9 格）
 local flipped = {}  -- 這一槍暫開的門片
-local guard = {}    -- 暫開時門線兩側的角色與當下的位置 { 角色, x, y }
+local guard = {}    -- 暫開時門線兩側的角色：{ c＝角色, x, y, z＝當下的位置, lanes＝牠旁邊暫開的門片 }
 
 -- 從 (x0,y0) 走到 (x1,y1) 有沒有穿過門片 p 的門線（北向＝那一格的北緣，西向＝西緣）
 local function crossed(p, x0, y0, x1, y1)
@@ -31,16 +35,23 @@ local function crossed(p, x0, y0, x1, y1)
 end
 
 local function restore()
+    local gone = {}   -- 暫開後被拆掉的門片：移出格子後 getSquare 照舊回原格（IsoObject.java:4580-4585），不能當成還在
+    for _, p in ipairs(flipped) do gone[p] = p:getObjectIndex() == -1 end
     for i = #guard, 1, -1 do
-        local c, x0, y0 = guard[i][1], guard[i][2], guard[i][3]
-        -- 這一幀被打死、還沒變屍體的照樣放回（屍體才躺在門外）；已變屍體移出世界的 getCurrentSquare 是 nil
+        local g = guard[i]
+        local c = g.c
+        -- 關著的門本來就擋不住的不放回：NoClip 玩家（IsoGridSquare.java:7448）、不碰撞的（上車、倒地，IsoMovingObject.java:901）、
+        -- 換了樓層的。這一幀被打死、還沒變屍體的照樣放回（屍體才躺在門外）；已變屍體移出世界的 getCurrentSquare 是 nil
         -- （IsoDeadBody.java:394-395、IsoMovingObject.java:743），不碰：放回會把牠加回格子
-        if c:getCurrentSquare() then
-            for _, p in ipairs(flipped) do
-                if crossed(p, x0, y0, c:getX(), c:getY()) then
-                    c:setForceX(x0)
-                    c:setForceY(y0)
+        local x1, y1 = c:getX(), c:getY()
+        if (x1 ~= g.x or y1 ~= g.y) and c:getCurrentSquare() and c:isCollidable() and c:getZ() == g.z
+                and not (instanceof(c, "IsoPlayer") and c:isNoClip()) then
+            for _, p in ipairs(g.lanes) do
+                if not gone[p] and crossed(p, g.x, g.y, x1, y1) then
+                    c:setForceX(g.x)
+                    c:setForceY(g.y)
                     c:setCurrentSquareFromPosition()
+                    c:setSquare(c:getCurrentSquare())   -- postupdate 結尾另記的格子（IsoMovingObject.java:1018），isExistInTheWorld 看它
                     c:setMovingSquareNow()
                     break
                 end
@@ -54,7 +65,8 @@ local function restore()
     end
 end
 
--- 門線兩側各一列、左右各多一格裡的角色（別人的玩家角色由網路同步，不記）
+-- 門線兩側各一列、左右各多一格裡的角色（一幀最多走 1 格，IsoMovingObject.java:852-857，跨得過這片門線的都在裡面；
+-- 別人的玩家角色由網路同步，不記）。只跟這片比對，樓上樓下、遠處的門片不算
 local function watch(p, seen)
     local sq = p:getSquare()
     local x, y, z = sq:getX(), sq:getY(), sq:getZ()
@@ -67,9 +79,14 @@ local function watch(p, seen)
             local list = s and s:getMovingObjects()
             for i = 0, (list and list:size() or 0) - 1 do
                 local c = list:get(i)
-                if not seen[c] and instanceof(c, "IsoGameCharacter") and not (instanceof(c, "IsoPlayer") and not c:isLocalPlayer()) then
-                    seen[c] = true
-                    guard[#guard + 1] = { c, c:getX(), c:getY() }
+                if instanceof(c, "IsoGameCharacter") and not (instanceof(c, "IsoPlayer") and not c:isLocalPlayer()) then
+                    local g = seen[c]
+                    if not g then
+                        g = { c = c, x = c:getX(), y = c:getY(), z = c:getZ(), lanes = {} }
+                        seen[c] = g
+                        guard[#guard + 1] = g
+                    end
+                    g.lanes[#g.lanes + 1] = p
                 end
             end
         end
@@ -86,7 +103,7 @@ local function onSwing(owner, weapon)
     if getDebugOptions():getBoolean("Threading.Animation") then return end
     local reach = weapon:getMaxRange(owner) * weapon:getRangeMod(owner) + REACH   -- 命中名單的距離（CombatManager.java:2040）
     local x, y = owner:getX(), owner:getY()
-    local seen = {}
+    local seen
     for host in pairs(A.hosts) do
         local sq = host:getSquare()
         if sq and math.abs(sq:getX() - x) <= reach and math.abs(sq:getY() - y) <= reach then
@@ -97,6 +114,7 @@ local function onSwing(owner, weapon)
                 if not p:IsOpen() and p:getProperties():has("doorTrans") then
                     p:setOpen(true)
                     flipped[#flipped + 1] = p
+                    seen = seen or {}
                     watch(p, seen)
                 end
                 p = nextLane
@@ -106,5 +124,6 @@ local function onSwing(owner, weapon)
 end
 
 Events.OnWeaponSwingHitPoint.Add(onSwing)
+Events.OnWeaponHitCharacter.Add(function() if flipped[1] then restore() end end)
 Events.OnTick.Add(restore)
 Events.OnSave.Add(restore)   -- 暫開到 OnTick 之間存檔（例外進救援存檔、別的 MOD 要求存檔）也不會把開著寫進存檔

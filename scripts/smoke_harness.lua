@@ -448,11 +448,15 @@ function Player:removeFromHands() W.handsRemoved = W.handsRemoved + 1 end
 function Player:getCurrentSquare() return square(math.floor(self._x), math.floor(self._y), math.floor(self._z)) end
 function Player:getOnlineID() return 1 end
 function Player:isLocalPlayer() return self._local == true end
--- 暫開那一幀跨過門線時，ShootThrough 把角色放回開槍那一刻的位置（IsoMovingObject.java:501-522、2040-2063、1936-1938）
+-- 暫開那一幀跨過門線時，ShootThrough 把角色放回開槍那一刻的位置（IsoMovingObject.java:501-522、2040-2063、1936-1938）；
+-- 關著的門擋不住的（NoClip、不碰撞）不放回（IsoGridSquare.java:7448、IsoMovingObject.java:901）
 function Player:isDead() return self._dead == true end
+function Player:isCollidable() return self._noCollide ~= true end
+function Player:isNoClip() return self._noclip == true end
 function Player:setForceX(x) self._x = x end
 function Player:setForceY(y) self._y = y end
 function Player:setCurrentSquareFromPosition() end
+function Player:setSquare(sq) self._sq = sq end   -- IsoObject.java:1063-1065；isExistInTheWorld 看它（IsoMovingObject.java:2348-2350）
 function Player:setMovingSquareNow() end
 
 -- 預設身上帶一把螺絲起子（裝拆讀頭伺服器會重驗）；opts.screwdriver＝false 時不帶
@@ -469,12 +473,12 @@ end
 local function newZombie(x, y)
     local zb = new("IsoZombie", {
         __index = {
-            getX = function(s) return s._x end, getY = function(s) return s._y end, getZ = function() return 0 end,
+            getX = function(s) return s._x end, getY = function(s) return s._y end, getZ = function(s) return s._z or 0 end,
             getInventory = function(s) return s._inv end,   -- 殭屍沒有鑰匙（ToggleDoorActual 照樣查，IsoDoor.java:1382）
-            getCurrentSquare = function(s) return not s._gone and square(math.floor(s._x), math.floor(s._y), 0) or nil end,   -- _gone：變屍體移出世界
-            isDead = Player.isDead, setForceX = Player.setForceX,
+            getCurrentSquare = function(s) return not s._gone and square(math.floor(s._x), math.floor(s._y), s._z or 0) or nil end,   -- _gone：變屍體移出世界
+            isDead = Player.isDead, isCollidable = Player.isCollidable, setForceX = Player.setForceX,
             setForceY = Player.setForceY, setCurrentSquareFromPosition = Player.setCurrentSquareFromPosition,
-            setMovingSquareNow = Player.setMovingSquareNow,
+            setSquare = Player.setSquare, setMovingSquareNow = Player.setMovingSquareNow,
         },
     }, { _x = x + 0.5, _y = y + 0.5, _inv = newContainer() })
     W.zombies[#W.zombies + 1] = zb
@@ -7197,6 +7201,22 @@ local function scenarioShootThrough()
         "暫開那一幀跨過暫開門線的殭屍放回開槍那一刻的位置（兩個方向都擋）")
     check(dying._y == ly - 0.5, "這一幀被打死、還沒變屍體的也放回（屍體躺在門外）")
     check(along._x == lx + 1.9 and along._y == ly - 0.5 and corpse._y == ly - 0.2, "沒跨門線的照牠走；已移出世界的不碰")
+    check(pushing._sq == pushing:getCurrentSquare() and pushing._sq:getY() == ly - 1,
+        "放回時連角色記的格子一起改回（isExistInTheWorld 看它，不然找不到牠）")
+    fire("OnWeaponSwingHitPoint", me, gun())
+    fire("OnWeaponHitCharacter", me, pushing, gun(), 1)
+    check(all(see, isClosed), "打到第一個角色就關回：多人的擊退終點在這之後才算，看得到門")
+    -- 關著的門本來就擋不住的照牠走：NoClip 的本機玩家、不碰撞的（上車、倒地）；暫開後被拆掉的那片也不算門
+    local ghost, lying, hole = newPlayer("ghost", lx - 1, ly - 1), newZombie(lx, ly - 1), newZombie(lx + 1, ly - 1)
+    ghost._local, ghost._noclip, lying._noCollide = true, true, true
+    fire("OnWeaponSwingHitPoint", me, gun())
+    local sq2, idx2 = arm[2]:getSquare(), arm[2]:getObjectIndex() + 1
+    table.remove(sq2._objects, idx2)   -- 引擎移出格子時不清 square（IsoObject.java:4580-4585）
+    ghost._y, lying._y, hole._y = ly + 0.2, ly + 0.2, ly + 0.2
+    fire("OnTick")
+    table.insert(sq2._objects, idx2, arm[2])
+    check(ghost._y == ly + 0.2 and lying._y == ly + 0.2 and hole._y == ly + 0.2,
+        "NoClip 玩家、不碰撞的角色、走過剛被拆掉那片的：照牠走，不放回")
     check(not arm[1]:isAnimating() and not host:isAnimating() and arm[1]._smName == nil,
         "關回排在動畫補播之前：BarrierAnim 沒看到開關變化，不播開門動畫")
 
@@ -7227,6 +7247,20 @@ local function scenarioShootThrough()
     step()
     check(arm[0]:IsOpen() and arm[1]:IsOpen() and arm[2]:IsOpen() and all({ mesh[1], mesh[6] }, isClosed),
         "本來就開著的門不會被關上；暫開的照樣關回")
+    -- 西向門（門線＝那一格的西緣）。只跟開槍那一刻在旁邊的門片比：從這座門邊瞬移過遠處那座門的門線（測試才走得出來，
+    -- 等於樓上樓下的門片）不放回
+    local west = buildBarrier(236, 90, "W", me)   -- 車道 5、4、3 在 y＝90、91、92，門柱在 93
+    step()
+    local diag, past, warp = newZombie(235, 91), newZombie(235, 93), newZombie(235, 90)
+    fire("OnWeaponSwingHitPoint", me, gun())
+    check(west[4]:IsOpen() and mesh[3]:IsOpen(), "西向閘門與鐵網大門都暫開")
+    diag._x, diag._y = 236.3, 91.9   -- 斜著過 x＝236，在 y≈91.75（車道 4）
+    past._x, past._y = 236.2, 93.8   -- 過 x＝236 的地方在 y≈93.7：門柱那格，不是車道
+    warp._x, warp._y = 212.5, 100.3  -- 跨鐵網大門的門線（y＝100）在 x≈213.2
+    fire("OnTick")
+    check(diag._x == 235.5 and diag._y == 91.5, "西向門：斜著穿過門線，x、y 都放回")
+    check(past._x == 236.2 and past._y == 93.8, "西向門：從門端外面過門線延長線的照牠走")
+    check(warp._x == 212.5 and warp._y == 100.3, "只跟開槍那一刻在旁邊的門片比：遠處（樓上樓下）的門片不算")
     clean(from, "隔著看得穿的門開槍（SP）")
 
     freshWorld()   -- 專用伺服器：沒有 BarrierAnim，命中封包也會觸發這個事件（PlayerHitPacket.java:225）
