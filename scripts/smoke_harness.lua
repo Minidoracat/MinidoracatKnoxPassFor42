@@ -448,6 +448,12 @@ function Player:removeFromHands() W.handsRemoved = W.handsRemoved + 1 end
 function Player:getCurrentSquare() return square(math.floor(self._x), math.floor(self._y), math.floor(self._z)) end
 function Player:getOnlineID() return 1 end
 function Player:isLocalPlayer() return self._local == true end
+-- 暫開那一幀跨過門線時，ShootThrough 把角色放回開槍那一刻的位置（IsoMovingObject.java:501-522、2040-2063、1936-1938）
+function Player:isDead() return self._dead == true end
+function Player:setForceX(x) self._x = x end
+function Player:setForceY(y) self._y = y end
+function Player:setCurrentSquareFromPosition() end
+function Player:setMovingSquareNow() end
 
 -- 預設身上帶一把螺絲起子（裝拆讀頭伺服器會重驗）；opts.screwdriver＝false 時不帶
 local function newPlayer(name, x, y, opts)
@@ -465,6 +471,9 @@ local function newZombie(x, y)
         __index = {
             getX = function(s) return s._x end, getY = function(s) return s._y end, getZ = function() return 0 end,
             getInventory = function(s) return s._inv end,   -- 殭屍沒有鑰匙（ToggleDoorActual 照樣查，IsoDoor.java:1382）
+            getCurrentSquare = function(s) return square(math.floor(s._x), math.floor(s._y), 0) end, isDead = Player.isDead, setForceX = Player.setForceX,
+            setForceY = Player.setForceY, setCurrentSquareFromPosition = Player.setCurrentSquareFromPosition,
+            setMovingSquareNow = Player.setMovingSquareNow,
         },
     }, { _x = x + 0.5, _y = y + 0.5, _inv = newContainer() })
     W.zombies[#W.zombies + 1] = zb
@@ -583,7 +592,6 @@ function Square:transmitRemoveItemFromSquare(o, safelyRemove)
     end
 end
 function Square:RecalcAllWithNeighbours() end
-function Square:RecalcProperties() self._recalc = (self._recalc or 0) + 1 end   -- 只記次數（IsoGridSquare.java:7226-7390）
 function Square:setSquareChanged()   -- IsoGridSquare.java:4719-4724（這裡只模擬室內判定那段；尋路通知記在 W.pathChanged）
     W.pathChanged = W.pathChanged or {}
     W.pathChanged[self] = true
@@ -7174,9 +7182,17 @@ local function scenarioShootThrough()
     local host = mesh[KP.hostLane(6)]
     fire("OnTick")
     check(all(see, isClosed) and all(others, isClosed), "下一次 OnTick 全部關回")
-    local function recalced(o) return (o:getSquare()._recalc or 0) > 0 end
-    check(all(see, recalced) and all(others, function(o) return not recalced(o) end),
-        "關回時重算暫開過的那幾格（丟掉暫開時可能建好、少了門的碰撞形狀快取）；沒暫開的門不重算")
+    local lx, ly = arm[1]:getSquare():getX(), arm[1]:getSquare():getY()   -- 北向門線 y = ly
+    local pushing, inside, along, dying = newZombie(lx, ly - 1), newZombie(lx, ly), newZombie(lx + 1, ly - 1), newZombie(lx - 1, ly - 1)
+    fire("OnWeaponSwingHitPoint", me, gun())
+    pushing._y = ly + 0.2              -- 暫開這一幀從北邊穿過門線
+    inside._y = ly - 0.3               -- 從南邊穿到北邊
+    along._x = lx + 1.9                -- 沿門線走，沒過線
+    dying._y, dying._dead = ly + 0.2, true
+    fire("OnTick")
+    check(pushing._x == lx + 0.5 and pushing._y == ly - 0.5 and inside._y == ly + 0.5,
+        "暫開那一幀跨過暫開門線的殭屍放回開槍那一刻的位置（兩個方向都擋）")
+    check(along._x == lx + 1.9 and along._y == ly - 0.5 and dying._y == ly + 0.2, "沒跨門線的照牠走；這一幀死掉的不碰")
     check(not arm[1]:isAnimating() and not host:isAnimating() and arm[1]._smName == nil,
         "關回排在動畫補播之前：BarrierAnim 沒看到開關變化，不播開門動畫")
 
