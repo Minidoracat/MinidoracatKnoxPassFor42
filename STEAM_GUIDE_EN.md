@@ -264,6 +264,7 @@ One leaf slides along the fence line and stows to one side, so nothing swings ou
 [*] [b]Opening and closing[/b]: boom barriers, garage roll-up doors, two-story gates and garage doors stay locked while open, so without the key use "Close with Knox Pass" to shut them; other gates are unlocked to open and locked again once closed.
 [*] [b]Original keys[/b]: a house door's original key keeps working, so whoever holds that key can still open it.
 [*] [b]Your old locks stay intact[/b]: a map door that was locked goes back to exactly the same kind of lock after closing, so its original key still works.
+[*] [b]Player-built doors[/b]: doors from the vanilla build menu have only one kind of lock, so once the Knox Pass lock is on, turning it off or removing the reader leaves them without a key lock; lock them again with your own key.
 [*] [b]Gates locked before this update[/b]: they get the new lock automatically; there's nothing to set again.
 [/list]
 [h3]Opening and closing on foot[/h3]
