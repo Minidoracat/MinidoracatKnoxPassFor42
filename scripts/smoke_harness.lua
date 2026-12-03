@@ -2647,27 +2647,32 @@ local function scenarioUninstallOpen()
     runMs(10000)
     check(c.door:IsOpen(), "拆掉後 Knox Pass 不再管這扇門")
 
+    -- 玩家建造的門只有一種鎖（Knox 門鎖就是鑰匙鎖）：拿掉 Knox 門鎖一律解鎖，開著時拆和關著時拆一樣（Gates.lua thumpAdapter）
     local d = gate(400, { cls = "IsoThumpable", keyId = 990, lockedByKey = true })
     cmd(d.owner, "lock", { key = d.key, on = true })
     openBy(d)
     check(d.door:IsOpen() and not d.door:isLockedByKey(), "Knox Pass 開著玩家建造的門（原本有鑰匙鎖）")
     check(uninstall(d) and not d.door:IsOpen(), "拆讀頭並關門")
-    check(d.door:isLockedByKey() and d.door._view.lockedByKey == true and d.door:getKeyId() == 990,
-        "IsoThumpable：拿掉門鎖後仍鎖回 lockedByKey 並同步")
+    check(not d.door:isLockedByKey() and not d.door:isLocked() and d.door._view.lockedByKey ~= true and d.door._view.locked ~= true,
+        "IsoThumpable：拆讀頭後沒鎖（伺服器與客戶端），和關著時拆一樣")
 
     -- 雙開門：關門時第 2、3 片重建，鎖要還原在關好後的那四片上（不是關門前取的舊門片）
+    -- 玩家建造的門不還原鑰匙鎖，用原本只有 locked 驗
     for i, cls in ipairs({ "IsoDoor", "IsoThumpable" }) do
+        local keyed = cls == "IsoDoor"
         local e = gate(400 + i * 100, { double = true, cls = cls })
         for _, p in ipairs(e.group.pieces) do
-            p._keyId, p._lockedByKey, p._locked = 991, true, true
+            p._keyId, p._lockedByKey, p._locked = 991, keyed, true
             syncView(p)
         end
         cmd(e.owner, "lock", { key = e.key, on = true })
         openBy(e)
-        check(e.door:IsOpen() and rec(e).keyed == 2, cls .. " 雙開門：Knox Pass 開著（原本是鑰匙鎖）")
+        check(e.door:IsOpen() and rec(e).keyed == (keyed and 2 or 1), cls .. " 雙開門：Knox Pass 開著（記下原本的鎖）")
         check(uninstall(e) and not e.door:IsOpen(), cls .. " 雙開門：拆讀頭並關門")
-        check(allPieces(e, function(p) return p:isLockedByKey() and p._view.lockedByKey == true and p._modData.CustomLock == nil end),
-            cls .. " 雙開門：關好後四片（含重建片）都鎖回原本的鑰匙鎖並同步，沒有 CustomLock")
+        check(allPieces(e, function(p)
+            return p:isLocked() and p:isLockedByKey() == keyed and (p._view.lockedByKey == true) == keyed and p._view.locked == true
+                and p._modData.CustomLock == nil
+        end), cls .. " 雙開門：關好後四片（含重建片）都還原原本的鎖並同步，沒有 CustomLock")
     end
     clean(from, "門開著時拆讀頭")
 end
@@ -2718,8 +2723,8 @@ local function scenarioGarage()
     check(not a.door:IsOpen() and W.garageBlocked == blocked, "第 2 秒重試關上")
     check(allPieces(a, function(p)
         return not p:IsOpen() and p:isLockedByKey() and p._view.locked == true and p._view.lockedByKey == true
-            and p._modData.KnoxPassLocked == 1 and p._modData.CustomLock == true and p._view.modData.CustomLock == true
-    end), "關好後整組鎖回：Knox 門鎖是鑰匙鎖（車庫門 client 只收得到鑰匙鎖），原本的 locked 記成 1，並同步")
+            and p._modData.KnoxPassLocked == nil and p._modData.CustomLock == true and p._view.modData.CustomLock == true
+    end) and rec(a).was == 1, "關好後整組鎖回：Knox 門鎖是鑰匙鎖（車庫門 client 只收得到鑰匙鎖），原本的 locked 在帳本記成 1，並同步")
     step()   -- 關門時 client 回送的鑰匙鎖到伺服器（Door:syncIsoObject），之後才有人動手
     local holder = newPlayer("holder", 101, 103)
     holder._inv:AddItem(newKey(keyId))
@@ -2728,8 +2733,8 @@ local function scenarioGarage()
     orig[2]:ToggleDoor(holder)
     check(not a.door:IsOpen() and not a.door:isLockedByKey() and not a.door:isLocked(), "（引擎）有鑰匙的人用手開關：鎖被清掉")
     runMs(KP.Sensor.RELOCK_MS + KP.Sensor.QUIET_MS + 500)   -- 車庫門鏈被清過鎖：鏈靜下來 QUIET_MS 才補（Sensor.lua lockBack）
-    check(allPieces(a, function(p) return p:isLockedByKey() and p._view.locked == true and p._modData.KnoxPassLocked == 1 end),
-        "鏈靜下來後補回鑰匙鎖並同步，原本的鎖仍記成 1")
+    check(allPieces(a, function(p) return p:isLockedByKey() and p._view.locked == true end) and rec(a).was == 1,
+        "鏈靜下來後補回鑰匙鎖並同步，帳本裡原本的鎖仍是 1")
     check(cmd(a.owner, "lock", { key = a.key, on = false }).ok == true and allPieces(a, function(p)
         return p._modData.KnoxPassLocked == nil and p._modData.CustomLock == nil
     end), "關閉門鎖：拿掉 CustomLock 與標記")
@@ -4930,8 +4935,8 @@ local function scenarioZombieLock()
     check(a.door:IsOpen(), "（引擎基準）沒上鎖的門，會開門的殭屍打得開")
     a.door:ToggleDoor(a.owner)
     check(cmd(a.owner, "lock", { key = a.key, on = true }).ok == true and a.door._lockedByKey and a.door._view.locked == true
-        and a.door._modData.CustomLock == true and a.door._modData.KnoxPassLocked == true,
-        "開啟門鎖：CustomLock＋鑰匙鎖（記下原本沒鎖）並同步給 client")
+        and a.door._modData.CustomLock == true and a.door._modData.KnoxPassLocked == nil and rec(a).was == 0,
+        "開啟門鎖：CustomLock＋鑰匙鎖並同步給 client，帳本記下原本沒鎖（不寫進門片 modData）")
     zombieThump(a.door, zb)
     check(not a.door:IsOpen(), "上了 Knox 門鎖：client 上的殭屍打不開")
 
@@ -4950,7 +4955,7 @@ local function scenarioZombieLock()
     c.door._locked, c.door._lockedByKey, c.door._modData.KnoxPassLocked = false, false, nil
     syncView(c.door)
     runMs(5250)
-    check(c.door._lockedByKey and c.door._view.locked == true and c.door._modData.KnoxPassLocked == true,
+    check(c.door._lockedByKey and c.door._view.locked == true and rec(c).was == 0,
         "舊存檔只有 CustomLock 的門：5 秒內補上鑰匙鎖並同步")
     local syncs = 0
     local realSync = c.door.syncIsoObject
@@ -4966,8 +4971,8 @@ local function scenarioZombieLock()
     check(c.door:IsOpen(), "Knox Pass 開門")
     moveCar(vc, vc._x, vc._y + 40)
     runMs(2250)
-    check(not c.door:IsOpen() and c.door._locked and c.door._modData.KnoxPassLocked == true,
-        "關好後鎖回，仍記成 Knox Pass 補的鎖")
+    check(not c.door:IsOpen() and c.door._locked and rec(c).was == 0,
+        "關好後鎖回，帳本仍記原本沒鎖（補的鎖不當成原本的）")
     cmd(c.owner, "lock", { key = c.key, on = false })
     c.door:ToggleDoor(stranger)
     check(c.door:IsOpen(), "Knox Pass 開關過的門，關閉門鎖後誰都能開")
@@ -5031,7 +5036,7 @@ local function scenarioZombieLock()
     -- 原本只有 locked 的一般門（非車庫門，client 直接套用欄位、不回送）：Knox 門鎖補成鑰匙鎖，關閉門鎖後回到只有 locked
     local m = gate(700, { locked = true })
     cmd(m.owner, "lock", { key = m.key, on = true })
-    check(m.door._lockedByKey and m.door._modData.KnoxPassLocked == 1, "原本只有 locked 的門：補上鑰匙鎖，記成 1")
+    check(m.door._lockedByKey and m.door._modData.KnoxPassLocked == nil and rec(m).was == 1, "原本只有 locked 的門：補上鑰匙鎖，帳本記成 1")
     cmd(m.owner, "lock", { key = m.key, on = false })
     step()
     check(m.door._locked and not m.door._lockedByKey and m.door._view.locked == true and m.door._modData.KnoxPassLocked == nil,
@@ -7443,7 +7448,566 @@ local function scenarioBattery()
     clean(from, "讀頭的汽車電瓶")
 end
 
-local tests = {
+-- 伺服器不信門片 modData 裡 Knox Pass 自己的記錄（客戶端改得到，ObjectModDataPacket.java:50-72）：上 Knox 門鎖前的鎖別記帳本
+-- （rec.was，Sensor.lua S.lockKnox）、錨點判斷看帳本（ReaderPost.lua R.anchorKey）、墊高耐久的記錄被洗掉時還原成滿格
+-- （Sensor.lua shieldOne）。另含門開著時關門鎖的兩條路（X1 拆讀頭、X2 用手關）與帳本 version 1 存檔的搬移
+local function scenarioModDataTrust()
+    out("情境：門片 modData 不當依據")
+    local from = #logLines + 1
+    local function st(d) return "locked=" .. tostring(d._locked) .. " byKey=" .. tostring(d._lockedByKey) end
+    local function version1()   -- 存檔、把帳本降回 version 1、重開（升級前的存檔）
+        saveWorld()
+        SAVE.MinidoracatKnoxPass.state.version = 1
+        bootMod()
+    end
+    local function knoxOpen(g)
+        local v = car(g, 3, { tag = 0.5 })
+        register(g, v)
+        driver(v)
+        step()
+        return v
+    end
+    local function knoxClose(v)
+        moveCar(v, v._x, v._y + 40)
+        runMs(3000)
+    end
+
+    -- 有鑰匙的人用手開關（引擎清鎖）→ 巡檢補鎖 → 關門鎖／拆讀頭：原本的鑰匙鎖要在（巡檢不重記原本的鎖）
+    for _, how in ipairs({ "lockoff", "uninstall" }) do
+        freshWorld()
+        local g = gate(100, { lockedByKey = true, keyId = 4242 })
+        cmd(g.owner, "lock", { key = g.key, on = true })
+        local holder = newPlayer("holder", 100, 101)
+        holder._inv:AddItem(newKey(4242))
+        g.door:ToggleDoor(holder)
+        g.door:ToggleDoor(holder)
+        runMs(5250)
+        if how == "lockoff" then
+            cmd(g.owner, "lock", { key = g.key, on = false })
+        else
+            g.owner._inv:AddItem("Base.Screwdriver")
+            cmd(g.owner, "uninstall", { key = g.key })
+        end
+        check(g.door._lockedByKey == true and g.door._modData.CustomLock == nil,
+            "原本鑰匙鎖、有鑰匙的人手開手關過（" .. how .. "）：原本的鑰匙鎖還在，CustomLock 拿掉")
+    end
+    freshWorld()
+    local m = gate(100, { locked = true })
+    cmd(m.owner, "lock", { key = m.key, on = true })
+    m.door._locked, m.door._lockedByKey = false, false   -- 引擎清鎖（柵欄門試開之類）
+    runMs(5250)
+    cmd(m.owner, "lock", { key = m.key, on = false })
+    check(m.door._locked == true and m.door._lockedByKey == false, "原本只有 locked：引擎清鎖、補鎖後關門鎖，回到只有 locked")
+
+    -- 門片 modData 的 KnoxPassLocked 和帳本不一致：照帳本還原
+    freshWorld()
+    local g = gate(100, { lockedByKey = true, keyId = 4242 })
+    cmd(g.owner, "lock", { key = g.key, on = true })
+    g.door._modData.KnoxPassLocked = true
+    cmd(g.owner, "lock", { key = g.key, on = false })
+    check(g.door._lockedByKey == true, "門片記錄和帳本不一致（上鎖後）：關門鎖照帳本，原本的鑰匙鎖還在")
+    freshWorld()
+    g = gate(100)
+    cmd(g.owner, "lock", { key = g.key, on = true })
+    g.door._modData.KnoxPassLocked = nil
+    g.owner._inv:AddItem("Base.Screwdriver")
+    cmd(g.owner, "uninstall", { key = g.key })
+    check(g.door._lockedByKey == false and g.door._locked == false, "門片記錄和帳本不一致（上鎖後）：拆讀頭照帳本，Knox 補的鑰匙鎖拿掉")
+    freshWorld()
+    g = gate(100, { lockedByKey = true, keyId = 4242 })
+    g.door._modData.KnoxPassLocked = true   -- 還沒上 Knox 門鎖時就不一致
+    cmd(g.owner, "lock", { key = g.key, on = true })
+    cmd(g.owner, "lock", { key = g.key, on = false })
+    check(g.door._lockedByKey == true, "門片記錄和帳本不一致（上鎖前）：開關門鎖照帳本，原本的鑰匙鎖還在")
+    freshWorld()
+    g = gate(100, { lockedByKey = true, keyId = 4242 })
+    g.door._modData.KnoxPassLocked = true   -- 沒開 Knox 門鎖的門
+    local v = knoxOpen(g)
+    check(g.door:IsOpen(), "（前置）Knox Pass 開門")
+    knoxClose(v)
+    check(not g.door:IsOpen() and g.door._lockedByKey == true, "沒開門鎖的門、門片記錄和帳本不一致：Knox 開關一次照原本的鑰匙鎖鎖回")
+
+    -- 帳本 version 1 的存檔（原本的鎖別只在 modData）：門第一次被碰到時搬進帳本，之後再改 modData 沒影響
+    for _, c in ipairs({
+        { name = "原本沒鎖", kl = true, want = function(d) return not d._locked and not d._lockedByKey end },
+        { name = "原本只有 locked", opts = { locked = true }, kl = 1, want = function(d) return d._locked and not d._lockedByKey end },
+        { name = "原本鑰匙鎖", opts = { lockedByKey = true, keyId = 4242 }, want = function(d) return d._lockedByKey end },
+    }) do
+        freshWorld()
+        g = gate(100, c.opts)
+        cmd(g.owner, "lock", { key = g.key, on = true })
+        rec(g).was = nil
+        g.door._modData.KnoxPassLocked = c.kl
+        version1()
+        runMs(5250)
+        g.door._modData.KnoxPassLocked = (c.kl == nil) and true or nil
+        cmd(g.owner, "lock", { key = g.key, on = false })
+        check(c.want(g.door) and g.door._modData.CustomLock == nil and rec(g).oldLock == nil,
+            "帳本 version 1、" .. c.name .. "：巡檢搬進帳本，之後關門鎖照原本的鎖還原")
+    end
+    -- 升級當下門正被 Knox 開著（非車庫門：舊版開門時已清掉 modData 的記錄，原本的鎖在 rec.keyed）
+    for _, c in ipairs({
+        { name = "原本鑰匙鎖", opts = { lockedByKey = true, keyId = 4242 }, want = function(d) return d._lockedByKey end },
+        { name = "原本只有 locked", opts = { locked = true }, want = function(d) return d._locked and not d._lockedByKey end },
+        { name = "原本沒鎖", want = function(d) return not d._locked and not d._lockedByKey end },
+    }) do
+        freshWorld()
+        g = gate(100, c.opts)
+        cmd(g.owner, "lock", { key = g.key, on = true })
+        v = knoxOpen(g)
+        check(g.door:IsOpen(), "（前置）" .. c.name .. "：Knox 開門")
+        rec(g).was = nil
+        version1()
+        knoxClose(v)
+        check(not g.door:IsOpen() and g.door._lockedByKey and g.door._modData.CustomLock == true,
+            "（前置）" .. c.name .. "：升級後關好、鎖回 Knox 門鎖")
+        cmd(g.owner, "lock", { key = g.key, on = false })
+        check(c.want(g.door), "帳本 version 1、升級當下 Knox 開著（" .. c.name .. "）：之後關門鎖照原本的鎖還原")
+    end
+    -- 車庫門鏈 Knox 開著、門鎖已關還沒等到關好（unlockOnClose），這時升級
+    freshWorld()
+    local a = gate(100, { garage = true })
+    cmd(a.owner, "lock", { key = a.key, on = true })
+    step()
+    cmd(a.owner, "open", { key = a.key })
+    cmd(a.owner, "lock", { key = a.key, on = false })
+    check(a.door:IsOpen() and rec(a).unlockOnClose == true, "（前置）車庫門鏈 Knox 開著、門鎖待關")
+    rec(a).was = nil
+    for _, p in ipairs(a.group.pieces) do p._modData.KnoxPassLocked = 1 end   -- 舊版記在每片
+    version1()
+    runMs(15000)
+    -- MP 車庫門回不到只有 locked（客戶端回送 locked=false，zombielock-mp Z6）：只看鑰匙鎖與 CustomLock
+    check(allPieces(a, function(p) return not p:IsOpen() and not p._lockedByKey and p._modData.CustomLock == nil end),
+        "帳本 version 1、車庫門鏈門鎖待關：升級後關好，Knox 補的鑰匙鎖與 CustomLock 拿掉（關好時 " .. st(a.door) .. "）")
+
+    -- 錨點的讀頭標記被刪掉後錨點被移走：帳本照樣刪（同一格之後放上的門不會被當成登記的門）
+    freshWorld()
+    g = gate(100)
+    g.door._modData.KnoxPassReader = nil
+    g.door._square:transmitRemoveItemFromSquare(g.door, false)
+    step(); step()
+    check(rec(g) == nil, "錨點標記不見後移走錨點：帳本記錄刪除")
+    freshWorld()
+    SandboxVars.MinidoracatKnoxPass.Indestructible = true
+    g = gate(100, { double = true })
+    local ps = g.group.pieces
+    ps[1]._modData.KnoxPassReader = nil
+    for _, p in ipairs({ ps[1], ps[2] }) do p._square:transmitRemoveItemFromSquare(p, false) end
+    step(); step()
+    check(rec(g) == nil and ps[4]:getHealth() == 500 and ps[3]:getHealth() == 500,
+        "不會被破壞的雙開門、錨點標記不見後移走錨點那側：留下的片還原耐久、帳本刪除")
+    freshWorld()   -- 重啟前登記的、重啟後才裝的都要在錨點格索引裡
+    a = gate(100)
+    restart()
+    local b = gate(300)
+    a.door._modData.KnoxPassReader, b.door._modData.KnoxPassReader = nil, nil
+    a.door._square:transmitRemoveItemFromSquare(a.door, false)
+    b.door._square:transmitRemoveItemFromSquare(b.door, false)
+    step(); step()
+    check(rec(a) == nil and rec(b) == nil, "重啟前登記的與重啟後才裝的門，標記不見後移走：帳本都刪除")
+    freshWorld()
+    g = gate(100)
+    local other = makeDoor("IsoThumpable", 100, 100)
+    other._isDoor = false
+    check(KP.ReaderPost.anchorKey(other) == nil and KP.ReaderPost.anchorKey(g.door) == g.key, "錨點格上別的物件不算錨點，錨點本身照帳本")
+    other._square:transmitRemoveItemFromSquare(other, false)
+    step(); step()
+    check(rec(g) ~= nil, "錨點格上別的物件被移走：帳本不動")
+
+    -- 墊高耐久的記錄（門片 modData）被整表蓋掉（原版管理員選單切 CustomLock）：關掉後閘門車道回滿格
+    freshWorld()
+    local sb = SandboxVars.MinidoracatKnoxPass
+    local builder = newPlayer("builder", 401, 103)
+    local n = buildBarrier(400, 100, "N", builder)
+    step()
+    sb.Indestructible = true
+    runMs(5000)
+    for i = 0, 2 do
+        local copy = {}
+        for k, val in pairs(n[i]._view.modData or {}) do copy[k] = val end
+        n[i]._modData = copy
+    end
+    sb.Indestructible = false
+    runMs(5000)
+    check(n[0]:getHealth() == 1000 and n[1]:getHealth() == 1000 and n[2]:getHealth() == 1000,
+        "墊高記錄被整表寫回洗掉後關掉不會被破壞：閘門車道回 1000（不是 maxHealth 500）")
+
+    -- 門開著時關門鎖：X1 車庫門鏈 Knox 開著 → 關門鎖（等關好才套用）→ 拆讀頭
+    freshWorld()
+    a = gate(100, { garage = true })
+    cmd(a.owner, "lock", { key = a.key, on = true })
+    step()
+    check(cmd(a.owner, "open", { key = a.key }).ok == true and a.door:IsOpen(), "（前置）Knox 開車庫門")
+    cmd(a.owner, "lock", { key = a.key, on = false })
+    a.owner._inv:AddItem("Base.Screwdriver")
+    cmd(a.owner, "uninstall", { key = a.key })
+    step()
+    check(rec(a) == nil and allPieces(a, function(p)
+        return p._modData.CustomLock == nil and not p._lockedByKey and not p._view.lockedByKey
+    end), "Knox 開著時關門鎖再拆讀頭：CustomLock 與 Knox 補的鑰匙鎖都拿掉（伺服器與客戶端）")
+    -- X2 一般門：有鑰匙的人用手打開 → 擁有者關門鎖 → 手關
+    freshWorld()
+    g = gate(100)
+    cmd(g.owner, "lock", { key = g.key, on = true })
+    local holder = newPlayer("holder", 100, 101)
+    holder._inv:AddItem(newKey(g.door:getKeyId()))
+    g.door:ToggleDoor(holder)
+    check(g.door:IsOpen() and rec(g).open == nil, "（前置）有鑰匙的人用手打開")
+    cmd(g.owner, "lock", { key = g.key, on = false })
+    g.door:ToggleDoor(holder)
+    local sy = #(W.syncLog or {})
+    runMs(5250)
+    check(#(W.syncLog or {}) == sy, "手關時引擎已清鎖：巡檢拿 Knox 門鎖不再送門的同步（" .. (#(W.syncLog or {}) - sy) .. " 次）")
+    g.door:ToggleDoor(newPlayer("stranger", 100, 101))
+    check(g.door:IsOpen() and rec(g).unlockOnClose == nil, "手開著時關門鎖、再手關：5 秒內拿掉 Knox 門鎖，沒鑰匙的人打得開")
+    -- X2 的九格捲門版（兩個客戶端、B 卡 2 秒）：手開 → 關門鎖 → 手關 → 巡檢拿掉 Knox 門鎖，回送要收斂
+    freshWorld()
+    local owner = newPlayer("owner", 301, 101)
+    local rf = buildModelGate("MinidoracatKnoxPass_roll2f_industry", 6, 9, "N", false, 300, 100, owner)
+    step()
+    square(300, 100, 0)._grid = true
+    local lanes = rf.lanes
+    local key = cmd(owner, "install", { x = 301, y = 100, z = 0, index = lanes[2]:getObjectIndex(),
+        itemId = owner._inv:AddItem(READER):getID() }).key
+    cmd(owner, "lock", { key = key, on = true })
+    step()
+    W.echoLagMs = 250
+    addClient(2000)
+    local t0, echo55 = nowMs, nil
+    runMs(60000, function()
+        local t = nowMs - t0
+        if t == 750 then owner._x, owner._y = 301.5, 100.5 end
+        if t == 1000 then clientToggle(CLIENT_A, lanes[2]) end   -- 站在車道格按 E：手開
+        if t == 4000 then cmd(owner, "lock", { key = key, on = false }) end
+        if t == 6000 then clientToggle(CLIENT_A, lanes[2]) end   -- 手關
+        if t == 6250 then owner._x, owner._y = 301.5, 101.5 end
+        if t == 55000 then echo55 = W.echoQueued end
+    end)
+    local settled = true
+    for k = 1, 9 do
+        local p = lanes[k]
+        if p:IsOpen() or p:isLockedByKey() or p._modData.CustomLock ~= nil or p._view.open or p._viewB.open
+            or p._view.lockedByKey or p._viewB.lockedByKey then settled = false end
+    end
+    check(settled and W.echoQueued == echo55, "九格捲門手開著時關門鎖、再手關：伺服器與兩個客戶端都關著、沒鎖，55 秒後不再有回送")
+
+    -- 門開著時改門鎖：rec.keyed 與 rec.was 的交接
+    freshWorld()
+    g = gate(100)
+    cmd(g.owner, "lock", { key = g.key, on = true })
+    v = knoxOpen(g)
+    cmd(g.owner, "lock", { key = g.key, on = false })
+    knoxClose(v)
+    check(not g.door:IsOpen() and not g.door._locked and not g.door._lockedByKey and g.door._modData.CustomLock == nil,
+        "原本沒鎖：Knox 開著時關門鎖，關好後沒鎖")
+    freshWorld()
+    g = gate(100, { lockedByKey = true, keyId = 4242 })
+    cmd(g.owner, "lock", { key = g.key, on = true })
+    v = knoxOpen(g)
+    cmd(g.owner, "lock", { key = g.key, on = false })
+    knoxClose(v)
+    check(not g.door:IsOpen() and g.door._lockedByKey and g.door._modData.CustomLock == nil,
+        "原本鑰匙鎖：Knox 開著時關門鎖，關好後回到鑰匙鎖")
+    freshWorld()
+    g = gate(100)
+    cmd(g.owner, "lock", { key = g.key, on = true })
+    knoxClose(knoxOpen(g))
+    check(not g.door:IsOpen() and g.door._lockedByKey and rec(g).keyed == nil, "（前置）Knox 開關一次，關好鎖回")
+    cmd(g.owner, "lock", { key = g.key, on = false })
+    check(not g.door._locked and not g.door._lockedByKey, "原本沒鎖：Knox 開關一次後關門鎖，補的鎖不當成原本的")
+    freshWorld()
+    g = gate(100, { locked = true })
+    cmd(g.owner, "lock", { key = g.key, on = true })
+    knoxOpen(g)
+    g.door._obstructed = true
+    g.owner._inv:AddItem("Base.Screwdriver")
+    local syncs = #(W.syncLog or {})
+    local res = cmd(g.owner, "uninstall", { key = g.key })
+    check(res.ok == true and g.door:IsOpen() and not g.door._locked and not g.door._lockedByKey and #(W.syncLog or {}) == syncs,
+        "Knox 開著、擋住時拆讀頭：開著的門不上鎖、不多送同步（" .. (#(W.syncLog or {}) - syncs) .. " 次）")
+    freshWorld()
+    g = gate(100, { lockedByKey = true, keyId = 4242 })
+    v = knoxOpen(g)
+    check(g.door:IsOpen(), "（前置）Knox 開門")
+    cmd(g.owner, "lock", { key = g.key, on = true })
+    knoxClose(v)
+    check(not g.door:IsOpen() and g.door._lockedByKey and g.door._modData.CustomLock == true, "（前置）關好後套用 Knox 門鎖")
+    cmd(g.owner, "lock", { key = g.key, on = false })
+    check(g.door._lockedByKey == true, "Knox 開著時才開的門鎖：關門鎖後原本的鑰匙鎖還在")
+    -- 關門鎖後原本的鎖別要清掉，下次開門鎖重新記
+    freshWorld()
+    g = gate(100)
+    cmd(g.owner, "lock", { key = g.key, on = true })
+    cmd(g.owner, "lock", { key = g.key, on = false })
+    g.door._locked, g.door._lockedByKey = true, true   -- 有鑰匙的人鎖上
+    cmd(g.owner, "lock", { key = g.key, on = true })
+    cmd(g.owner, "lock", { key = g.key, on = false })
+    check(g.door._lockedByKey == true, "第二次開關門鎖：照這次上鎖前的鑰匙鎖還原")
+
+    -- 車庫門鏈的封包數不變（lockecho／rollflood 洪流對次數與順序敏感）：原本只有 locked 的三片
+    freshWorld()
+    g = gate(100, { garage = true })
+    local tx, sy = W.modDataTx, #(W.syncLog or {})
+    cmd(g.owner, "lock", { key = g.key, on = true })
+    local tx1, sy1 = W.modDataTx - tx, #(W.syncLog or {}) - sy
+    runMs(5250)
+    tx, sy = W.modDataTx, #(W.syncLog or {})
+    cmd(g.owner, "lock", { key = g.key, on = false })
+    check(tx1 == 4 and sy1 == 3 and W.modDataTx - tx == 4 and #(W.syncLog or {}) - sy == 3,
+        "車庫門鏈上鎖／關門鎖：每片各一次 transmitModData 與一次 SyncIsoObject（另加錨點標記一次）")
+    -- 原本鑰匙鎖的車庫門鏈：有鑰匙的人手開手關 → 靜候後補鎖 → 關門鎖，三片原本的鑰匙鎖還在
+    freshWorld()
+    g = gate(100, { garage = true })
+    for _, p in ipairs(g.group.pieces) do p._locked, p._lockedByKey = true, true; syncView(p) end
+    cmd(g.owner, "lock", { key = g.key, on = true })
+    step()
+    holder = newPlayer("holder", 101, 103)
+    holder._inv:AddItem(newKey(g.door:getKeyId()))
+    g.group.pieces[2]:ToggleDoor(holder)
+    step()
+    g.group.pieces[2]:ToggleDoor(holder)
+    runMs(KP.Sensor.RELOCK_MS + KP.Sensor.QUIET_MS + 500)
+    cmd(g.owner, "lock", { key = g.key, on = false })
+    check(allPieces(g, function(p) return p._lockedByKey == true and p._modData.CustomLock == nil end),
+        "原本鑰匙鎖的車庫門鏈：手開手關、補鎖後關門鎖，三片原本的鑰匙鎖還在")
+
+    -- X2 車庫門鏈：手關後還有片開著（跨區塊只載入一部分）先不拿 Knox 門鎖，那片關上後才拿
+    freshWorld()
+    g = gate(100, { garage = true })
+    cmd(g.owner, "lock", { key = g.key, on = true })
+    step()
+    holder = newPlayer("holder", 101, 103)
+    holder._inv:AddItem(newKey(g.door:getKeyId()))
+    g.group.pieces[2]:ToggleDoor(holder)
+    step()
+    cmd(g.owner, "lock", { key = g.key, on = false })
+    check(g.door:IsOpen() and rec(g).unlockOnClose == true, "（前置）車庫門鏈手開著時關門鎖")
+    g.group.pieces[2]:ToggleDoor(holder)
+    g.group.pieces[3]._open = true   -- 直接設欄位：當成晚載入、停在開著的片
+    runMs(5250)
+    check(rec(g).unlockOnClose == true and g.group.pieces[1]._modData.CustomLock == true,
+        "車庫門鏈手關後還有片開著：先不拿 Knox 門鎖")
+    g.group.pieces[3]._open = false
+    runMs(5250)
+    check(rec(g).unlockOnClose == nil and allPieces(g, function(p) return p._modData.CustomLock == nil and not p._lockedByKey end),
+        "那片關上後才拿掉 Knox 門鎖")
+
+    -- 玩家建造的門只有一種鎖（Knox 門鎖就是鑰匙鎖）：Knox 開著時關門鎖，關好後沒鎖
+    freshWorld()
+    g = gate(100, { cls = "IsoThumpable" })
+    cmd(g.owner, "lock", { key = g.key, on = true })
+    v = knoxOpen(g)
+    check(g.door:IsOpen(), "（前置）玩家建造的門：Knox 開門")
+    cmd(g.owner, "lock", { key = g.key, on = false })
+    knoxClose(v)
+    check(not g.door:IsOpen() and not g.door._lockedByKey and not g.door._locked, "玩家建造的門：Knox 開著時關門鎖，關好後沒鎖")
+    -- 上 Knox 門鎖前已是鑰匙鎖（原本的，或舊版留下、keyId 是 Knox 配的）：關門鎖照樣拿掉，同 0.13.4
+    freshWorld()
+    g = gate(100, { cls = "IsoThumpable", keyId = 990, lockedByKey = true })
+    cmd(g.owner, "lock", { key = g.key, on = true })
+    cmd(g.owner, "lock", { key = g.key, on = false })
+    check(not g.door._lockedByKey and not g.door._view.lockedByKey, "玩家建造的門上門鎖前已是鑰匙鎖：關門鎖後沒鎖（伺服器與客戶端）")
+    -- 帳本 version 1 的玩家建造門：搬進帳本時當成原本沒鎖，Knox 補的鑰匙鎖不會被當成原本的鎖鎖回
+    freshWorld()
+    g = gate(100, { cls = "IsoThumpable" })
+    cmd(g.owner, "lock", { key = g.key, on = true })
+    rec(g).was = nil
+    version1()
+    v = knoxOpen(g)
+    check(g.door:IsOpen(), "（前置）帳本 version 1 的玩家建造門：升級後 Knox 開門")
+    cmd(g.owner, "lock", { key = g.key, on = false })
+    knoxClose(v)
+    check(rec(g).was == nil and not g.door:IsOpen() and not g.door._lockedByKey,
+        "帳本 version 1 的玩家建造門：升級後 Knox 開著時關門鎖，關好後沒鎖")
+    -- 升級當下 Knox 開著、門鎖待關（舊版把 Knox 門鎖記成 keyed=2）：關好後不照它鎖回
+    freshWorld()
+    g = gate(100, { cls = "IsoThumpable" })
+    cmd(g.owner, "lock", { key = g.key, on = true })
+    v = knoxOpen(g)
+    cmd(g.owner, "lock", { key = g.key, on = false })
+    rec(g).was, rec(g).keyed = nil, 2
+    version1()
+    knoxClose(v)
+    check(not g.door:IsOpen() and not g.door._lockedByKey, "帳本 version 1、升級當下 Knox 開著且門鎖待關：關好後沒鎖")
+    -- 升級當下 Knox 開著、門是開著時才開門鎖的：舊版記的 keyed=1 是門上原本只有 locked，照舊還原
+    freshWorld()
+    g = gate(100, { cls = "IsoThumpable", locked = true })
+    v = knoxOpen(g)
+    cmd(g.owner, "lock", { key = g.key, on = true })
+    check(g.door:IsOpen() and rec(g).keyed == 1, "（前置）原本只有 locked 的玩家建造門，Knox 開著時才開門鎖")
+    rec(g).was = nil
+    version1()
+    knoxClose(v)
+    cmd(g.owner, "lock", { key = g.key, on = false })
+    check(not g.door:IsOpen() and g.door._locked == true and not g.door._lockedByKey,
+        "帳本 version 1、升級當下 Knox 開著、門開著時才開門鎖：關好、關門鎖後只有 locked")
+    -- 原本只有 locked：關著或 Knox 開著時關門鎖，都回到只有 locked；再按一次關門鎖也不變
+    for _, how in ipairs({ "closed", "open" }) do
+        freshWorld()
+        g = gate(100, { cls = "IsoThumpable", locked = true })
+        cmd(g.owner, "lock", { key = g.key, on = true })
+        if how == "open" then v = knoxOpen(g) end
+        cmd(g.owner, "lock", { key = g.key, on = false })
+        if how == "open" then knoxClose(v) end
+        cmd(g.owner, "lock", { key = g.key, on = false })
+        check(not g.door:IsOpen() and g.door._locked == true and not g.door._lockedByKey and g.door._view.locked == true,
+            "玩家建造的門原本只有 locked（" .. how .. "）：關門鎖後只有 locked，再按一次也不變")
+    end
+
+    -- 帳本 version 1 的車庫門鏈被有鑰匙的人手開手關（要先靜候才補鎖）：第一次巡檢就把舊記錄搬進帳本，不等補鎖
+    freshWorld()
+    a = gate(100, { garage = true })
+    cmd(a.owner, "lock", { key = a.key, on = true })
+    step()
+    rec(a).was = nil
+    for _, p in ipairs(a.group.pieces) do p._modData.KnoxPassLocked = 1 end
+    version1()
+    holder = newPlayer("holder", 101, 103)
+    holder._inv:AddItem(newKey(a.door:getKeyId()))
+    a.group.pieces[2]:ToggleDoor(holder)
+    step()
+    a.group.pieces[2]:ToggleDoor(holder)
+    check(not a.door:IsOpen() and not a.door._lockedByKey and a.door._modData.CustomLock == true and rec(a).oldLock == true,
+        "（前置）升級後還沒巡檢，鏈被手開手關")
+    runMs(KP.Sensor.RELOCK_MS + 250)
+    check(rec(a).oldLock == nil and rec(a).was == 1 and not a.door._lockedByKey,
+        "帳本 version 1、鏈在靜候補鎖：第一次巡檢就搬進帳本（原本只有 locked）")
+    -- 帳本 version 1、門鎖待關、鏈上還有片開著（跨區塊只載入一部分）：第一次巡檢就搬進帳本，鎖等那片關上才拿
+    freshWorld()
+    a = gate(100, { garage = true })
+    cmd(a.owner, "lock", { key = a.key, on = true })
+    step()
+    holder = newPlayer("holder", 101, 103)
+    holder._inv:AddItem(newKey(a.door:getKeyId()))
+    a.group.pieces[2]:ToggleDoor(holder)
+    step()
+    cmd(a.owner, "lock", { key = a.key, on = false })
+    a.group.pieces[2]:ToggleDoor(holder)
+    a.group.pieces[3]._open = true
+    rec(a).was = nil
+    for _, p in ipairs(a.group.pieces) do p._modData.KnoxPassLocked = 1 end
+    version1()
+    runMs(KP.Sensor.RELOCK_MS + 250)
+    check(rec(a).oldLock == nil and rec(a).was == 1 and rec(a).unlockOnClose == true and a.door._modData.CustomLock == true,
+        "帳本 version 1、門鎖待關、鏈上還有片開著：第一次巡檢就搬進帳本，鎖先不動")
+
+    clean(from, "門片 modData 不當依據（adapter 出錯之前）")
+    local errFrom = #logLines + 1
+    -- 其他 MOD 的 adapter 出錯：不記成「原本沒鎖」，下次巡檢照它回的鎖別記；拿 Knox 門鎖出錯時留著待辦
+    freshWorld()
+    local fails, seen = { lock = 1, unlockKnox = 1 }, {}
+    local function flaky(name)
+        if fails[name] > 0 then
+            fails[name] = fails[name] - 1
+            error("harness adapter " .. name)
+        end
+    end
+    KnoxPassAPI.registerGateAdapter({ id = "harness.flaky",
+        match = function(o) return instanceof(o, "IsoThumpable") and o:getSquare():getX() == 100 end,
+        anchor = function(o) return o end,
+        isOpen = function(o) return o:IsOpen() end,
+        setOpen = function(o, open, player)
+            if o:IsOpen() ~= open then o:ToggleDoor(player) end
+            return o:IsOpen() == open
+        end,
+        unlock = function() return nil end,
+        lock = function() flaky("lock"); return 2 end,
+        unlockKnox = function(o, ps, was) seen.n = (seen.n or 0) + 1; flaky("unlockKnox"); seen.was = was end })
+    g = gate(100, { cls = "IsoThumpable" })
+    check(rec(g) ~= nil and rec(g).adapter == "harness.flaky", "（前置）其他 MOD 的 adapter 接手這扇門")
+    cmd(g.owner, "lock", { key = g.key, on = true })
+    check(rec(g).lock == true and rec(g).was == nil, "adapter 上 Knox 門鎖出錯：不記原本的鎖別")
+    runMs(5250)
+    check(rec(g).was == 2, "下次巡檢：照 adapter 回的鎖別記")
+    cmd(g.owner, "lock", { key = g.key, on = false })
+    check(rec(g).unlockOnClose == true and rec(g).was == 2, "adapter 拿 Knox 門鎖出錯：留著待辦、原本的鎖別還在")
+    runMs(5250)
+    check(seen.was == 2 and rec(g).unlockOnClose == nil and rec(g).was == nil, "下次巡檢再拿：照原本的鎖別還原，待辦清掉")
+    -- 一直出錯：巡檢失敗後隔 UNLOCK_RETRY_MS 才再試（出錯時可能已送出部分門片）
+    cmd(g.owner, "lock", { key = g.key, on = true })
+    fails.unlockKnox, seen.n = 2, 0
+    cmd(g.owner, "lock", { key = g.key, on = false })
+    runMs(KP.Sensor.RELOCK_MS + 250)
+    runMs(30000)
+    check(seen.n == 2 and rec(g).unlockOnClose == true, "adapter 一直出錯：巡檢失敗後不再每 5 秒重試")
+    runMs(KP.Sensor.UNLOCK_RETRY_MS)
+    check(seen.n == 3 and rec(g).unlockOnClose == nil, "隔一段時間再試，成功後待辦清掉")
+    -- Knox 門鎖就是鑰匙鎖的 adapter（門原本是鑰匙鎖）：Knox 開著時關門鎖、關好時出錯，原本的鑰匙鎖要等 Knox 門鎖拿掉後才鎖回。
+    -- settle＝拿 Knox 門鎖出錯、巡檢再拿；lockoff＝巡檢前擁有者又按一次關門鎖；relockfail＝巡檢拿掉了、鎖回出錯；
+    -- reopen＝鎖回也出錯，巡檢前 Knox 又開了一次門。數字是 unlockKnox、lock 各出錯幾次
+    local keyedFails = { settle = { 1, 0 }, lockoff = { 1, 0 }, relockfail = { 1, 2 }, reopen = { 2, 1 } }
+    for _, how in ipairs({ "settle", "lockoff", "relockfail", "reopen" }) do
+        freshWorld()
+        fails.unlockKnox, fails.lock = 0, 0
+        KnoxPassAPI.registerGateAdapter({ id = "harness.keyed",
+            match = function(o) return instanceof(o, "IsoThumpable") and o:getSquare():getX() == 100 end,
+            anchor = function(o) return o end,
+            isOpen = function(o) return o:IsOpen() end,
+            setOpen = function(o, open, player)
+                if o:IsOpen() ~= open then o:ToggleDoor(player) end
+                return o:IsOpen() == open
+            end,
+            unlock = function(o)
+                local had = o:isLockedByKey() and 2 or nil
+                o:setLockedByKey(false)
+                return had
+            end,
+            lock = function(o, ps, knoxLock, keyed)
+                flaky("lock")
+                local had = o:isLockedByKey() and 2 or 0
+                if (knoxLock or keyed == 2) and not o:isLockedByKey() then o:setLockedByKey(true) end
+                return had
+            end,
+            unlockKnox = function(o) flaky("unlockKnox"); o:setLockedByKey(false) end })
+        g = gate(100, { cls = "IsoThumpable", keyId = 990, lockedByKey = true })
+        cmd(g.owner, "lock", { key = g.key, on = true })
+        v = knoxOpen(g)
+        check(g.door:IsOpen() and rec(g).adapter == "harness.keyed" and rec(g).keyed == 2,
+            "（前置）其他 MOD 的 adapter（" .. how .. "）：Knox 開著（原本是鑰匙鎖）")
+        cmd(g.owner, "lock", { key = g.key, on = false })
+        fails.unlockKnox, fails.lock = keyedFails[how][1], keyedFails[how][2]
+        knoxClose(v)
+        if how == "lockoff" then cmd(g.owner, "lock", { key = g.key, on = false }) end
+        if how == "reopen" then
+            moveCar(v, v._x, v._y - 40)
+            step()
+            check(g.door:IsOpen() and rec(g).keyed == 2, "（前置）reopen：Knox 門鎖還沒拿掉時 Knox 又開門，原本的鎖別沿用")
+            knoxClose(v)
+        end
+        runMs(KP.Sensor.RELOCK_MS + KP.Sensor.UNLOCK_RETRY_MS + 250)
+        check(not g.door:IsOpen() and rec(g).unlockOnClose == nil and rec(g).keyed == nil and g.door._lockedByKey == true,
+            "其他 MOD 的 adapter 關好時出錯（" .. how .. "）：Knox 門鎖拿掉後鎖回原本的鑰匙鎖")
+    end
+    local logged = 0
+    for i = errFrom, #logLines do
+        if logLines[i]:find("adapter harness.flaky unlockKnox failed", 1, true) then logged = logged + 1 end
+    end
+    check(logged == 1, "其他 MOD 的 adapter 一直出錯：同一個 callback 只記一次 log")
+    from = #logLines + 1   -- 上面是故意出錯的 adapter
+    -- 舊契約的 adapter（不收 was、不回值）：照舊能上鎖、拿鎖，帳本的 was 只是佔位
+    freshWorld()
+    local calls = {}
+    KnoxPassAPI.registerGateAdapter({ id = "harness.legacy",
+        match = function(o) return instanceof(o, "IsoThumpable") and o:getSquare():getX() == 100 end,
+        anchor = function(o) return o end,
+        isOpen = function(o) return o:IsOpen() end,
+        setOpen = function(o, open, player)
+            if o:IsOpen() ~= open then o:ToggleDoor(player) end
+            return o:IsOpen() == open
+        end,
+        unlock = function(o) calls[#calls + 1] = "unlock" end,
+        lock = function(o) calls[#calls + 1] = "lock" end,
+        unlockKnox = function(o) calls[#calls + 1] = "unlockKnox" end })
+    g = gate(100, { cls = "IsoThumpable" })
+    cmd(g.owner, "lock", { key = g.key, on = true })
+    check(rec(g).adapter == "harness.legacy" and rec(g).was == 0 and calls[#calls] == "lock", "舊契約 adapter：上 Knox 門鎖，was 記 0")
+    cmd(g.owner, "lock", { key = g.key, on = false })
+    check(calls[#calls] == "unlockKnox" and rec(g).was == nil and rec(g).unlockOnClose == nil, "舊契約 adapter：關門鎖，was 清掉")
+    clean(from, "門片 modData 不當依據")
+end
+
+-- 清單直接放進 for：主程式的 local 已到 Lua 的 200 個上限
+for _, t in ipairs({
     scenarioParts, scenarioDock, scenarioDetection, scenarioAutoClose, scenarioLocks, scenarioCommands,
     scenarioSinglePlayer, scenarioLedger, scenarioCharging, scenarioReopen, scenarioUninstallOpen, scenarioGarage,
     scenarioDoubleDoorway, scenarioAutoDrive, scenarioLoadChunk, scenarioTagScript,
@@ -7455,9 +8019,8 @@ local tests = {
     scenarioRoadText, scenarioBasement, scenarioForceOpen, scenarioShootThrough,
     scenarioFlash,
     scenarioDismantle,
-    scenarioBattery,
-}
-for _, t in ipairs(tests) do t() end
+    scenarioBattery, scenarioModDataTrust,
+}) do t() end
 
 out("")
 if failures > 0 then

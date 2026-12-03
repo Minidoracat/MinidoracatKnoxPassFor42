@@ -30,6 +30,17 @@ function System:initSystem()
     if type(self.state) ~= "table" then self.state = { version = 1, gates = {} } end
     if type(self.state.gates) ~= "table" then self.state.gates = {} end
     if type(self.state.users) ~= "table" then self.state.users = {} end
+    -- version 2：上 Knox 門鎖前原本的鎖別改記帳本（rec.was）。舊記錄的還在門片 modData，標起來等門載入時搬（Sensor.lua wasOf）
+    if (tonumber(self.state.version) or 1) < 2 then
+        for _, rec in pairs(self.state.gates) do
+            if rec.lock or rec.unlockOnClose then
+                rec.oldLock = true
+                -- 玩家建造的門：舊版開門時把 Knox 門鎖當成原本的鑰匙鎖記成 keyed=2，關好後別照它鎖回（Gates.lua thumpAdapter.unlock）
+                if rec.adapter == "vanilla.IsoThumpable" and rec.keyed == 2 then rec.keyed = nil end
+            end
+        end
+        self.state.version = 2
+    end
     -- 原版在 new() 回傳後才設 instance（SGlobalObjectSystem.lua:246），先設免得 rebuild 讀不到
     System.instance = self
     L.rebuild()

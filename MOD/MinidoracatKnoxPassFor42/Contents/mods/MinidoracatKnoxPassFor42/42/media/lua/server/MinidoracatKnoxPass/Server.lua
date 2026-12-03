@@ -462,7 +462,8 @@ function H.uninstall(player, args)
         -- 關門後才取門片：雙開門第 2、3 片每次開關都刪掉重建（IsoDoor.java:2681-2749），關門前取的那兩片已經不在格子上
         local pieces = G.pieces(adapter, anchor)
         if G.supportsLock(adapter) then
-            if rec.lock then G.unlockKnox(adapter, anchor, pieces) end
+            -- unlockOnClose：門開著時關了門鎖、還沒等到關好，Knox 門鎖還在門上（車庫門鏈開著時照樣上鎖）
+            if rec.lock or rec.unlockOnClose then S.unlockKnox(rec, adapter, anchor, pieces) end
             if rec.keyed and not G.isOpen(adapter, anchor) then G.lock(adapter, anchor, pieces, false, rec.keyed) end
         end
         S.shield(rec, adapter, anchor, false)   -- 不會被破壞的門還原耐久
@@ -649,14 +650,20 @@ function H.lock(player, args)
     if args.on == true and not rec.lock and not KP.lockAllowedAt(anchor:getSquare(), rec.owner) then
         return result(player, cmd, false, "LockSafehouseOnly", args.key)
     end
+    local had = rec.lock or rec.unlockOnClose
     rec.lock = args.on == true or nil
-    -- 門開著時只記下來，關好後由 Sensor 處理（settleClosed）；關著就馬上套用
-    if not rec.open and not G.isOpen(adapter, anchor) then
-        local pieces = G.pieces(adapter, anchor)
-        if rec.lock then G.lock(adapter, anchor, pieces, true, false) else G.unlockKnox(adapter, anchor, pieces) end
-        rec.unlockOnClose = nil
-    else
-        rec.unlockOnClose = not rec.lock or nil
+    -- 門開著時只記下來，關好後由 Sensor 處理（Knox 開著的 settleClosed，用手開著的 S.relock）；關著就馬上套用，
+    -- 拿不掉（其他 MOD 的 adapter 出錯）也留給 S.relock 再試。門上沒有 Knox 門鎖、也沒有待拿的時候關門鎖不動門：
+    -- 兩個人先後按、或選單過時，別把門上原本的鎖拿掉
+    if rec.lock or had then
+        if not rec.open and not G.isOpen(adapter, anchor) then
+            local pieces = G.pieces(adapter, anchor)
+            local done = true
+            if rec.lock then S.lockKnox(rec, adapter, anchor, pieces, false) else done = S.unlockKnox(rec, adapter, anchor, pieces) end
+            rec.unlockOnClose = not done or nil
+        else
+            rec.unlockOnClose = not rec.lock or nil
+        end
     end
     mark(anchor, rec)
     result(player, cmd, true, nil, args.key)

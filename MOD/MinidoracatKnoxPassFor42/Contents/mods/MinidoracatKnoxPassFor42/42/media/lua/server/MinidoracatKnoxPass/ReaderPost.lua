@@ -85,6 +85,7 @@ end
 
 local hosts = nil     -- 格 → { [變體] = 帳本 key }（宿主格）
 local legacy = nil    -- 格 → { [帳本 key] = true }（還沒記 post 的舊記錄的錨點格）
+local anchors = nil   -- 格 → true：有登記大門錨點的格（R.anchorKey 的前置過濾）。只增不減，同 chunks
 local chunks = nil    -- chunk 鍵 → { wake = 有大門錨點, cells = { [格] = { x, y, z } } }：這個 chunk 載入時要做的事。
                       -- 只增不減：記錄刪掉後留下的項目只會多對齊一次、多掃描一次，伺服器重開時重建
 local queue = {}      -- 等下一個 tick 對齊的格 { x, y, z }
@@ -100,6 +101,7 @@ local function chunkAt(x, y)
 end
 
 local function index(key, rec)
+    anchors[cell(rec.x, rec.y, rec.z)] = true
     chunkAt(rec.x, rec.y).wake = true
     local p = rec.post
     if p then
@@ -120,7 +122,7 @@ local function ready()
     if hosts then return true end
     local gates = L.gates()
     if not gates then return false end
-    hosts, legacy, chunks = {}, {}, {}
+    hosts, legacy, chunks, anchors = {}, {}, {}, {}
     for key, rec in pairs(gates) do
         index(key, rec)
         local p = rec.post
@@ -251,16 +253,26 @@ MapObjects.OnLoadWithSprite(names, function(obj)
     if sq then queue[#queue + 1] = { sq:getX(), sq:getY(), sq:getZ() } end
 end, 5)
 
+-- 這個物件是不是帳本裡某扇門的錨點：是就回帳本 key。看帳本不看錨點的讀頭標記（KP.MARKER_OWNER）：標記在門片 modData，
+-- 客戶端改得到（ObjectModDataPacket.java:50-72）。伺服器上每個物件被移除都會問一次，先用格子的數字索引過濾，沒登記過的格不組字串。
+-- 同格同朝向的別的物件（窗、窗簾這類也有 getNorth 的物件）key 一樣，所以還要它自己就是門的錨點
+function R.anchorKey(obj)
+    if not ready() then return nil end
+    local sq = obj:getSquare()
+    if not (sq and anchors[cell(sq:getX(), sq:getY(), sq:getZ())]) then return nil end
+    local key = G.key(obj)
+    if not L.get(key) then return nil end
+    local _, anchor = G.resolve(obj)
+    return anchor == obj and key or nil
+end
+
 -- 門被拆、被打壞、被搬走（任何移除路徑都先觸發這個事件，IsoGridSquare.java:5732-5735、RemoveItemFromSquarePacket.java:151）：
--- handler 裡門還在，先記 key，下一個 tick 確認錨點真的不在（G.findAt 回 false）才刪帳本。讀頭標記只在錨點上，
+-- handler 裡門還在，先記 key，下一個 tick 確認錨點真的不在（G.findAt 回 false）才刪帳本。
 -- 雙開門開關時刪掉重建的是第 2、3 片（IsoDoor.java:2678-2745），錨點第 1／4 片與宿主格的模型都不動。閘門由 Barrier.lua 自己收
 local doomed = {}
 Events.OnObjectAboutToBeRemoved.Add(function(obj)
-    if not (obj.hasModData and obj:hasModData() and obj:getModData()[KP.MARKER_OWNER] ~= nil) or KP.isBarrier(obj) then
-        return
-    end
-    local _, anchor = G.resolve(obj)
-    if anchor then doomed[#doomed + 1] = G.key(anchor) end
+    local key = R.anchorKey(obj)
+    if key and not KP.isBarrier(obj) then doomed[#doomed + 1] = key end
 end)
 
 Events.OnTick.Add(function()
