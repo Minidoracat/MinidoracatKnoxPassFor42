@@ -78,10 +78,13 @@ end
 -- 閘門被殭屍升起後放不下來）。鎖要用 lockedByKey：車庫門的 SyncIsoObject 在客戶端逐片 setLockedByKey(bLockedByKey)，
 -- 連帶把 locked 蓋成同一個值（IsoDoor.java:1625-1636、1836-1839），只設 locked 的話客戶端看到的是沒鎖
 -- （zombielock-mp 1008a 實踩）。
--- 上 Knox Pass 門鎖之前這扇門原本的鎖別記在帳本（rec.was，Sensor.lua S.lockKnox），不放門片 modData：客戶端改得到
--- （ObjectModDataPacket.java:50-72）。lock 回傳補鎖前的鎖別，unlock／unlockKnox 照傳進來的 was 還原，引擎清掉的鎖
--- （有鑰匙的人開關）與有人試開時把 locked 補成的鑰匙鎖（IsoDoor.java:1343-1346）就不會被當成原本的鎖。
--- KNOX_LOCKED 是帳本 version 1 每片記原本鎖別的鍵：true＝沒鎖、1＝只有 locked；只在搬進帳本時讀（legacyWas），解鎖時順手清掉。
+-- 上 Knox Pass 門鎖之前這扇門原本的鎖別記在帳本（rec.was，Sensor.lua S.lockKnox），伺服器平常只看帳本：門片 modData
+-- 客戶端改得到（ObjectModDataPacket.java:50-72）。lock 把傳進來的 was 寫進每片的 KNOX_LOCKED（補哪種鎖看 keyed／knoxLock），
+-- unlock／unlockKnox 照 was 還原，引擎清掉的鎖（有鑰匙的人開關）與有人試開時把 locked 補成的鑰匙鎖（IsoDoor.java:1343-1346）
+-- 就不會被當成原本的鎖。
+-- KNOX_LOCKED：上 Knox 門鎖時每片也記一份原本鎖別（true＝沒鎖、1＝只有 locked、2＝鑰匙鎖；帳本 version 1 只有前兩種），
+-- 和 CustomLock 同一包送、跟門片同一個 chunk 存。只在帳本沒有記錄時讀（legacyWas：升級前的記錄、伺服器不正常結束時
+-- 帳本還沒存、0.13.4 拆讀頭留下的門；Sensor.lua wasOf），解鎖時順手清掉。
 -- 車庫門在 MP 回不到「只有 locked」：客戶端收到後鏈上其他片的鑰匙鎖由 true 變 false，setLockedByKey 會把 locked=false
 -- 回送伺服器（IsoDoor.java:1840-1845），原版地圖車庫門解鑰匙鎖也一樣（zombielock-mp Z6）；一般門與 SP 照常還原
 -- 引擎會在別的路徑清掉鎖（柵欄門有人試開、有鑰匙的人開關，IsoDoor.java:1331-1334、1376-1379），Sensor 每 5 秒補回（S.relock）；
@@ -211,6 +214,15 @@ function G.syncRegions(pieces, indoor)
     end
 end
 
+-- 現在整扇門最高的鎖別（2 鑰匙鎖、1 只有 locked、0 沒鎖）：上 Knox 門鎖前先記進帳本（Sensor.lua S.lockKnox）
+local function lockState(anchor, pieces)
+    local st = 0
+    each(pieces, function(p)
+        if p:isLockedByKey() then st = 2 elseif p:isLocked() and st == 0 then st = 1 end
+    end)
+    return st
+end
+
 local doorAdapter = {
     id = "vanilla.IsoDoor",
     match = function(obj) return instanceof(obj, "IsoDoor") end,
@@ -263,15 +275,15 @@ local doorAdapter = {
         if was == nil then return had end   -- 沒上 Knox 門鎖：門片上的就是原本的鎖
         return was ~= 0 and was or nil, true   -- 第二個值＝Knox 門鎖也解了，帳本的 was 要清（Sensor.lua S.open）
     end,
-    -- 先還原原本的鎖（keyed），再上 Knox Pass 門鎖：不是鑰匙鎖的片補上鑰匙鎖。回傳補之前整扇門的鎖別（2／1／0）。
-    -- 只在狀態真的變了才傳送與同步：Sensor 每 5 秒對關著的上鎖門呼叫一次（S.relock）
-    lock = function(anchor, pieces, knoxLock, keyed)
+    -- 先還原原本的鎖（keyed），再上 Knox Pass 門鎖：不是鑰匙鎖的片補上鑰匙鎖，CustomLock 與 KNOX_LOCKED（was，帳本記的原本鎖別）
+    -- 同一包送。只在狀態真的變了才傳送與同步：Sensor 每 5 秒對關著的上鎖門呼叫一次（S.relock）
+    lock = function(anchor, pieces, knoxLock, keyed, was)
         if knoxLock then
             -- 先沿用建築的 keyId（IsoDoor.java:2195-2221），房屋門上原本的鑰匙才不會失效
             each(pieces, function(p) p:checkKeyId() end)
             ensureKeyId(pieces, function(p, id) p:setKeyId(id) end)
         end
-        local had = 0
+        local own = was == 0 and true or was
         each(syncOrder(pieces), function(p)
             local md, changed, tx = p:getModData(), false, false
             if keyed == 2 and not p:isLockedByKey() then
@@ -282,11 +294,8 @@ local doorAdapter = {
                 changed = true
             end
             if knoxLock then
-                if md.CustomLock ~= true then md.CustomLock, tx = true, true end
-                if p:isLockedByKey() then
-                    had = 2
-                else
-                    if had == 0 and p:isLocked() then had = 1 end
+                if md.CustomLock ~= true or md[KNOX_LOCKED] ~= own then md.CustomLock, md[KNOX_LOCKED], tx = true, own, true end
+                if not p:isLockedByKey() then
                     p:setLockedByKey(true)
                     changed = true
                 end
@@ -294,15 +303,19 @@ local doorAdapter = {
             if tx then p:transmitModData() end
             if changed then syncDoor(p) end
         end)
-        return had
     end,
-    -- 只拿掉 Knox Pass 門鎖（擁有者關閉門鎖、拆讀頭）：照帳本記的原本鎖別（was）還原 Knox Pass 補的鑰匙鎖，原本是鑰匙鎖就不動。
-    -- 門片已是還原後的鎖別（有鑰匙的人手關時引擎已清鎖）就不同步：九格捲門每片一包，又帶整條鏈
+    -- 只拿掉 Knox Pass 門鎖（擁有者關閉門鎖、拆讀頭）：照帳本記的原本鎖別（was）還原。原本是鑰匙鎖：Knox 補的就是它，留著；
+    -- 被有鑰匙的人開關清掉的（IsoDoor.java:1376-1379）關著的片鎖回。車庫門鏈不補：被人按 E 關門清掉鎖時，清鎖那包還在
+    -- 客戶端之間回送，這時送 true 會互相翻轉（Sensor.lua lockBack）。門片已是還原後的鎖別就不同步：九格捲門每片一包，又帶整條鏈
     unlockKnox = function(anchor, pieces, was)
+        local relock = was == 2 and not isGarage(anchor)
         each(syncOrder(pieces), function(p)
             if (was == 0 or was == 1) and (p:isLockedByKey() or p:isLocked() ~= (was == 1)) then
                 p:setLockedByKey(false)   -- 連帶清 locked（IsoDoor.java:1836-1839）
                 if was == 1 then p:setLocked(true) end
+                syncDoor(p)
+            elseif relock and not p:isLockedByKey() and not p:IsOpen() then
+                p:setLockedByKey(true)
                 syncDoor(p)
             end
             local md = p:getModData()
@@ -323,7 +336,7 @@ local doorAdapter = {
         if was == nil then return nil end
         each(pieces, function(p)
             local own = p:getModData()[KNOX_LOCKED]
-            if own == nil then own = p:isLockedByKey() and 2 or p:isLocked() and 1 or 0 elseif own ~= 1 then own = 0 end
+            if own == nil then own = p:isLockedByKey() and 2 or p:isLocked() and 1 or 0 elseif own ~= 1 and own ~= 2 then own = 0 end
             if own > was then was = own end
         end)
         return was
@@ -340,6 +353,7 @@ local doorAdapter = {
         end
         return table.concat(out)
     end,
+    lockState = lockState,
 }
 
 -- ── IsoThumpable（玩家建造的門）─────────────────────────────────────────
@@ -389,14 +403,12 @@ local thumpAdapter = {
         if was == nil then return had end
         return was == 1 and 1 or nil, true
     end,
-    -- 已經是該鎖別就不動（Sensor 每 5 秒對關著的上鎖門呼叫一次，S.relock）。回傳補 Knox 門鎖之前的鎖別（2／1／0）
+    -- 已經是該鎖別就不動（Sensor 每 5 秒對關著的上鎖門呼叫一次，S.relock）
     lock = function(anchor, pieces, knoxLock, keyed)
         if knoxLock then
             ensureKeyId(pieces, function(p, id) p:setKeyId(id, true) end)
         end
-        local had = 0
         each(pieces, function(p)
-            if p:isLockedByKey() or keyed == 2 then had = 2 elseif (keyed == 1 or p:isLocked()) and had == 0 then had = 1 end
             if knoxLock or keyed == 2 then
                 if p:isLockedByKey() then return end
                 p:setLockedByKey(true)
@@ -408,7 +420,6 @@ local thumpAdapter = {
             end
             p:syncIsoObject(false, 0, nil, nil)
         end)
-        return had
     end,
     -- 玩家建造的門只有一種鎖，Knox Pass 門鎖就是鑰匙鎖：關閉門鎖就拿掉鑰匙鎖，原本是鑰匙鎖也拿（同 0.13.4；
     -- 舊版留下的鑰匙鎖也靠這樣拿掉，留著的話 keyId 是 Knox 配的、沒人有鑰匙）。原本只有 locked 的照 was 鎖回 locked
@@ -428,6 +439,7 @@ local thumpAdapter = {
         each(pieces, function(p) if p:isLockedByKey() then on = true end end)
         return on and 0 or nil
     end,
+    lockState = lockState,
 }
 
 -- ── 查詢 ────────────────────────────────────────────────────────────────
@@ -515,6 +527,11 @@ function G.supportsLock(adapter)
     return adapter.unlock ~= nil and adapter.lock ~= nil and adapter.unlockKnox ~= nil
 end
 
+-- Knox Pass 自己的 adapter（原版門、玩家建造的門）：門片怎麼排是知道的（Sensor.lua whole）
+function G.builtin(adapter)
+    return adapter == doorAdapter or adapter == thumpAdapter
+end
+
 -- 「算室內」（rec.indoor）：原版車庫門鏈（地圖車庫門、捲門、模型門、閘門）開著也記成牆，回 "yes"。
 -- 每片都在門框裡的門開著也算牆（doorFrN／doorFrW，IsoRegions.java:329-341），回 "framed"；其他門（柵欄門、MOD 的門）回 "no"。
 -- 地下室的門也回 "no"：引擎不記負樓層的室內判定，核對整個略過（syncSquare），勾了也沒作用
@@ -539,11 +556,30 @@ function G.unlock(adapter, anchor, pieces, was)
     return nil, cleared == true
 end
 
--- 回傳補 Knox 門鎖之前這扇門的鎖別（2 鑰匙鎖、1 只有 locked、0 沒鎖；其他 MOD 的 adapter 不回就是 0）；出錯回 nil
-function G.lock(adapter, anchor, pieces, knoxLock, keyed)
-    local ok, had = call(adapter, "lock", anchor, pieces, knoxLock == true, keyed)
+-- 補鎖：keyed＝原本的鎖別（unlock 當初的回傳值），knoxLock＝也上 Knox 門鎖，was＝帳本記的原本鎖別（Sensor.lua S.lockKnox）。
+-- 回傳有沒有成功（其他 MOD 的 adapter 出錯回 false）
+function G.lock(adapter, anchor, pieces, knoxLock, keyed, was)
+    return (call(adapter, "lock", anchor, pieces, knoxLock == true, keyed, was))
+end
+
+-- 現在整扇門最高的鎖別（2 鑰匙鎖、1 只有 locked、0 沒鎖），上 Knox 門鎖前先記（Sensor.lua S.lockKnox）。
+-- 其他 MOD 的 adapter 沒提供回 0，出錯回 nil
+function G.lockState(adapter, anchor, pieces)
+    if not adapter.lockState then return 0 end
+    local ok, st = call(adapter, "lockState", anchor, pieces)
     if not ok then return nil end
-    return (had == 1 or had == 2) and had or 0
+    return (st == 1 or st == 2) and st or 0
+end
+
+-- 門片帶著 Knox 門鎖與原本鎖別的記號（doorAdapter.lock 寫的）。帳本沒有記錄時才用（Sensor.lua wasOf）；
+-- 只有 CustomLock、沒有記號的是原版管理員選單鎖的（AdminContextMenu.lua:225-232），不算
+function G.stale(adapter, pieces)
+    if adapter ~= doorAdapter then return false end
+    for i = 1, #pieces do
+        local md = pieces[i]:getModData()
+        if md.CustomLock == true and md[KNOX_LOCKED] ~= nil then return true end
+    end
+    return false
 end
 
 -- 回傳有沒有成功（其他 MOD 的 adapter 出錯回 false）
@@ -551,8 +587,10 @@ function G.unlockKnox(adapter, anchor, pieces, was)
     return (call(adapter, "unlockKnox", anchor, pieces, was))
 end
 
--- 帳本 version 1 記錄搬進帳本時用（doorAdapter.legacyWas）；其他 adapter 沒有就回 nil
+-- 帳本 version 1 記錄搬進帳本時用（doorAdapter.legacyWas）。其他 MOD 的 adapter 沒有這個 callback：會搬的記錄門上都有
+-- Knox 門鎖（Ledger.lua 只標門鎖開著或待拿的），回 0（原本的鎖別不明，舊契約的 unlockKnox 不看 was），S.unlockKnox 才會去拿
 function G.legacyWas(adapter, anchor, pieces)
+    if not adapter.legacyWas then return 0 end
     local ok, was = call(adapter, "legacyWas", anchor, pieces)
     return ok and (was == 0 or was == 1 or was == 2) and was or nil
 end
@@ -600,9 +638,11 @@ end
 -- （indoor 是 4 版加的，可以不理）；選填 pieces、kind、isBlocked；門鎖三個都提供才算支援：
 --   unlock(anchor, pieces, was)→原本的鎖別（純量，沒鎖回 nil）[, cleared]：開門前解鎖。was＝帳本記的上 Knox 門鎖前鎖別
 --     （2／1／0；nil＝沒上 Knox 門鎖）；願意接手的 adapter 回 was 當原本的鎖別，並回第二個值 true（Knox 門鎖也解了，帳本清掉 was）
---   lock(anchor, pieces, knoxLock, keyed)→補 Knox 門鎖前的鎖別（選填回傳 2／1／0）：keyed 是 unlock 當初的回傳值
+--   lock(anchor, pieces, knoxLock, keyed, was)：keyed 是 unlock 當初的回傳值；was 是帳本記的原本鎖別，可以不理
 --   unlockKnox(anchor, pieces, was)：只拿掉 Knox 門鎖，照 was 還原
--- 舊的 adapter 不理 was、不回值也照舊能用
+-- 選填 lockState(anchor, pieces)→現在的鎖別 2／1／0：上 Knox 門鎖前先問一次記進帳本，沒提供當 0（原本沒鎖）。
+-- 選填 legacyWas(anchor, pieces)→2／1／0：帳本 version 1 時 Knox 門鎖開著的門，上 Knox 門鎖前的鎖別（升級時搬進帳本），沒提供當 0。
+-- 舊的 adapter 不理 was、沒有 lockState、legacyWas 也照舊能用
 -- VERSION 4：讀頭的「算室內」開關（家族 Safehouse 的室內檢查看這個版本決定提不提）
 KnoxPassAPI = KnoxPassAPI or {}
 KnoxPassAPI.VERSION = 4

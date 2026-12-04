@@ -453,18 +453,22 @@ function H.uninstall(player, args)
     end
     if rec.builtin then return result(player, cmd, false, "BuiltIn", args.key) end
     if not KP.screwdriverOf(player) then return result(player, cmd, false, "NeedScrewdriver", args.key) end
-    local adapter, anchor = G.findAt(rec)
+    local adapter, anchor = S.find(rec)
+    if adapter == nil then return result(player, cmd, false, "NotLoaded", args.key) end   -- 門不見了（false）照舊拆
     if adapter then
-        -- Knox Pass 開著的門：盡量關上（擋住就留著開，交給玩家），關好才鎖回原本的鑰匙鎖
+        -- Knox Pass 開著的門：盡量關上（擋住就留著開），關好才鎖回原本的鑰匙鎖
         if rec.open and G.isOpen(adapter, anchor) and not G.isBlocked(adapter, anchor) then
             G.setOpen(adapter, anchor, false, player)
         end
         -- 關門後才取門片：雙開門第 2、3 片每次開關都刪掉重建（IsoDoor.java:2681-2749），關門前取的那兩片已經不在格子上
         local pieces = G.pieces(adapter, anchor)
         if G.supportsLock(adapter) then
-            -- unlockOnClose：門開著時關了門鎖、還沒等到關好，Knox 門鎖還在門上（車庫門鏈開著時照樣上鎖）
-            if rec.lock or rec.unlockOnClose then S.unlockKnox(rec, adapter, anchor, pieces) end
-            if rec.keyed and not G.isOpen(adapter, anchor) then G.lock(adapter, anchor, pieces, false, rec.keyed) end
+            -- 原本的鎖還沒鎖回（Knox 開著、門擋住關不上）就先不拆，Knox 門鎖也先不拿：帳本刪了就沒有人會再鎖回，
+            -- 原本的鎖會不見；關好後 settleClosed 照常處理
+            if rec.keyed ~= nil and G.isOpen(adapter, anchor) then return result(player, cmd, false, "Blocked", args.key) end
+            -- Knox 門鎖拿不掉（或拿掉後鎖不回原本的鎖）也先不拆。unlockOnClose（門開著時關了門鎖、還沒等到關好）一樣在這裡拿
+            local done, why = S.unlockKnox(rec, adapter, anchor, pieces)
+            if not done then return result(player, cmd, false, why, args.key) end
         end
         S.shield(rec, adapter, anchor, false)   -- 不會被破壞的門還原耐久
         mark(anchor, nil)
@@ -643,7 +647,8 @@ function H.lock(player, args)
     local rec, why = gateFor(player, args)
     if not rec then return result(player, cmd, false, why) end
     if not canManage(player, rec) then return result(player, cmd, false, "NotOwner", args.key) end
-    local adapter, anchor = G.findAt(rec)
+    local adapter, anchor = S.find(rec)
+    if adapter == nil then return result(player, cmd, false, "NotLoaded", args.key) end
     if not adapter then return result(player, cmd, false, "NoGate", args.key) end
     if not G.supportsLock(adapter) then return result(player, cmd, false, "NoLockSupport", args.key) end
     -- 沙盒「安全屋外的讀頭」＝不能上鎖（或不能安裝）：門要在讀頭擁有者的安全屋裡才能開門鎖；關掉門鎖不受限
@@ -653,8 +658,8 @@ function H.lock(player, args)
     local had = rec.lock or rec.unlockOnClose
     rec.lock = args.on == true or nil
     -- 門開著時只記下來，關好後由 Sensor 處理（Knox 開著的 settleClosed，用手開著的 S.relock）；關著就馬上套用，
-    -- 拿不掉（其他 MOD 的 adapter 出錯）也留給 S.relock 再試。門上沒有 Knox 門鎖、也沒有待拿的時候關門鎖不動門：
-    -- 兩個人先後按、或選單過時，別把門上原本的鎖拿掉
+    -- 套不上（車庫門鏈有片開著、其他 MOD 的 adapter 出錯）也留給 S.relock 再試。門上沒有 Knox 門鎖、也沒有待拿的時候
+    -- 關門鎖不動門：兩個人先後按、或選單過時，別把門上原本的鎖拿掉
     if rec.lock or had then
         if not rec.open and not G.isOpen(adapter, anchor) then
             local pieces = G.pieces(adapter, anchor)

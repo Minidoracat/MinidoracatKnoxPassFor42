@@ -44,8 +44,8 @@ Knox Pass lets you drive home without getting out: put a tag in the car and a re
 [list]
 [*] [b]Where it fits[/b]: map doors, fence gates, double doors, garage doors, player-built doors and gates, and Knox Pass's own roll-up garage doors, two-story roll-up doors and gates, and sliding gates (see "Build your own gates").
 [*] [b]Installing[/b]: right-click the gate with the reader and a screwdriver. Whoever installs it owns it. The server can limit readers to your own safehouse (see "Server settings").
-[*] [b]Where it shows[/b]: on the gate post; on the face of the pillar for two-story gates and sliding gates (the post the leaf closes against), and on top of the cabinet for boom barriers and double boom barriers. It doesn't block people or cars.
-[*] [b]Removing[/b]: the owner or a server admin can take the reader back with a screwdriver. If Knox Pass has the gate open, it closes it first and restores the original lock. Co-managers can't remove it.
+[*] [b]Where it shows[/b]: on the gate post; on the face of the pillar for two-story gates and sliding gates (the post the leaf closes against), and on top of the cabinet for single and double boom barriers. It doesn't block people or cars.
+[*] [b]Removing[/b]: the owner or an admin takes the reader back with a screwdriver; co-managers can't. If Knox Pass has the gate open, it closes it and restores the original lock; clear a blocked doorway first.
 [/list]
 [h3]Management window[/h3]
 {{img:05-manage-window-en.jpg}}
@@ -265,7 +265,9 @@ One leaf slides along the fence line and stows to one side, so nothing swings ou
 [*] [b]Original keys[/b]: a house door's original key keeps working, so whoever holds that key can still open it.
 [*] [b]Your old locks stay intact[/b]: a map door that was locked goes back to exactly the same kind of lock after closing, so its original key still works.
 [*] [b]Player-built doors[/b]: doors from the vanilla build menu have only one kind of lock, so once the Knox Pass lock is on, turning it off or removing the reader leaves them without a key lock; lock them again with your own key.
-[*] [b]Gates locked before this update[/b]: they get the new lock automatically; there's nothing to set again.
+[*] [b]Double doors or garage doors missing a side[/b]: once the side with the reader is removed or destroyed, the pieces left behind go back to how they were before the Knox Pass lock was turned on.
+[*] [b]After a server crash[/b]: after restarting, a door's lock goes back to matching its Knox Pass lock setting (except player-built doors).
+[*] [b]Gates locked before this update[/b]: they get the new lock automatically; there's nothing to set again. A door that stayed locked after its reader was removed in an earlier version unlocks once you install a reader on it again (except player-built doors).
 [/list]
 [h3]Opening and closing on foot[/h3]
 [list]

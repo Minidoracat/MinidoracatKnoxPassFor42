@@ -43,6 +43,7 @@ local lastScan = 0
 local lastRelock = 0
 local toggles = {}    -- 車輛 runtime id → 上次切大燈的時間（還沒湊成一對）
 local flashed = {}    -- 車輛 runtime id → 上次閃燈的時間
+local audited = {}    -- gateKey → true：開機後（或剛裝讀頭）對過帳了（wasOf）。不放 runtime：巡檢對每扇登記的門都會查
 
 local function rt(key)
     local r = runtime[key]
@@ -54,7 +55,7 @@ local function rt(key)
 end
 
 function S.forget(key)
-    runtime[key] = nil
+    runtime[key], audited[key] = nil, nil
 end
 
 -- 有玩家站在門口格或門另一側那格就不關（引擎只檢查車與固體物件，IsoDoor.java:2557-2590）。殭屍不擋：關門不會
@@ -144,28 +145,81 @@ local function drain(tag, part, vehicle)
     end
 end
 
--- 上 Knox 門鎖之前這扇門原本的鎖別記在帳本（rec.was：2 鑰匙鎖、1 只有 locked、0 沒鎖；nil＝現在沒有套用 Knox 門鎖）。
--- 第一次套用時記、拿掉時清，巡檢補鎖不重記：引擎清掉的鎖（有鑰匙的人開關、屋內的人試開）不會被當成「原本沒鎖」。
--- 不放門片 modData：客戶端改得到（ObjectModDataPacket.java:50-72）。升級前的記錄（rec.oldLock，Ledger.lua）第一次碰到時從 modData 搬進來
+-- 整扇門都載入了：錨點對中心的對稱點（離錨點最遠那片）所在的 chunk 也在；雙開門再看門線 +1 那排的兩端：開關時
+-- 第 2、3 片搬到那兩格（IsoDoor.java:141-148，N 向 y+1、W 向 x+1），那格沒載入的話引擎先移掉門片、重建不了（:2711-2720）。
+-- 車庫門鏈與閘門開關不搬片，不查 +1（門線在 cell 邊上時隔壁沒載入也照開）。跨 chunk 的鏈只載入一部分時，開關、改鎖、
+-- 搬舊記錄都只做得到載入的片（沒載入的片留著 Knox 門鎖、原本的鎖別讀不全），等整扇載入再做。
+-- 伺服器上 chunk 照 64 格的 cell 載入（ServerMap.java:692-701）。中心是安裝時算的（G.center）：門開著時裝的雙開門，對稱點
+-- 落在開著的那片、兩個方向都 +1，多查的格子只會讓門晚一點開。其他 MOD 的門不知道門片怎麼排，不查
+local function loaded(x, y, z) return getCell():getChunkForGridSquare(x, y, z) ~= nil end
+local function whole(rec)
+    local fx, fy = math.floor(2 * rec.cx - rec.x - 0.5), math.floor(2 * rec.cy - rec.y - 0.5)
+    if not loaded(fx, fy, rec.z) then return false end
+    if rec.kind ~= "Double" then return true end
+    local dx, dy = fy ~= rec.y and 1 or 0, fx ~= rec.x and 1 or 0
+    return loaded(rec.x + dx, rec.y + dy, rec.z) and loaded(fx + dx, fy + dy, rec.z)
+end
+
+-- G.findAt，整扇門沒載入完也回 nil（NotLoaded）。開關、改鎖都經過這裡（Server.lua H.lock、H.uninstall 也用）
+function S.find(rec)
+    local adapter, anchor, sq = G.findAt(rec)
+    if adapter and G.builtin(adapter) and not whole(rec) then return nil end
+    return adapter, anchor, sq
+end
+
+-- 車庫門鏈開關不一致（有片開著、有片關著）：改鎖的同步帶著開著那片，客戶端會把整條鏈打開（IsoDoor.java:1635-1636）
+local function ajar(adapter, anchor, pieces)
+    local sig = G.chainState(adapter, anchor, pieces)
+    return sig ~= nil and sig:find("[1357]") ~= nil and sig:find("[0246]") ~= nil
+end
+
+-- 上 Knox 門鎖之前這扇門原本的鎖別記在帳本（rec.was：2 鑰匙鎖、1 只有 locked、0 沒鎖；nil＝門上沒有 Knox 門鎖）。
+-- 第一次套用前記、拿掉後清，巡檢補鎖不重記：引擎清掉的鎖（有鑰匙的人開關、屋內的人試開）不會被當成「原本沒鎖」。
+-- 伺服器平常不看門片 modData（客戶端改得到，ObjectModDataPacket.java:50-72）。例外是開機後（或剛裝讀頭）第一次碰到、
+-- 帳本沒記：門片帶著 Knox 門鎖的記號（G.stale）就照記號搬一次（G.legacyWas）——帳本只在存世界時寫檔，伺服器不正常結束時
+-- 門片（跟 chunk 存）可能比帳本新；0.13.4 拆讀頭留下的門也是這樣。門鎖沒開就排著拿掉。升級前的記錄（rec.oldLock，
+-- Ledger.lua）同一條路
 local function wasOf(rec, adapter, anchor, pieces)
+    if not audited[rec.key] then
+        audited[rec.key] = true
+        if rec.was == nil and G.stale(adapter, pieces) then
+            KP.log("door " .. tostring(rec.key) .. " carries a Knox lock the ledger has no record of (ledger older than the door): reading its original lock from the door")
+            rec.oldLock = true
+            if not rec.lock then rec.unlockOnClose = true end
+        end
+    end
     if rec.oldLock then rec.was, rec.oldLock = G.legacyWas(adapter, anchor, pieces), nil end
     return rec.was
 end
 
--- 其他 MOD 的 adapter 出錯（G.lock 回 nil、G.unlockKnox 回 false）時不動帳本：下次巡檢再記、再拿
+-- 上 Knox 門鎖。原本的鎖別先記再上（G.lockState）：上到一半出錯的話，下次再問會把 Knox 剛補的鎖當成原本的。
+-- keyed＝Knox 開門時記下的原本鎖別（開門時已解開，門上問不到）；沒給就用帳本留著的 rec.keyed（關好時鎖回出錯留下的）。
+-- 回傳有沒有上：鏈開關不一致或其他 MOD 的 adapter 出錯時不上（帳本照記 rec.lock，巡檢再試）。上好了、Knox 沒開著就清掉 rec.keyed
 function S.lockKnox(rec, adapter, anchor, pieces, keyed)
-    local was = wasOf(rec, adapter, anchor, pieces)
-    local had = G.lock(adapter, anchor, pieces, true, keyed)
-    if was == nil and had then rec.was = had end
+    if ajar(adapter, anchor, pieces) then return false end
+    keyed = keyed or rec.keyed
+    if wasOf(rec, adapter, anchor, pieces) == nil then
+        local st = G.lockState(adapter, anchor, pieces)
+        if st == nil then return false end
+        rec.was = math.max(st, (keyed == 1 or keyed == 2) and keyed or 0)
+    end
+    if not G.lock(adapter, anchor, pieces, true, keyed, rec.was) then return false end
+    if not rec.open then rec.keyed = nil end
+    return true
 end
 
 -- 拿掉 Knox 門鎖。門關著、還留著 Knox 開門時記的原本鎖別（rec.keyed：Knox 開著時關了門鎖、關好時沒拿掉）就接著鎖回：
--- Knox 門鎖就是鑰匙鎖的 adapter 拿 Knox 門鎖時會連原本的鎖一起拿，要拿掉之後才算還原。H.lock、S.relock、拆讀頭都走這裡
+-- Knox 門鎖就是鑰匙鎖的 adapter 拿 Knox 門鎖時會連原本的鎖一起拿，要拿掉之後才算還原。H.lock、S.relock、拆讀頭都走這裡。
+-- 帳本說門上沒有 Knox 門鎖（was＝nil）就不拿：門上現在的鎖是原本的，或拿掉之後別人上的；鎖回出錯時重試也只鎖回。
+-- 回傳 true，或 false, 原因（Busy：鏈開關不一致；Error：其他 MOD 的 adapter 出錯）
 function S.unlockKnox(rec, adapter, anchor, pieces)
-    if not G.unlockKnox(adapter, anchor, pieces, wasOf(rec, adapter, anchor, pieces)) then return false end
-    rec.was = nil
+    if wasOf(rec, adapter, anchor, pieces) ~= nil then
+        if ajar(adapter, anchor, pieces) then return false, "Busy" end
+        if not G.unlockKnox(adapter, anchor, pieces, rec.was) then return false, "Error" end
+        rec.was = nil
+    end
     if rec.keyed and not G.isOpen(adapter, anchor) then
-        if G.lock(adapter, anchor, pieces, false, rec.keyed) == nil then return false end   -- 出錯：下次整個再做一次
+        if not G.lock(adapter, anchor, pieces, false, rec.keyed, nil) then return false, "Error" end
         rec.keyed = nil
     end
     return true
@@ -175,7 +229,8 @@ end
 -- 回送，這時送 true，兩個值同時在路上，附近兩個客戶端會互相回送、各自翻轉不收斂（正式服 2026-11-27 兩層樓捲門，
 -- SyncIsoObject 約 200 包/秒、近 5 分鐘）。記下來交給 settleChains：鏈關著、狀態不變、門口沒有走路的人滿 QUIET_MS 才補。
 -- 鏈整條關著上鎖（Knox 自己開關，鎖沒動過）照舊馬上呼叫，G.lock 沒有片要改就不傳送。第一次上 Knox 門鎖（鏈上還沒有
--- CustomLock）也馬上補：客戶端那份本來就沒鑰匙鎖，清鎖那包不會引起回送，等的話這幾秒一般玩家用手開得了。SP 沒有回送，照舊馬上補
+-- CustomLock）也馬上補：客戶端那份本來就沒鑰匙鎖，清鎖那包不會引起回送，等的話這幾秒一般玩家用手開得了；鏈上有片開著時
+-- S.lockKnox 不上，下一輪巡檢再補。SP 沒有回送，照舊馬上補。回傳鎖好了沒（交給 settleChains 等的算好了）
 local function lockBack(key, rec, adapter, anchor, pieces, keyed)
     if rec.lock then wasOf(rec, adapter, anchor, pieces) end   -- 升級前的記錄第一次碰到就搬，不等靜候補鎖
     local sig = isServer() and rec.lock and G.chainState(adapter, anchor, pieces)
@@ -185,23 +240,26 @@ local function lockBack(key, rec, adapter, anchor, pieces, keyed)
             local now = getTimestampMs()
             r.settle = { sig = sig, since = now, first = now }
         end
-        return
+        return true
     end
-    if rec.lock then S.lockKnox(rec, adapter, anchor, pieces, keyed) else G.lock(adapter, anchor, pieces, false, keyed) end
+    if rec.lock then return S.lockKnox(rec, adapter, anchor, pieces, keyed) end
+    return G.lock(adapter, anchor, pieces, false, keyed, nil)
 end
 
 -- 門關好之後：鎖回 Knox Pass 門鎖或原本的鑰匙鎖，清掉開著的狀態。門開著時擁有者拿掉了門鎖（Server.lua H.lock 記
 -- rec.unlockOnClose），這時才拿：車庫門鏈開著時仍上鎖（Gates.lua setGarageOpen），開著改鎖的話，客戶端回送的「開著」
 -- 晚到時會把剛關上的門打開
 local function settleClosed(key, rec, adapter, anchor)
-    local pending = rec.unlockOnClose
+    local pending, ok = rec.unlockOnClose, true
     if G.supportsLock(adapter) then
         local pieces = G.pieces(adapter, anchor)
         if pending and S.unlockKnox(rec, adapter, anchor, pieces) then pending = nil end
-        if rec.lock or rec.keyed then lockBack(key, rec, adapter, anchor, pieces, rec.keyed) end
+        -- Knox 門鎖還沒拿掉就不鎖回：Knox 門鎖就是鑰匙鎖的 adapter 之後拿 Knox 門鎖時會連鎖回的一起拿（S.unlockKnox）
+        if not pending and (rec.lock or rec.keyed) then ok = lockBack(key, rec, adapter, anchor, pieces, rec.keyed) end
     end
-    -- 拿不掉（其他 MOD 的 adapter 出錯）就留給 S.relock，原本的鎖別（keyed）也留著，拿掉後再鎖回一次（S.unlockKnox）
-    if not pending then rec.keyed = nil end
+    -- 拿不掉（其他 MOD 的 adapter 出錯）就留給 S.relock，原本的鎖別（keyed）也留著，拿掉後再鎖回一次（S.unlockKnox）；
+    -- 鎖回出錯一樣留著 keyed，S.relock 再試
+    if not pending and ok then rec.keyed = nil end
     rec.doorway, rec.unlockOnClose = nil, pending
     L.setOpen(key, rec, false)
 end
@@ -210,7 +268,7 @@ end
 -- holdMs＝右鍵開門先撐著多久（人還要走到門口）；感應（車、手錶）每輪都會撐門，不留。回傳 true 或 false, 原因
 function S.open(key, rec, who, tag, part, vehicle, now, holdMs)
     local r = rt(key)
-    local adapter, anchor = G.findAt(rec)
+    local adapter, anchor = S.find(rec)
     if adapter == nil then return false, "NotLoaded" end
     if adapter == false then
         noteMissing(key, rec, now)
@@ -245,7 +303,7 @@ function S.open(key, rec, who, tag, part, vehicle, now, holdMs)
     local keyed = rec.keyed   -- Knox 開著被手關上（reopen），或關好時沒拿掉 Knox 門鎖而留著（settleClosed）
     if G.supportsLock(adapter) then
         local got, cleared = G.unlock(adapter, anchor, pieces, wasOf(rec, adapter, anchor, pieces))
-        keyed = got or keyed
+        keyed = keyed or got   -- 帳本記著的原本鎖別優先：上次鎖回到一半出錯時，門上的是半套的鎖
         if cleared then rec.was = nil end   -- 非車庫門開門時 Knox 門鎖也解了：關好後 lockBack 照 keyed 重新記
     end
     if not G.setOpen(adapter, anchor, true, who, rec.indoor) then
@@ -254,7 +312,11 @@ function S.open(key, rec, who, tag, part, vehicle, now, holdMs)
             rec.keyed = keyed
             return fail("Blocked")
         end
-        if G.supportsLock(adapter) then lockBack(key, rec, adapter, anchor, pieces, keyed) end
+        if G.supportsLock(adapter) then
+            rec.keyed = keyed or nil   -- 鎖回出錯（其他 MOD 的 adapter）就留著原本的鎖別，S.relock 再試
+            -- Knox 門鎖還沒拿掉（unlockOnClose）就不鎖回，同 settleClosed：舊契約 adapter 的 Knox 門鎖就是鑰匙鎖，鎖回會被巡檢一起拿掉
+            if not rec.unlockOnClose and lockBack(key, rec, adapter, anchor, pieces, keyed) then rec.keyed = nil end
+        end
         return false, "Blocked"
     end
     rec.keyed = keyed or nil
@@ -272,7 +334,7 @@ end
 -- NotLoaded（格子沒載入）、NoGate（門不見了，已記下）、Blocked（門口有玩家、引擎判定擋住、沒有玩家可當開關者）
 local function closeNow(key, rec, now, who)
     local r = rt(key)
-    local adapter, anchor = G.findAt(rec)
+    local adapter, anchor = S.find(rec)
     if adapter == nil then return false, "NotLoaded" end
     if adapter == false then
         noteMissing(key, rec, now)
@@ -596,18 +658,20 @@ end
 -- 關著的 Knox Pass 上鎖門補回鎖：引擎會在別的路徑清掉 locked（可跨越的柵欄門有人試開、有鑰匙的人或管理員用手開關，
 -- IsoDoor.java:1321-1334、1376-1379），會開門的殭屍就又開得了（Gates.lua IsoDoor 段）。舊存檔只有 CustomLock 的門也在這裡補上。
 -- 門被人用手開著時擁有者關了門鎖（H.lock 記 unlockOnClose）、之後也是用手關的：不經 settleClosed，在這裡拿掉 Knox 門鎖；
--- 車庫門鏈還有片開著（跨區塊只載入一部分）先不拿：同步會帶它的「開著」，客戶端整條打開（settleChains 同理）。
--- G.lock 已是該狀態就不傳送；門開著（有人在用、或 Knox Pass 開著）不動。只看已載入的格，門數是全伺服器登記的大門數
+-- 車庫門鏈還有片開著先不拿：同步會帶它的「開著」，客戶端整條打開（settleChains 同理）。
+-- 開機後（或剛裝讀頭）每扇門關著時碰一次（wasOf 對帳）。G.lock 已是該狀態就不傳送；門開著（有人在用、或 Knox Pass 開著）不動。
+-- 關好時鎖回原本的鎖出錯（其他 MOD 的 adapter，rec.keyed 留著）也在這裡再試。只看整扇載入的門，門數是全伺服器登記的大門數
 function S.relock(gates)
     for key, rec in pairs(gates) do
-        if (rec.lock or rec.unlockOnClose) and not rec.open then
-            local adapter, anchor = G.findAt(rec)
+        if (rec.lock or rec.unlockOnClose or rec.keyed or not audited[key]) and not rec.open then
+            local adapter, anchor = S.find(rec)
+            if adapter and not G.supportsLock(adapter) then audited[key] = true end
             if adapter and G.supportsLock(adapter) and not G.isOpen(adapter, anchor) then
                 local pieces = G.pieces(adapter, anchor)
+                wasOf(rec, adapter, anchor, pieces)   -- 對帳、搬升級前的記錄：第一次碰到就做，不等開著的片關上
                 if rec.lock then
-                    lockBack(key, rec, adapter, anchor, pieces, nil)
-                else
-                    wasOf(rec, adapter, anchor, pieces)   -- 升級前的記錄第一次碰到就搬，不等開著的片關上
+                    lockBack(key, rec, adapter, anchor, pieces, nil)   -- S.lockKnox 會帶上 rec.keyed
+                elseif rec.unlockOnClose then
                     local r, now = rt(key), getTimestampMs()
                     local sig = G.chainState(adapter, anchor, pieces)
                     if not (sig and sig:find("[1357]")) and now >= (r.unlockAt or 0) then
@@ -617,6 +681,8 @@ function S.relock(gates)
                             r.unlockAt = now + S.UNLOCK_RETRY_MS
                         end
                     end
+                elseif rec.keyed and lockBack(key, rec, adapter, anchor, pieces, rec.keyed) then
+                    rec.keyed = nil
                 end
             end
         end
@@ -634,7 +700,7 @@ local function settleChains(gates, now)
         if s then
             local rec = gates[key]
             local adapter, anchor = nil, nil
-            if rec and rec.lock and not rec.open then adapter, anchor = G.findAt(rec) end
+            if rec and rec.lock and not rec.open then adapter, anchor = S.find(rec) end
             local pieces = adapter and not G.isOpen(adapter, anchor) and G.pieces(adapter, anchor)
             local sig = pieces and G.chainState(adapter, anchor, pieces)
             if now < s.first then s.first = now end
@@ -763,9 +829,19 @@ Events.OnObjectAboutToBeRemoved.Add(function(obj)
     if not hasHealth(obj) then return end
     if obj:getHealth() >= HALF then rebuilt = true end
     -- 錨點（閘門整座一起移除，Barrier.lua）：記下整扇，S.tick 還原留下的片。看帳本不看錨點的讀頭標記（ReaderPost.lua R.anchorKey，
-    -- 已確認 obj 就是錨點）
+    -- 已確認 obj 就是錨點）。門鎖的原本鎖別現在就記：ReaderPost.lua 的 OnTick 會刪帳本，它和 S.tick 誰先跑不靠載入順序
+    -- （Barrier.lua 經 Server.lua 先載入 Sensor），S.tick 時用 G.findAt 認錨點不在了
     local key = KP.ReaderPost.anchorKey(obj)
-    if key and not KP.isBarrier(obj) then orphans[#orphans + 1] = { key = key, parts = partsOf(G.resolve(obj), obj) } end
+    if key and not KP.isBarrier(obj) then
+        local adapter = G.resolve(obj)
+        local rec = L.get(key)
+        local o = { key = key, parts = partsOf(adapter, obj) }
+        if rec and adapter and G.supportsLock(adapter) then
+            o.adapter, o.pieces = adapter, G.pieces(adapter, obj)
+            o.was = wasOf(rec, adapter, obj, o.pieces)
+        end
+        orphans[#orphans + 1] = o
+    end
 end)
 
 -- 墊過的 IsoThumpable 被搬起來（原版搬家具把 health 記進物品、放下時照它設，ISMoveableSpriteProps.lua:1306-1309、:1339-1341）：
@@ -794,6 +870,12 @@ function S.tick()
                 for _, p in ipairs(o.parts) do
                     if p:getObjectIndex() ~= -1 then shieldOne(p, false, #o.parts) end
                 end
+                -- 雙開門被打壞錨點那半、車庫門鏈被拆掉錨點：帳本跟著刪，留下的片拿掉 Knox 門鎖（照原本的鎖別）
+                local left = {}
+                for _, p in ipairs(o.pieces or {}) do
+                    if p:getObjectIndex() ~= -1 then left[#left + 1] = p end
+                end
+                if o.was ~= nil and #left > 0 then G.unlockKnox(o.adapter, left[1], left, o.was) end
             end
         end
     end
