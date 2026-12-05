@@ -224,6 +224,7 @@ One leaf slides along the fence line and stows to one side, so nothing swings ou
 [*] [b]Several at once[/b]: several gates moving at once each run on their own.
 [/list]
 === 🧰 Fences
+{{img:21-fences-en.jpg}}
 Fences that match the gates, built one tile at a time and removable one tile at a time. 8 looks, one or two stories tall, each with a version topped with razor wire:
 [table]
 [tr][th]Look[/th][th]Needs (one / two stories)[/th][th]Materials[/th][th]Durability (one / two stories)[/th][/tr]

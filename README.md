@@ -50,8 +50,8 @@ Project Zomboid Build 42 MOD。
 | ![車庫捲門](docs/screenshots/steam/zh/12-roll-doors-zh.jpg) | ![抬升閘門的方向](docs/screenshots/steam/zh/13-barrier-directions-zh.jpg) |
 | **鐵網大門的油漆色（圖為黑、深灰、墨綠）** | **兩層樓車庫捲門 16 色** |
 | ![油漆色的鐵網大門](docs/screenshots/steam/zh/18-painted-gates-zh.jpg) | ![16 色的兩層樓車庫捲門](docs/screenshots/steam/zh/19-painted-roll-doors-zh.jpg) |
-| **滑動大門：七種外觀，一層樓或兩層樓** | |
-| ![滑動大門](docs/screenshots/steam/zh/20-sliding-gates-zh.jpg) | |
+| **滑動大門：七種外觀，一層樓或兩層樓** | **圍欄：8 種外觀，各有一層樓、兩層樓與刀片刺網版** |
+| ![滑動大門](docs/screenshots/steam/zh/20-sliding-gates-zh.jpg) | ![圍欄](docs/screenshots/steam/zh/21-fences-zh.jpg) |
 
 ### 大門讀頭
 
