@@ -454,7 +454,7 @@ Check that:
 [*] [b]Single-player worlds can drop it[/b]; before removing:
 [list]
 [*] Turn off "Lock (only Knox Pass opens it)" on every locked gate, or take its reader back; otherwise the gate stays locked after removal and can only be broken down unless someone has its original key. Take the reader back from gates set to Indestructible too, so they get their normal durability back; otherwise they stay unbreakable after removal. Untick "Counts as indoors" or take the reader back as well; otherwise a vanilla garage door may keep counting as wall while open after removal.
-[*] Also dismantle Knox Pass barriers, roll-up doors, gates and fences, as they may not display or work after removal. If the server option "Knox Pass fences can't be broken" is on, turn it off and wait 1 in-game minute before dismantling the fences; otherwise any fence left behind stays unbreakable after removal.
+[*] Also dismantle Knox Pass barriers, roll-up doors, gates and fences, as they may not display or work after removal. If the server option "Knox Pass fences can't be broken" is on and you want to keep some fences, turn the option off, then, while the mod is still installed, visit every place that has fences (a fence gets its durability back when it loads) before saving and removing the mod; fences you didn't visit stay unbreakable after removal.
 [*] Take sensor modules out of Map Watches too; after removal they can't be taken out and keep the slot taken.
 [*] Tags in cars and all other Knox Pass items disappear.
 [/list]

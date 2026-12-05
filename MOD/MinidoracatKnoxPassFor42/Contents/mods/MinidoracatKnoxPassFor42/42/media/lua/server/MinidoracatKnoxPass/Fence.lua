@@ -76,7 +76,8 @@ local function fitSprite(o, f, x, y, z)
         function(nx, ny) return link(nx, ny, true) end,
         function(nx, ny) return link(nx, ny, false) end)
     if v == 1 or v == 4 then
-        local e = f.north and edgeAt(x + 1, y, z, true) or edgeAt(x, y + 1, z, false)
+        local e
+        if f.north then e = edgeAt(x + 1, y, z, true) else e = edgeAt(x, y + 1, z, false) end
         if type(e) == "table" and e.story >= f.story then v = v - 1 end   -- v1→v0、v4→v3：拿掉 b 柱
     end
     local want = KP.fenceSprite(f.group, f.north, v)

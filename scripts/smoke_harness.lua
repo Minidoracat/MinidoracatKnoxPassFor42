@@ -8900,6 +8900,13 @@ function scenarioFence()
         local same = buildFence(0, true, 701, 100, 0)
         check(vOf(m1) == 2 and vOf(same) == 3 and vOf(s3) == 1,
             "同位置改蓋同組 A 一層樓：700..702 接回同一組（v2, v3, v1）：" .. vOf(m1) .. "," .. vOf(same) .. "," .. vOf(s3))
+        -- N 面東鄰沒有圍欄時不能改查南邊的 W 面（and/or 在 nil 時會落到 or 那邊）：(740,101) 的 W 不碰 N 的東端
+        local lone = buildFence(0, true, 740, 100, 0)
+        local south = buildFence(0, false, 740, 101, 0)
+        check(vOf(lone) == 1, "N 面東鄰空著、南邊 (740,101) 有 W 面：N 仍兩端有柱 v1：" .. vOf(lone))
+        south._square:transmitRemoveItemFromSquare(south, false)
+        step()
+        check(vOf(lone) == 1, "拆掉南邊的 W 面後 N 仍 v1：" .. vOf(lone))
     end
 
     -- 5. 兩層樓圍欄放與收 upperwall（A 看得穿用 Trans 2/3；B 不透明用 0/1；一層樓不放）
