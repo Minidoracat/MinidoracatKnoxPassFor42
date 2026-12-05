@@ -186,6 +186,7 @@ local function toGarageDoor(thump, dest, sprite, north, health)
     local sq = thump:getSquare()
     sq:RemoveTileObject(thump, false)
     if dest ~= sq then dest:RecalcAllWithNeighbours(true) end   -- 原格由 setInfo 重算（ISBuildIsoEntity.lua:755）
+    KP.Fence.queueRefit(dest:getX(), dest:getY(), dest:getZ())   -- 鄰接的圍欄去掉門口端柱（Fence.lua）
     return door
 end
 
@@ -417,17 +418,19 @@ function B.onIsValid(params)
 end
 
 -- 放上一道隱形牆，回傳有沒有放。門線那格（下一層）不在就不放：S／E 向的一端跨 chunk 時那格還沒載入，之後這一端再載入時補。
+-- 世界最高層（IsoWorld.java:3230-3231）上面建不出格子：那裡也沒有人走得到，不放。兩層樓圍欄（Fence.lua）共用
 -- IsoObject(cell, square, spriteName) → AddTileObject（重算碰撞、尋路與室內判定，IsoGridSquare.java:5846-5882）→ 送給客戶端
 local function placeUpper(x, y, z, north, trans)
     local cell = getCell()
     if not (x and cell:getGridSquare(x, y, z - 1)) then return false end
     local sq = cell:getGridSquare(x, y, z) or cell:createNewGridSquare(x, y, z, true)
-    if sq:has(north and IsoFlagType.cutN or IsoFlagType.cutW) then return false end
+    if not sq or sq:has(north and IsoFlagType.cutN or IsoFlagType.cutW) then return false end
     local o = IsoObject.new(cell, sq, KP.UPPER_WALL_TILESET .. "_" .. ((trans and 2 or 0) + (north and 1 or 0)))
     sq:AddTileObject(o)
     o:transmitCompleteItemToClients()
     return true
 end
+B.placeUpper = placeUpper
 
 -- 模型門的 SpriteConfig OnCreate：替代 tile（格位 16＋k−1）換成車道 k 的門片（第 1 片 GarageDoor 1 是錨點，
 -- 中間 GarageDoor 2，最後 GarageDoor 3；3D 模型由 client 的 BarrierAnim 掛在中間那片），耐久照 KP.MODEL_GATES；兩端（格位 3／4）回 nil，照原版送 IsoThumpable。
@@ -578,7 +581,7 @@ if not isClient() then
         local x, y, z, north = upperSpot(obj)
         if x then upperCheck[#upperCheck + 1] = { x, y, z, north } end
         local sq, props = obj:getSquare(), obj:getProperties()
-        if sq and props and sq:getZ() > 0 and not KP.upperWall(obj) then
+        if sq and props and not KP.upperWall(obj) then   -- 地面那層也收：地下室蓋的兩層樓門與圍欄，上半截在 z = 0
             local sx, sy, sz = sq:getX(), sq:getY(), sq:getZ()
             if props:has(IsoFlagType.cutN) then upperFill[#upperFill + 1] = { sx, sy, sz, true } end
             if props:has(IsoFlagType.cutW) then upperFill[#upperFill + 1] = { sx, sy, sz, false } end

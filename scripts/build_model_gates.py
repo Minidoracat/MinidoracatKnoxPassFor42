@@ -576,7 +576,9 @@ def pillar_tiles() -> dict[int, tuple]:
 # (BaseVehicle.breakingObjects / damageObjects), so nothing changes on the ground floor. The closed gate still stops
 # cars with its ground-floor door. *Trans adds transparentN/W (sight passes) for the see-through looks (Lua
 # KP.SEE_THROUGH). fireRequirement >= FIRE_IMMUNE_THRESHOLD keeps BurnWalls from turning it into a visible burnt wall
-# (IsoGridSquare.java:301, 6296, 6341-6350). Transparent pack entry. index = 2 * see-through + north
+# (IsoGridSquare.java:301, 6296, 6341-6350). CantClimb: B42 lets a player climb any outdoor wall with no wall above it
+# (IsoPlayer.canClimbOverWall, IsoPlayer.java:5529-5647), so from an upstairs balcony this wall would be climbable.
+# Transparent pack entry. index = 2 * see-through + north
 UPPER_TILESET, UPPER_NUMBER = "MinidoracatKnoxPass_upperwall", 14
 TWO_STORY = ("roll2f", "gate")    # kinds that get the upstairs wall (Lua KP.MODEL_GATES upper = true)
 
@@ -587,7 +589,7 @@ def two_story(kind: Kind) -> bool:
 
 def upper_tiles() -> dict[int, dict]:
     return {i: {("WallN" if i % 2 else "WallW") + ("Trans" if i >= 2 else ""): "", "CarSlowFactor": "0",
-                FIRE_PROP: FIRE} for i in range(4)}
+                FIRE_PROP: FIRE, "CantClimb": ""} for i in range(4)}
 
 
 def layout() -> dict[str, dict[int, tuple[tuple[str, ...], dict]]]:
@@ -775,7 +777,7 @@ def check(tsets: dict[str, dict], sm_text: str, pack_names: set[str]) -> str:
     assert all(f"{PILLAR_TILESET}_{i}" in pack_names for i in pillar)
     lay = layout()
     # upstairs wall: 0 W, 1 N, 2 / 3 the same with sight passing; no car physics; nothing else on the tile, empty 2D
-    car = {"CarSlowFactor": "0", FIRE_PROP: FIRE}
+    car = {"CarSlowFactor": "0", FIRE_PROP: FIRE, "CantClimb": ""}
     assert tsets[UPPER_TILESET]["tiles"] == [{"WallW": ""} | car, {"WallN": ""} | car, {"WallWTrans": ""} | car,
                                              {"WallNTrans": ""} | car], tsets[UPPER_TILESET]
     assert all(c == () for c, _ in lay[UPPER_TILESET].values()) and all(

@@ -1,7 +1,7 @@
 <!-- 指南網址：https://steamcommunity.com/sharedfiles/filedetails/?id=3817842691 -->
 <!-- Steam guide source (English): the full reference for this mod; the Workshop description only summarizes. Format and sync: pz-family-docs/release.md「完整說明：Steam 指南」 -->
 <!-- 標題：📖 Knox Pass Mod Guide: Tags, Readers & Hands-free Gates -->
-<!-- 摘要：Illustrated guide to the Minidoracat Knox Pass mod: the Vehicle Tag, the Gate Reader, co-managers, the Map Watch sensor module, shell colors, boom barriers and gates you build, hands-free opening and closing, the gate lock and opening on foot, how to get them, plus server settings and FAQ. -->
+<!-- 摘要：Illustrated guide to the Minidoracat Knox Pass mod: the Vehicle Tag, the Gate Reader, co-managers, the Map Watch sensor module, shell colors, boom barriers and gates you build, fences, hands-free opening and closing, the gate lock and opening on foot, how to get them, plus server settings and FAQ. -->
 === 🚀 Quick start
 [b]繁體中文版：[/b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3817842603]感應大門 MOD 完整說明[/url]
 
@@ -223,6 +223,28 @@ One leaf slides along the fence line and stows to one side, so nothing swings ou
 [*] [b]Animation[/b]: arms, roll-up curtains and gate leaves ease in and out as they move, taking about 4 seconds each way (about 2.5 with "Fast" in the window).
 [*] [b]Several at once[/b]: several gates moving at once each run on their own.
 [/list]
+=== 🧰 Fences
+Fences that match the gates, built one tile at a time and removable one tile at a time. 8 looks, one or two stories tall, each with a version topped with razor wire:
+[table]
+[tr][th]Look[/th][th]Needs (one / two stories)[/th][th]Materials[/th][th]Durability (one / two stories)[/th][/tr]
+[tr][td]Chain-link, Industrial Yellow[/td][td]Welding 3 / 4[/td][td]Welding torch, welding rods, iron pipes, wire[/td][td]500 / 800[/td][/tr]
+[tr][td]Black Chain-link[/td][td]Welding 3 / 4[/td][td]Same as Chain-link, plus a full can of black paint[/td][td]500 / 800[/td][/tr]
+[tr][td]Barbed Wire[/td][td]Welding 3 / 4[/td][td]Welding torch, welding rods, iron pipes, wire, barbed wire[/td][td]500 / 800[/td][/tr]
+[tr][td]Steel Plate[/td][td]Welding 4 / 5[/td][td]Welding torch, welding rods, iron pipes, steel sheets[/td][td]700 / 1000[/td][/tr]
+[tr][td]Iron Bars[/td][td]Welding 4 / 5[/td][td]Welding torch, welding rods, iron pipes, steel rods[/td][td]600 / 900[/td][/tr]
+[tr][td]Wooden Planks[/td][td]Carpentry 3 / 4[/td][td]Hammer, planks, nails[/td][td]600 / 900[/td][/tr]
+[tr][td]Medieval Oak[/td][td]Carpentry 4 / 5[/td][td]Hammer, planks, nails, iron bands[/td][td]800 / 1100[/td][/tr]
+[/table]
+[list]
+[*] [b]Where[/b]: search the build menu for "Fence".
+[*] [b]Razor wire versions[/b]: take extra barbed wire (wooden looks also take wire), same durability.
+[*] [b]Posts[/b]: one every two tiles, plus posts added by themselves at ends, corners, T junctions and where a fence meets a gate; remove a tile and its neighbors get their posts back.
+[*] [b]Climbing[/b]: players can climb a plain one-story fence, zombies can't; nobody climbs razor-wire or two-story fences, and two-story fences block the second floor too.
+[*] [b]Seeing behind[/b]: Steel Plate, Wooden Planks and Medieval Oak block the view; when you stand behind one, it cuts away like a vanilla wall.
+[*] [b]Safehouses[/b]: you can't build inside someone else's safehouse.
+[*] [b]Removing[/b]: the vanilla furniture "Disassemble": metal looks need a welding torch and a welder mask, wooden looks a hammer, and the materials you get back are random as in vanilla. Sledgehammers follow the server settings.
+[*] [b]Can't be broken[/b]: the server option "Knox Pass fences can't be broken" (off by default), separate from the gates' option; see "Server settings".
+[/list]
 === 🧰 Hands-free opening and closing
 {{img:01-gate-opens-ahead-en.jpg}}
 [list]
@@ -331,6 +353,7 @@ Sandbox page "Minidoracat Knox Pass":
 [tr][td]Spawn Knox Pass items in world loot[/td][td]On[/td][td][/td][/tr]
 [tr][td]Readers outside safehouses[/td][td]No limit[/td][td]No limit / No locking / No installing[/td][/tr]
 [tr][td]Gates with a reader can't be broken[/td][td]Off[/td][td][/td][/tr]
+[tr][td]Knox Pass fences can't be broken[/td][td]Off[/td][td][/td][/tr]
 [tr][td]Registered watch modules open gates on approach[/td][td]On[/td][td][/td][/tr]
 [tr][td]Watch module range (tiles)[/td][td]3[/td][td]1–8[/td][/tr]
 [/table]
@@ -344,6 +367,7 @@ Sandbox page "Minidoracat Knox Pass":
 [*] [b]Reader battery drain multiplier[/b]: what a car battery in a reader uses per opening; 100% is 0.5% of a full charge, 0 means it never drains.
 [*] [b]Readers outside safehouses[/b]: applies when a gate isn't in the reader owner's safehouse, multiplayer only. "No locking" = the Knox Pass lock can't be turned on, opening works as usual; "No installing" = readers only go in your own safehouse. Gates already locked stay locked, and the owner, a co-manager or an admin can turn the lock off. This stops people from putting a reader on someone else's door and locking it.
 [*] [b]Gates with a reader can't be broken[/b]: when on, zombies and weapons can't break gates with a reader, and neither can the cabinets of boom barriers and double boom barriers or the posts of two-story gates and sliding gates. Zombies still bang on them, and the noise still draws nearby zombies. Only the gate itself is covered: walls follow the vanilla "Damage Construction" sandbox option, sledgehammers follow the server settings, and fire works as usual. When it is turned off or the reader is removed, the gate gets back the durability it had before. While it is off, admins can still turn it on for single gates in the manage window.
+[*] [b]Knox Pass fences can't be broken[/b]: when on, zombies, weapons and NPCs can't break Knox Pass fences, and zombies leave them alone. Sledgehammers follow the server settings, and the fences don't burn. When it is turned off, fences get back the durability they had before. Takes effect within about 1 in-game minute after an admin clicks Apply.
 [*] [b]Watch modules[/b]: need the Map Watch. When off, walking doesn't open gates and the module can't be crafted; driving and right-click opening still accept the module. The range is how close to the gate line it opens.
 [*] [b]Server admins[/b]: roles that can manage safehouses (moderator and admin by default) can manage every reader; if the server owner changed role permissions, the actual permissions apply.
 [/list]

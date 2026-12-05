@@ -8755,7 +8755,8 @@ function scenarioFence()
         and F.variant(101, 20, true, function(x) return x == 100 or x == 101 end, function() return false end) == 4,
         "接 Knox Pass 車道片：門口不補柱（偶數格不畫 b 柱＝v2，有交會 W 牆＝v0，奇數格不畫 a 柱＝v4）")
 
-    -- 建造圍欄輔助：預設在格子先放地板，建 IsoThumpable（佔位 tile、預設給高 maxHealth 測試固定耐久覆蓋）並跑 F.onCreate
+    -- 建造圍欄輔助：預設在格子先放地板，建 IsoThumpable（佔位 tile、預設給高 maxHealth 測試固定耐久覆蓋）並跑 F.onCreate，
+    -- 再跑一個 tick（耐久、沙盒與鄰格重算在下一個 tick）；opts.noStep 停在 OnCreate 剛跑完
     local function ensureFloor(x, y, z)
         local sq = square(x, y, z or 0)
         for _, o in ipairs(sq._objects) do
@@ -8776,10 +8777,11 @@ function scenarioFence()
         local f = KP.fence(thump)
         local hp = KP.FENCE_HEALTH[f.look][f.story]
         F.onCreate({ thumpable = thump, facing = north and "n" or "w" })
+        if not opts.noStep then step() end
         return thump, hp
     end
 
-    -- 3. 建造換變體、固定耐久、索引調至地板正後方、getNorth log、自己不送 update 同步、鄰格送同步
+    -- 3. 建造換變體、固定耐久、索引調至地板正後方；OnCreate 當下不送任何以索引定位的封包，鄰格下一個 tick 送同步
     local sq100 = ensureFloor(100, 100, 0)
     local furniture = IsoObject.new(nil, nil, "furniture_seating_outdoor_01_16")
     sq100:AddTileObject(furniture)
@@ -8790,27 +8792,40 @@ function scenarioFence()
     check(KP.fence(f100).variant == 1 and KP.fence(f100).placeholder == false, "建造單格偶數圍欄：佔位換成變體 v1")
     check(f100:getMaxHealth() == hp100 and f100:getHealth() == hp100 and hp100 == 500, "建造後覆蓋技能加成，固定耐久＝" .. hp100)
     check(f100:getObjectIndex() == 1 and furniture:getObjectIndex() == 2, "物件索引調到地板正後方（家具之前）")
-    check(logHas("getNorth=true", logAt), "建造時印出 getNorth 值到 log 供原型實機確認")
+    check(not logHas("fence onCreate", logAt), "建造不印除錯 log")
     check(W.spriteTx == 0, "新建片自己不呼叫 transmitUpdatedSpriteToClients")
 
     -- 相鄰建 (101, 100) N 與 (102, 100) N
-    local f101 = buildFence(0, true, 101, 100, 0)
-    check(KP.fence(f100).variant == 2 and KP.fence(f101).variant == 4, "連蓋兩格 (100,101)：100 變 v2（左半）、101 變 v4（右半）")
+    local f101 = buildFence(0, true, 101, 100, 0, { noStep = true })
+    check(KP.fence(f100).variant == 1 and KP.fence(f101).variant == 4 and W.spriteTx == 0 and f101:getHealth() == 9999,
+        "OnCreate 當下只換自己的變體：鄰格 (100) 不換、不送同步，耐久也還沒設（客戶端這時還沒有新物件，GameClient.java:1056-1058）")
+    step()
+    check(KP.fence(f100).variant == 2 and KP.fence(f101).variant == 4 and f101:getHealth() == 500,
+        "下一個 tick：100 變 v2（左半）、101 是 v4（右半），101 耐久設成 500")
     check(W.spriteTx == 1 and W.spriteTxLog[1] == f100, "鄰格 (100) 換變體時送出 transmitUpdatedSpriteToClients，新建片 (101) 不送")
     local f102 = buildFence(0, true, 102, 100, 0)
     check(KP.fence(f100).variant == 2 and KP.fence(f101).variant == 3 and KP.fence(f102).variant == 1,
         "連蓋三格 (100..102)：101 變 v3（無柱右半）、102 變 v1")
     check(W.spriteTx == 2 and W.spriteTxLog[2] == f101, "只有鄰格 (101) 再次送出 sprite 同步")
 
-    -- 接 Knox Pass 車道片 vs 原版門
+    -- 接 Knox Pass 車道片 vs 原版門（車道片是模擬的：toGarageDoor 換好門片後排 queueRefit；真的建門流程在下面）
     local kdoor = makePiece("IsoDoor", 103, 100, true, 0)
     kdoor._spriteObj = namedSprite("MinidoracatKnoxPass_barrier_0")
-    F.refit(103, 100, 0, nil)
+    F.queueRefit(103, 100, 0)
+    step()
     check(KP.fence(f102).variant == 2, "右鄰接上 Knox Pass 車道片：102 從 v1 變 v2（門口不補 b 柱）")
     local vdoor = makePiece("IsoDoor", 105, 100, true, 0)
     vdoor._spriteObj = namedSprite("fixtures_doors_01_0")
     local f104 = buildFence(0, true, 104, 100, 0)
     check(KP.fence(f104).variant == 1, "右鄰是原版門而非 Knox Pass 車道片：照常補柱（v1）")
+    do   -- 先蓋圍欄再蓋抬升閘門（真的 B.onCreate → toGarageDoor）：結果要和先蓋門再蓋圍欄一樣
+        local fg = buildFence(0, true, 113, 100, 0)
+        local before = KP.fence(fg).variant
+        buildBarrier(109, 100, "N", newPlayer("gateBuilder", 110, 103, { sid = 78 }))
+        step()
+        check(before ~= 4 and KP.fence(fg).variant == 4,
+            "先蓋圍欄再蓋抬升閘門：下一個 tick 圍欄 (113) 去掉門口端柱（v" .. tostring(before) .. "→v" .. tostring(KP.fence(fg).variant) .. "，應為 v4）")
+    end
 
     -- 4. 移除中間格、端格與車道片：下一個 tick 重算補柱並送同步
     W.spriteTx, W.spriteTxLog = 0, {}
@@ -8875,6 +8890,15 @@ function scenarioFence()
     check(#upperAt(303, 100, 1) == 1 and upperAt(303, 100, 1)[1] == 1, "二樓玩家的牆被拆後下一個 tick 補放隱形牆")
     b2n2._square:transmitRemoveItemFromSquare(b2n2, false)
     step()
+    do   -- 地下室（z = -1）蓋的兩層樓圍欄：上半截在 z = 0，地面那面牆被拆後一樣補
+        square(600, 100, 0):AddTileObject((function() local m = IsoObject.new(nil, nil, "walls_exterior_wooden_01_25"); m._flags = { cutN = true }; return m end)())
+        buildFence(5, true, 600, 100, -1)
+        local had = #upperAt(600, 100, 0)
+        square(600, 100, 0):transmitRemoveItemFromSquare(square(600, 100, 0)._objects[1], false)
+        step()
+        local u = upperAt(600, 100, 0)
+        check(had == 0 and #u == 1 and u[1] == 1, "地下室的兩層樓圍欄：地面原有的牆被拆後下一個 tick 補放隱形牆")
+    end
 
     -- 6. 沙盒「圍欄不會被破壞」（FenceIndestructible）
     local sb = SandboxVars.MinidoracatKnoxPass
@@ -8898,6 +8922,16 @@ function scenarioFence()
         "關閉沙盒：isThumpable=true、還原成墊之前的 321、清掉 KnoxPassHp")
     check(fzNew:isThumpable() == true and fzNew:getHealth() == 1000,
         "關閉沙盒且遺失記錄：退回 KP.FENCE_HEALTH 設計耐久 1000")
+    do   -- KnoxPassHp 在客戶端改得到的 modData 裡：沒墊高過的不採用，超出該款耐久的退回設計值
+        fz._modData.KnoxPassHp = 99999
+        F.apply(fz)
+        local staleOk = fz:getHealth() == 321 and fz._modData.KnoxPassHp == nil
+        fz:setHealth(BIG)
+        fz._modData.KnoxPassHp = 99999
+        F.apply(fz)
+        check(staleOk and fz:getHealth() == 500 and fz._modData.KnoxPassHp == nil,
+            "KnoxPassHp 不可信：沒墊高過的圍欄耐久不動（321），墊高過但記錄超出該款上限的退回 500")
+    end
     -- 載入時（priority 7）套用並納入追蹤表
     local fzLoad = makePiece("IsoThumpable", 404, 100, true, 0)
     fzLoad._spriteObj = namedSprite(KP.fenceSprite(0, true, 1))
@@ -8960,6 +8994,7 @@ function scenarioFence()
     local spFence = makePiece("IsoThumpable", 200, 200, true, 0)
     spFence._spriteObj = namedSprite(KP.fenceSprite(3, true, nil))
     KP.Fence.onCreate({ thumpable = spFence, facing = "n" })
+    step()
     SandboxVars.MinidoracatKnoxPass.FenceIndestructible = true
     fire("EveryOneMinute")
     check(KP.fence(spFence).variant == 1 and #square(200, 200, 1)._objects == 1

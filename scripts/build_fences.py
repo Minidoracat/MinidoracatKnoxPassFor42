@@ -580,11 +580,18 @@ def check(tsets: dict[str, dict], sm_text: str, pack_names: set[str], events: se
     for s in set(THUMP_SOUND.values()) | set(BREAK_SOUND.values()):
         assert s in events, f"missing vanilla sound event {s}"
 
-    # 7. Cross-check Core.lua KP.FENCE_HEALTH
-    lua_hp = _parse_lua_fence_health(CORE_LUA.read_text(encoding="utf-8"))
+    # 7. Cross-check Core.lua: KP.FENCE_HEALTH, KP.FENCE_LOOKS (saved worlds decode tile numbers by this order, so it is
+    # pinned to the shipped one) and KP.FENCE_SEE_THROUGH (which upstairs wall a two-story fence gets)
+    core = CORE_LUA.read_text(encoding="utf-8")
+    lua_hp = _parse_lua_fence_health(core)
     assert lua_hp == FS.HEALTH, (lua_hp, FS.HEALTH)
     for g in groups:
         assert g["health"] == lua_hp[g["story"]][g["look"]], g["entity"]
+    lua_looks = re.search(r"^KP\.FENCE_LOOKS = \{(.*?)\}$", core, re.M)
+    assert lua_looks and re.findall(r'"(\w+)"', lua_looks.group(1)) == list(FS.LOOKS) == [
+        "A", "B", "C", "D", "E", "F", "G", "ABlack"], "KP.FENCE_LOOKS / FS.LOOKS differ from the shipped look order"
+    lua_see = re.search(r"^KP\.FENCE_SEE_THROUGH = \{(.*?)\}$", core, re.M)
+    assert lua_see and set(re.findall(r"(\w+) = true", lua_see.group(1))) == FS.SEE_THROUGH, "KP.FENCE_SEE_THROUGH stale"
 
     # 8. 16-language IG_UI.json fence names & Moveables.json Knox_Pass_Fence
     assert set(FENCE_NAMES) == set(MOVEABLE_NAMES) == {d.name for d in TRANSLATE.iterdir()}

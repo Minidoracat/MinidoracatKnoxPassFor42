@@ -63,11 +63,21 @@ local function hasEdge(x, y, z, north)
     return false
 end
 
--- 重算 (x, y, z) 及周圍 6 個鄰格的圍欄變體；skipTxObj 不送更新封包（建造當下 OnCreate 之後由原版送完整物件）
-function F.refit(x, y, z, skipTxObj)
+-- 照 (x, y, z) 的鄰邊把圍欄 o 換成該有的變體，回傳有沒有換
+local function fitSprite(o, f, x, y, z)
+    local v = F.variant(x, y, f.north,
+        function(nx, ny) return hasEdge(nx, ny, z, true) end,
+        function(nx, ny) return hasEdge(nx, ny, z, false) end)
+    local want = KP.fenceSprite(f.group, f.north, v)
+    local spr = o:getSprite()
+    if spr and spr:getName() == want then return false end
+    o:setSpriteFromName(want)
+    return true
+end
+
+-- 重算 (x, y, z) 及周圍 6 個鄰格的圍欄變體，換了的送給客戶端
+function F.refit(x, y, z)
     local cell = getCell()
-    local function hasN(nx, ny) return hasEdge(nx, ny, z, true) end
-    local function hasW(nx, ny) return hasEdge(nx, ny, z, false) end
     for _, off in ipairs(REFIT_OFFSETS) do
         local ox, oy = x + off[1], y + off[2]
         local sq = cell:getGridSquare(ox, oy, z)
@@ -76,15 +86,7 @@ function F.refit(x, y, z, skipTxObj)
             for i = 0, objects:size() - 1 do
                 local o = objects:get(i)
                 local f = KP.fence(o)
-                if f then
-                    local v = F.variant(ox, oy, f.north, hasN, hasW)
-                    local want = KP.fenceSprite(f.group, f.north, v)
-                    local spr = o:getSprite()
-                    if not spr or spr:getName() ~= want then
-                        o:setSpriteFromName(want)
-                        if o ~= skipTxObj then o:transmitUpdatedSpriteToClients() end   -- ISPaintAction.lua:75-76
-                    end
-                end
+                if f and fitSprite(o, f, ox, oy, z) then o:transmitUpdatedSpriteToClients() end   -- ISPaintAction.lua:75-76
             end
         end
     end
@@ -108,14 +110,14 @@ function F.apply(obj)
         end
         return
     end
+    -- 只在真的墊高過時還原；KnoxPassHp 在客戶端改得到的 modData 裡（ObjectModDataPacket.java:50-72），超出該款範圍的不採用
     local md = obj:hasModData() and obj:getModData()
-    local to = md and tonumber(md[HP_KEY])
-    if not to and hp >= HALF then
-        local f = KP.fence(obj)
-        to = f and KP.FENCE_HEALTH[f.look][f.story] or obj:getMaxHealth()
-    end
-    if to and to ~= hp then obj:setHealth(to) end
+    local saved = md and tonumber(md[HP_KEY])
     if md and md[HP_KEY] ~= nil then md[HP_KEY] = nil end
+    if hp < HALF then return end
+    local f = KP.fence(obj)
+    local full = f and KP.FENCE_HEALTH[f.look][f.story] or obj:getMaxHealth()
+    obj:setHealth((saved and saved >= 1 and saved <= full) and saved or full)
 end
 
 local function track(obj)
@@ -164,33 +166,32 @@ end)
 Events.EveryHours.Add(function() sweep(false) end)
 
 -- ── 建造與移除（伺服器與 SP）─────────────────────────────────────────────
--- 兩層樓圍欄建造時放二樓隱形牆（載入補放與移除清理由 Barrier.lua 的 upperSpot 與 pieces 接管）
-local function placeUpper(x, y, z, north, trans)
-    local cell = getCell()
-    if not (x and cell:getGridSquare(x, y, z - 1)) then return false end
-    local sq = cell:getGridSquare(x, y, z) or cell:createNewGridSquare(x, y, z, true)
-    if sq:has(north and IsoFlagType.cutN or IsoFlagType.cutW) then return false end
-    local o = IsoObject.new(cell, sq, KP.UPPER_WALL_TILESET .. "_" .. ((trans and 2 or 0) + (north and 1 or 0)))
-    sq:AddTileObject(o)
-    o:transmitCompleteItemToClients()
-    return true
+local reordering = false
+-- 下一個 tick 才做：剛建好的圍欄（built）設固定耐久、套沙盒、重算鄰格；有圍欄或車道片增減的格子（pendingRefit）重算。
+-- OnCreate 當下不送任何以物件索引定位的封包：ISBuildIsoEntity:setInfo 先跑 OnCreate、之後才把新物件送給客戶端
+-- （ISBuildIsoEntity.lua:742-771），這時 setHealth 的 SyncIsoObject（IsoThumpable.java:286-293）與同格的換圖封包
+-- 都照伺服器的索引送，客戶端那個索引還是別的物件（GameClient.java:1056-1058）
+local built, pendingRefit = {}, {}
+
+-- 車道片換好之後由 Barrier.lua 呼叫：鄰接的圍欄下一個 tick 跟著去掉門口的端柱
+function F.queueRefit(x, y, z)
+    pendingRefit[#pendingRefit + 1] = { x, y, z }
 end
 
-local reordering = false
-
--- 照原版 BuildRecipeCode.fenceOrWall.OnCreate（buildRecipeCode.lua:625-639）調整物件索引到地板正後方，
--- 讓圍欄位於地面物件與大門端柱之後／前正確順序；ISBuildIsoEntity:setInfo 隨後 transmitCompleteItemToClients
--- 會帶出調整後的索引（IsoObject.java:4868），兩端一致
+-- 照原版 BuildRecipeCode.fenceOrWall.OnCreate（buildRecipeCode.lua:625-639）把圍欄移到地板正後方
+-- （地面物件與大門端柱的前後順序才對）；原版接著送的完整物件帶著調整後的索引（IsoObject.java:4868），兩端一致
 local function reorderAfterFloor(thump, sq)
     local objs = sq:getObjects()
     for i = objs:size(), 1, -1 do
         local o = objs:get(i - 1)
         local props = o and o.getProperties and o:getProperties()
         if props and props:has(IsoFlagType.solidfloor) then
-            if i ~= thump:getObjectIndex() + 1 then
+            -- 地板在 i - 1，圍欄該在 i；圍欄原本在地板前面時，拿掉它之後地板前移一格
+            local cur = thump:getObjectIndex()
+            if cur ~= i then
                 reordering = true
                 sq:RemoveTileObject(thump, false)
-                sq:AddSpecialObject(thump, i)
+                sq:AddSpecialObject(thump, cur < i and i - 1 or i)
                 reordering = false
             end
             return
@@ -203,35 +204,39 @@ function F.onCreate(params)
     local f = KP.fence(thump)
     local sq = thump and thump:getSquare()
     if not (f and sq) then return nil end
-    KP.log(string.format("fence onCreate sprite=%s north=%s getNorth=%s at %d,%d,%d",
-        thump:getSprite():getName(), tostring(f.north), tostring(thump:getNorth()), sq:getX(), sq:getY(), sq:getZ()))
     reorderAfterFloor(thump, sq)
-    local hp = KP.FENCE_HEALTH[f.look][f.story]
-    thump:setMaxHealth(hp)
-    thump:setHealth(hp)
     local x, y, z = sq:getX(), sq:getY(), sq:getZ()
-    F.refit(x, y, z, thump)
+    fitSprite(thump, f, x, y, z)   -- 自己的變體當場換：原版接著送的完整物件就帶新 sprite
     if f.story == 2 then
-        placeUpper(x, y, z + 1, f.north, KP.FENCE_SEE_THROUGH[f.look] == true)
+        KP.Barrier.placeUpper(x, y, z + 1, f.north, KP.FENCE_SEE_THROUGH[f.look] == true)
     end
-    track(thump)
+    built[#built + 1] = thump
     return nil
 end
 
 if not isClient() then
-    local pendingRefit = {}
     Events.OnObjectAboutToBeRemoved.Add(function(obj)
         if reordering then return end
         local f = KP.fence(obj)
         if not f and not isKnoxGatePiece(obj, true) and not isKnoxGatePiece(obj, false) then return end
         if f then tracked[obj] = nil end
         local sq = obj:getSquare()
-        if sq then pendingRefit[#pendingRefit + 1] = { sq:getX(), sq:getY(), sq:getZ() } end
+        if sq then F.queueRefit(sq:getX(), sq:getY(), sq:getZ()) end
     end)
     Events.OnTick.Add(function()
-        if #pendingRefit == 0 then return end
-        local list = pendingRefit
-        pendingRefit = {}
-        for _, q in ipairs(list) do F.refit(q[1], q[2], q[3], nil) end
+        if #built == 0 and #pendingRefit == 0 then return end
+        local made, list = built, pendingRefit
+        built, pendingRefit = {}, {}
+        for _, thump in ipairs(made) do
+            local f, sq = KP.fence(thump), thump:getSquare()
+            if f and sq and thump:getObjectIndex() ~= -1 then
+                local hp = KP.FENCE_HEALTH[f.look][f.story]
+                thump:setMaxHealth(hp)
+                thump:setHealth(hp)
+                track(thump)
+                list[#list + 1] = { sq:getX(), sq:getY(), sq:getZ() }
+            end
+        end
+        for _, q in ipairs(list) do F.refit(q[1], q[2], q[3]) end
     end)
 end
