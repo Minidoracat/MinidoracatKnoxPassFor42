@@ -104,8 +104,8 @@ function F.apply(obj)
     local hp = obj:getHealth()
     if on then
         if hp < HALF then
-            local md = obj:getModData()
-            if md[HP_KEY] == nil then md[HP_KEY] = hp end
+            -- 沒墊高過：舊記錄（上次留下、或客戶端整表同步帶回）不算數，以當下耐久為準
+            obj:getModData()[HP_KEY] = hp
             obj:setHealth(F.SHIELD_HP)
         end
         return

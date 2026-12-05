@@ -8794,6 +8794,21 @@ function scenarioFence()
     check(f100:getObjectIndex() == 1 and furniture:getObjectIndex() == 2, "物件索引調到地板正後方（家具之前）")
     check(not logHas("fence onCreate", logAt), "建造不印除錯 log")
     check(W.spriteTx == 0, "新建片自己不呼叫 transmitUpdatedSpriteToClients")
+    do   -- 已排好時不動（其他 MOD 不會收到 OnObjectAboutToBeRemoved）；圍欄原本在地板前時排到地板正後方
+        local removes = 0
+        Events.OnObjectAboutToBeRemoved.Add(function() removes = removes + 1 end)
+        local fa = buildFence(0, true, 300, 140, 0, { noStep = true })
+        check(removes == 0 and fa:getObjectIndex() == 1, "圍欄已在地板正後方：不移除再加入（removes=" .. removes .. "）")
+        local fb = makePiece("IsoThumpable", 302, 140, true, 0)
+        fb._spriteObj = namedSprite(KP.fenceSprite(0, true, nil))
+        local sqb = ensureFloor(302, 140, 0)
+        local chair = IsoObject.new(nil, nil, "furniture_seating_outdoor_01_16")
+        sqb:AddTileObject(chair)
+        F.onCreate({ thumpable = fb, facing = "n" })
+        check(sqb._objects[1]._flags and sqb._objects[1]._flags.solidfloor and fb:getObjectIndex() == 1 and chair:getObjectIndex() == 2,
+            "圍欄原本在地板前：排成地板、圍欄、家具")
+        step()
+    end
 
     -- 相鄰建 (101, 100) N 與 (102, 100) N
     local f101 = buildFence(0, true, 101, 100, 0, { noStep = true })
@@ -8931,6 +8946,16 @@ function scenarioFence()
         F.apply(fz)
         check(staleOk and fz:getHealth() == 500 and fz._modData.KnoxPassHp == nil,
             "KnoxPassHp 不可信：沒墊高過的圍欄耐久不動（321），墊高過但記錄超出該款上限的退回 500")
+    end
+    do   -- 開啟時以當下耐久覆寫舊記錄：留下或整表同步帶回、還在範圍內的 500 不能蓋掉 321
+        fz:setHealth(321)
+        fz._modData.KnoxPassHp = 500
+        sb.FenceIndestructible = true
+        F.apply(fz)
+        local recorded = fz._modData.KnoxPassHp
+        sb.FenceIndestructible = false
+        F.apply(fz)
+        check(recorded == 321 and fz:getHealth() == 321, "開啟沙盒時舊記錄（範圍內的 500）改記當下耐久 321，關閉後回到 321")
     end
     -- 載入時（priority 7）套用並納入追蹤表
     local fzLoad = makePiece("IsoThumpable", 404, 100, true, 0)
