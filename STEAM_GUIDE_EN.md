@@ -233,12 +233,12 @@ Fences that match the gates, built one tile at a time and removable one tile at 
 [tr][td]Steel Plate[/td][td]Welding 4 / 5[/td][td]Welding torch, welding rods, iron pipes, steel sheets[/td][td]700 / 1000[/td][/tr]
 [tr][td]Iron Bars[/td][td]Welding 4 / 5[/td][td]Welding torch, welding rods, iron pipes, steel rods[/td][td]600 / 900[/td][/tr]
 [tr][td]Wooden Planks[/td][td]Carpentry 3 / 4[/td][td]Hammer, planks, nails[/td][td]600 / 900[/td][/tr]
-[tr][td]Medieval Oak[/td][td]Carpentry 4 / 5[/td][td]Hammer, planks, nails, iron bands[/td][td]800 / 1100[/td][/tr]
+[tr][td]Medieval Oak[/td][td]Carpentry 4 / 5[/td][td]Hammer, planks, nails, iron bands, stones[/td][td]800 / 1100[/td][/tr]
 [/table]
 [list]
 [*] [b]Where[/b]: search the build menu for "Fence".
-[*] [b]Razor wire versions[/b]: take extra barbed wire (wooden looks also take wire), same durability.
-[*] [b]Posts[/b]: one every two tiles, plus posts added by themselves at ends, corners, T junctions and where a fence meets a gate; remove a tile and its neighbors get their posts back.
+[*] [b]Razor wire versions[/b]: take 2 extra barbed wire and 1 extra wire per tile (double for two stories), same durability.
+[*] [b]Posts[/b]: one every two tiles, plus posts added by themselves at ends, corners, T junctions, where a fence meets a gate and where it meets a different fence; remove a tile and its neighbors get their posts back.
 [*] [b]Climbing[/b]: players can climb a plain one-story fence, zombies can't; nobody climbs razor-wire or two-story fences, and two-story fences block the second floor too.
 [*] [b]Seeing behind[/b]: Steel Plate, Wooden Planks and Medieval Oak block the view; when you stand behind one, it cuts away like a vanilla wall.
 [*] [b]Safehouses[/b]: you can't build inside someone else's safehouse.
@@ -446,7 +446,7 @@ Check that:
 [h3]Removing this mod?[/h3]
 [list]
 [*] [b]Not from a multiplayer world the server has run with it[/b]: taking it out still lets the server start, but every player (a Host's own player too) gets an error when joining and can't load the world.
-[*] [b]This is vanilla B42 behavior[/b]: the game records the names of build-menu objects (here, the Knox Pass barriers, roll-up doors and gates) in the world's dictionary and from then on requires every player's game to have them. Every mod that adds furniture or structures through the vanilla build menu works the same way; it isn't caused by this mod's code, and this mod can't clear that record from the save.
+[*] [b]This is vanilla B42 behavior[/b]: the game records the names of build-menu objects (here, the Knox Pass barriers, roll-up doors, gates and fences) in the world's dictionary and from then on requires every player's game to have them. Every mod that adds furniture or structures through the vanilla build menu works the same way; it isn't caused by this mod's code, and this mod can't clear that record from the save.
 [*] [b]Building one doesn't matter[/b]: it happens even if none was ever built; dismantling them doesn't help either, because the dictionary stores names, not placed objects.
 [*] [b]What the error looks like[/b]: the player's console.txt has Missing dictionary script on client: followed by a name starting with Base.MinidoracatKnoxPass.
 [*] [b]To recover[/b]: put the mod back on the server (in both Mods= and WorkshopItems=) and players can join again; to remove it for good, start a new world.
@@ -454,7 +454,7 @@ Check that:
 [*] [b]Single-player worlds can drop it[/b]; before removing:
 [list]
 [*] Turn off "Lock (only Knox Pass opens it)" on every locked gate, or take its reader back; otherwise the gate stays locked after removal and can only be broken down unless someone has its original key. Take the reader back from gates set to Indestructible too, so they get their normal durability back; otherwise they stay unbreakable after removal. Untick "Counts as indoors" or take the reader back as well; otherwise a vanilla garage door may keep counting as wall while open after removal.
-[*] Also dismantle Knox Pass barriers, roll-up doors and gates, as they may not display or work after removal.
+[*] Also dismantle Knox Pass barriers, roll-up doors, gates and fences, as they may not display or work after removal. If the server option "Knox Pass fences can't be broken" is on, turn it off and wait 1 in-game minute before dismantling the fences; otherwise any fence left behind stays unbreakable after removal.
 [*] Take sensor modules out of Map Watches too; after removal they can't be taken out and keep the slot taken.
 [*] Tags in cars and all other Knox Pass items disappear.
 [/list]

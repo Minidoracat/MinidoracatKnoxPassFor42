@@ -1023,6 +1023,13 @@ IsoDoor = {
 -- 室內判定（IsoRegions）用到的 tile 屬性：地板一律有；原版車庫門片關著有 WallN／W，載入時補上 cutN／W（IsoWorld.java:913-918）；
 -- walls_garage_01 開著只有 doorN／W，industry_trucks_01 開著是 DoorWallN／W（連帶設 cut，IsoWorld.java:940-957）
 IsoFlagType = setmetatable({}, { __index = function(_, k) return k end })
+ComponentType = setmetatable({}, { __index = function(_, k) return k end })
+GameEntityFactory = {
+    RemoveComponentType = function(o, t)
+        o._removedComponents = o._removedComponents or {}
+        o._removedComponents[t] = true
+    end,
+}
 IsoPropertyType = setmetatable({}, { __index = function(_, k) return k end })
 IsoObjectType = setmetatable({}, { __index = function(_, k) return "type." .. k end })
 -- 看得穿的車道 tile 帶 doorTrans（build_barrier_tiles.py lane_props；build_model_gates.py slot_props 的 see_through：
@@ -8691,9 +8698,8 @@ function scenarioFence()
             local x, y = string.match(k, "^(-?%d+),(-?%d+)$")
             x, y = tonumber(x), tonumber(y)
             local crossA = hasW(x, y) or hasW(x, y - 1)
-            local crossB = hasW(x + 1, y) or hasW(x + 1, y - 1)
             local needA = (x % 2 == 0) or not hasN(x - 1, y) or crossA
-            local needB = (not hasN(x + 1, y)) and ((x + 1) % 2 == 0 or crossB or true)
+            local needB = not hasN(x + 1, y)
             if needA and nPosts[x .. "," .. y] ~= 1 then return false, "N a端缺柱:" .. k end
             if not needA and nPosts[x .. "," .. y] ~= nil then return false, "N a端多柱:" .. k end
             if needB and nPosts[(x + 1) .. "," .. y] ~= 1 then return false, "N b端缺柱:" .. k end
@@ -8793,6 +8799,8 @@ function scenarioFence()
     check(f100:getMaxHealth() == hp100 and f100:getHealth() == hp100 and hp100 == 500, "建造後覆蓋技能加成，固定耐久＝" .. hp100)
     check(f100:getObjectIndex() == 1 and furniture:getObjectIndex() == 2, "物件索引調到地板正後方（家具之前）")
     check(not logHas("fence onCreate", logAt), "建造不印除錯 log")
+    check(f100._removedComponents and f100._removedComponents.SpriteConfig == true,
+        "建造時拿掉 SpriteConfig（變體 sprite 不在 face 清單，留著每次載入都記 WARN）")
     check(W.spriteTx == 0, "新建片自己不呼叫 transmitUpdatedSpriteToClients")
     do   -- 已排好時不動（其他 MOD 不會收到 OnObjectAboutToBeRemoved）；圍欄原本在地板前時排到地板正後方
         local removes = 0
@@ -8865,6 +8873,34 @@ function scenarioFence()
     step()
     check(KP.fence(r1).variant == 4 and KP.fence(r3).variant == 1 and W.spriteTx == 2,
         "移除中間格 (202)：下一個 tick 兩側 (201→v4, 203→v1) 都補柱並各送同步")
+
+    -- 4b. 同向鄰格是別組（外觀、樓層或刺網不同）：接縫要有柱；東／南那片畫，西／北那片比較高時兩片都畫
+    do
+        local function vOf(o) return KP.fence(o).variant end
+        local m1 = buildFence(0, true, 700, 100, 0)   -- A 一層樓
+        local m2 = buildFence(1, true, 701, 100, 0)   -- A 兩層樓（比較高）
+        check(vOf(m1) == 0 and vOf(m2) == 1, "奇數格線：A 一層樓接東邊 A 兩層樓，西片 v0（不畫 b 柱）、東片 v1（接縫柱由高的畫）："
+            .. vOf(m1) .. "," .. vOf(m2))
+        local t1 = buildFence(1, true, 710, 100, 0)   -- A 兩層樓
+        local t2 = buildFence(0, true, 711, 100, 0)   -- A 一層樓
+        check(vOf(t1) == 1 and vOf(t2) == 1, "奇數格線：A 兩層樓接東邊 A 一層樓，兩片都 v1（高的自己畫 b 柱，上半截不懸空）："
+            .. vOf(t1) .. "," .. vOf(t2))
+        local o1 = buildFence(0, true, 721, 100, 0)   -- A 一層樓，奇數起點
+        local o2 = buildFence(2, true, 722, 100, 0)   -- A 一層樓刀片刺網
+        check(vOf(o1) == 0 and vOf(o2) == 1, "偶數格線：一般接刀片刺網（同高），西片 v0、東片 v1：" .. vOf(o1) .. "," .. vOf(o2))
+        local w1 = buildFence(4, false, 730, 100, 0)  -- B 一層樓 W
+        local w2 = buildFence(13, false, 730, 101, 0) -- D 兩層樓 W
+        check(vOf(w1) == 0 and vOf(w2) == 1, "W 面：B 一層樓接南邊 D 兩層樓，北片 v0、南片 v1：" .. vOf(w1) .. "," .. vOf(w2))
+        local s3 = buildFence(0, true, 702, 100, 0)   -- A 一層樓接在 701 兩層樓的東邊
+        check(vOf(m2) == 1 and vOf(s3) == 1, "A 兩層樓 (701) 東邊再接 A 一層樓 (702)：701 保留 b 柱 v1、702 v1："
+            .. vOf(m2) .. "," .. vOf(s3))
+        m2._square:transmitRemoveItemFromSquare(m2, false)
+        step()
+        check(vOf(m1) == 1 and vOf(s3) == 1, "拆掉中間的兩層樓 (701)：兩邊 A 一層樓各自補回端柱（v1）：" .. vOf(m1) .. "," .. vOf(s3))
+        local same = buildFence(0, true, 701, 100, 0)
+        check(vOf(m1) == 2 and vOf(same) == 3 and vOf(s3) == 1,
+            "同位置改蓋同組 A 一層樓：700..702 接回同一組（v2, v3, v1）：" .. vOf(m1) .. "," .. vOf(same) .. "," .. vOf(s3))
+    end
 
     -- 5. 兩層樓圍欄放與收 upperwall（A 看得穿用 Trans 2/3；B 不透明用 0/1；一層樓不放）
     local function upperAt(x, y, z)

@@ -48,26 +48,37 @@ local function isKnoxGatePiece(obj, north)
     return name ~= nil and string.find(name, "MinidoracatKnoxPass", 1, true) == 1
 end
 
--- 格子 (x, y, z) 的 N 或 W 邊有沒有任何款 Knox Pass 圍欄或 Knox Pass 車道片
-local function hasEdge(x, y, z, north)
+-- 格子 (x, y, z) 的 N 或 W 邊：Knox Pass 圍欄回傳解碼結果、Knox Pass 車道片回 true、都沒有回 nil
+local function edgeAt(x, y, z, north)
     local sq = getCell():getGridSquare(x, y, z)
     -- shortcut: 跨載入邊界時未載入的鄰格視為無圍欄，會誤判成端點；鄰格之後增刪或載入周邊再異動時會重算
-    if not sq then return false end
+    if not sq then return nil end
     local objects = sq:getObjects()
     for i = 0, objects:size() - 1 do
         local o = objects:get(i)
         local f = KP.fence(o)
-        if f and f.north == north then return true end
+        if f and f.north == north then return f end
         if isKnoxGatePiece(o, north) then return true end
     end
-    return false
+    return nil
 end
 
--- 照 (x, y, z) 的鄰邊把圍欄 o 換成該有的變體，回傳有沒有換
+-- 照 (x, y, z) 的鄰邊把圍欄 o 換成該有的變體，回傳有沒有換。
+-- 同向鄰格是別組（外觀、樓層或刺網不同）時不接成同一塊板、接縫要有柱：那根柱由東／南那片的 a 端畫，
+-- 西／北這片比較高時自己也畫 b 柱（矮柱藏在高柱裡），兩層樓的上半截才不會懸空
 local function fitSprite(o, f, x, y, z)
+    local function link(nx, ny, north)
+        local e = edgeAt(nx, ny, z, north)
+        if north ~= f.north then return e ~= nil end
+        return e == true or (e ~= nil and e.group == f.group)
+    end
     local v = F.variant(x, y, f.north,
-        function(nx, ny) return hasEdge(nx, ny, z, true) end,
-        function(nx, ny) return hasEdge(nx, ny, z, false) end)
+        function(nx, ny) return link(nx, ny, true) end,
+        function(nx, ny) return link(nx, ny, false) end)
+    if v == 1 or v == 4 then
+        local e = f.north and edgeAt(x + 1, y, z, true) or edgeAt(x, y + 1, z, false)
+        if type(e) == "table" and e.story >= f.story then v = v - 1 end   -- v1→v0、v4→v3：拿掉 b 柱
+    end
     local want = KP.fenceSprite(f.group, f.north, v)
     local spr = o:getSprite()
     if spr and spr:getName() == want then return false end
@@ -204,6 +215,10 @@ function F.onCreate(params)
     local f = KP.fence(thump)
     local sq = thump and thump:getSquare()
     if not (f and sq) then return nil end
+    -- 變體 sprite 不在 entity 的 face 清單裡，留著 SpriteConfig 每次載入都記 WARN「Invalid SpriteConfig object」
+    -- （SpriteConfig.java:51-71）。圍欄是單格物件，引擎只拿它找多格的主物件（IsoObject.java:5897-5900、IsoObjectUtils.java:26、:100），
+    -- 拿掉後 getMasterObject 回自己，和原版圍欄一樣；UiConfig 是 uiEnabled = false，右鍵不多選項
+    GameEntityFactory.RemoveComponentType(thump, ComponentType.SpriteConfig)   -- 原版用法：ClientCommands.lua:417
     reorderAfterFloor(thump, sq)
     local x, y, z = sq:getX(), sq:getY(), sq:getZ()
     fitSprite(thump, f, x, y, z)   -- 自己的變體當場換：原版接著送的完整物件就帶新 sprite
