@@ -75,6 +75,13 @@ FIRE = "900000"
 # the vanilla spelling: the lower-case one works too (IsoWorld.java:779-782) but logs "Property Name not found" at boot
 # (IsoPropertyType.java:215, :280-291)
 FIRE_PROP = "fireRequirement"
+# DoorSound: the vanilla prefix whose <prefix>Open / Close / Locked / Unlock / Blocked / Break / Lock events the lanes
+# play (IsoDoor.getSoundPrefix, IsoDoor.java:3416-3430; none = WoodDoor). It also picks the zombie thump sound
+# (:3398-3413) and the melee hit surface (:1142), and a "Metal" prefix lowers the crowbar force-open chance by 30
+# (:3491-3495). Picked by ear per look (issue #3, 2026-12-05): sliding gates roll like a garage door, hinged gates by
+# material; the single-arm barrier (build_barrier_tiles.py) uses "barrier"
+DOOR_SOUND = {"barrier": "MetalPoleGate", "barrier2": "MetalPoleGate", "roll2f": "GarageDoor", "slide": "GarageDoor",
+              "A": "MetalGate", "B": "MetalPoleGate", "C": "MetalPoleGateDouble", "D": "WoodGate", "E": "WoodLogGate"}
 # 加速版：中間片靜止時的關／開模型（HOST 兩格），clip 秒數（Blender CLIP_S；KNOXPASS_FAST=1）
 # The animated model hangs on the middle piece, not on lane 1: the translucent pass draws an object only while its square
 # IsOnScreen() (FBORenderCell.java:3558, IsoGridSquare.java:7839-7869), so a 9-wide gate hosted on lane 1 vanished
@@ -513,13 +520,19 @@ def edge_of(face: str) -> str:
     return "N" if face in ("N", "S") else "W"
 
 
+def door_sound(kind: Kind, variant) -> str:
+    if kind.key == "gate":   # painted skins sound like their base look
+        return DOOR_SOUND[kind.base.get(variant, variant)]
+    return DOOR_SOUND["slide" if kind.story else kind.key]
+
+
 def slot_props(kind: Kind, variant, b: Block, slot: int) -> dict:
     edge = edge_of(b.face)
     if slot % OPEN in (0, 1, 2) and slot < 16:
         p = {f"door{edge}": "", "GarageDoor": str(slot % OPEN + 1 + (3 if slot >= OPEN else 0))}
         if variant in kind.see_through:
             p["doorTrans"] = ""
-        return p | {"CustomName": kind.name, FIRE_PROP: FIRE}
+        return p | {"CustomName": kind.name, "DoorSound": door_sound(kind, variant), FIRE_PROP: FIRE}
     if kind.ends and slot in (END_A, END_B):
         return {"solid": "", "BlocksPlacement": "", "Facing": b.face, "CustomName": kind.name, FIRE_PROP: FIRE}
     if PLACEHOLDER <= slot < PLACEHOLDER + b.width:

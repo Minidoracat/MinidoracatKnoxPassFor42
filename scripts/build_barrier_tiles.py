@@ -169,6 +169,7 @@ def lane_props(edge: str, k: int, is_open: bool) -> dict:
         "GarageDoor": str(k + 3 if is_open else k),
         "doorTrans": "",
         "CustomName": NAME,
+        "DoorSound": MG.DOOR_SOUND["barrier"],
         "fireRequirement": "900000",   # the vanilla spelling (build_model_gates.py FIRE_PROP)
     }
 
@@ -697,7 +698,7 @@ def check() -> None:
     # ---- the contract, written out literally (Lua Core.lua / Barrier.lua depend on these numbers) ----
     lanes = (("N", 1), ("N", 2), ("N", 3), ("W", 1), ("W", 2), ("W", 3))          # real lane index 0..5
     lane = lambda e, k, o: {f"door{e}": "", "GarageDoor": str(k + 3 * o), "doorTrans": "",  # noqa: E731
-                            "CustomName": NAME, "fireRequirement": "900000"}
+                            "CustomName": NAME, "DoorSound": "MetalPoleGate", "fireRequirement": "900000"}
     cabinet = lambda f: {"solid": "", "BlocksPlacement": "", "Facing": f,  # noqa: E731
                          "CustomName": NAME, "fireRequirement": "900000"}
     want_props, want_2d = {}, {}
@@ -733,6 +734,18 @@ def check() -> None:
         e, k = slots[i % stride]
         vp = vt[ts][int(idx)]
         assert f"door{e}" in vp and vp.get("GarageDoor") == str(k), (sprite, vp)
+    # one-story roll doors keep the vanilla sprite, whose DoorSound comes from the vanilla patch tiledef
+    patch = {t["name"]: t["tiles"] for t in pzfmt.read_tiles(
+        (GAME / "tile_definitions" / "tiledefinitions_noiseworks.patch.tiles").read_bytes(), 10**5, 10**5)}
+    for sprite, _ in want_rd.values():
+        ts, idx = sprite.rsplit("_", 1)
+        assert patch[ts][int(idx)].get("DoorSound") == "GarageDoor", sprite
+    # every DoorSound we write is a vanilla prefix with all the events the engine and ISLockDoor play
+    # (IsoDoor.java:1370-1486, 3426-3430; ISLockDoor.lua:27-37)
+    events = set(re.findall(r"^\s*sound (\w+)", "\n".join(p.read_text(encoding="utf-8", errors="replace")
+                                                          for p in (GAME / "scripts").rglob("sounds_*.txt")), re.M))
+    for pre in set(MG.DOOR_SOUND.values()):
+        assert {pre + s for s in ("Open", "Close", "Locked", "Unlock", "Blocked", "Break", "Lock")} <= events, pre
 
     # ---- .tiles ----
     tsets = pzfmt.read_tiles((MEDIA / f"{TILEDEF}.tiles").read_bytes())
