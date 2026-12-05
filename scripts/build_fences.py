@@ -246,6 +246,27 @@ FENCE_NAMES = {
 }
 
 
+MOVEABLE_KEY = "Knox_Pass_Fence"
+MOVEABLE_NAMES = {
+    "AR": "Valla Knox Pass",
+    "CH": "Knox Pass 圍欄",
+    "CN": "Knox Pass 围栏",
+    "DE": "Knox Pass Zaun",
+    "EN": "Knox Pass Fence",
+    "ES": "Valla Knox Pass",
+    "ES_CL": "Valla Knox Pass",
+    "ES_MX": "Valla Knox Pass",
+    "FR": "Clôture Knox Pass",
+    "JP": "Knox Pass フェンス",
+    "KO": "Knox Pass 울타리",
+    "PL": "Ogrodzenie Knox Pass",
+    "PT": "Cerca Knox Pass",
+    "PTBR": "Cerca Knox Pass",
+    "RU": "Забор Knox Pass",
+    "TR": "Knox Pass Çiti",
+}
+
+
 def ig_ui_with_fence_names(lang: str, text: str) -> str:
     """IG_UI.json with IGUI_KnoxPass_Kind_Fence and the enabled IGUI_KnoxPass_Fence* names."""
     kind_label, plain, razor_fmt, stories, looks = FENCE_NAMES[lang]
@@ -270,6 +291,13 @@ def ig_ui_with_fence_names(lang: str, text: str) -> str:
     if not inserted:
         out |= names
     return json.dumps(out, ensure_ascii=False, indent=4) + "\n"
+
+
+def moveables_with_fence_name(lang: str, text: str | None) -> str:
+    """Moveables.json with Knox_Pass_Fence for Translator.getMoveableDisplayName."""
+    data = json.loads(text) if text else {}
+    data[MOVEABLE_KEY] = MOVEABLE_NAMES[lang]
+    return json.dumps(data, ensure_ascii=False, indent=4) + "\n"
 
 
 def layout() -> dict[str, dict[int, tuple[tuple[str, ...], dict]]]:
@@ -381,7 +409,13 @@ def entity_script() -> str:
 
 
 def assets() -> list[tuple[Path, Path]]:
-    out = [(REPO / m["src"], MEDIA / m["ship"]) for m in _manifest()["models"].values()]
+    seen_meshes = set()
+    out = []
+    for m in _manifest()["models"].values():
+        pair = (REPO / m["src"], MEDIA / m["ship"])
+        if pair not in seen_meshes:
+            seen_meshes.add(pair)
+            out.append(pair)
     out += [(REPO / g["icon"], MEDIA / g["iconShip"]) for g in _groups()]
     return out
 
@@ -392,6 +426,9 @@ def write() -> None:
     for lang in FENCE_NAMES:
         path = TRANSLATE / lang / "IG_UI.json"
         path.write_text(ig_ui_with_fence_names(lang, path.read_text(encoding="utf-8")), encoding="utf-8", newline="\n")
+        mv_path = TRANSLATE / lang / "Moveables.json"
+        existing = mv_path.read_text(encoding="utf-8") if mv_path.exists() else None
+        mv_path.write_text(moveables_with_fence_name(lang, existing), encoding="utf-8", newline="\n")
 
 
 def _parse_lua_fence_health(lua: str) -> dict[int, dict[str, int]] | None:
@@ -406,21 +443,46 @@ def _parse_lua_fence_health(lua: str) -> dict[int, dict[str, int]] | None:
 
 
 def check(tsets: dict[str, dict], sm_text: str, pack_names: set[str], events: set[str]) -> str:
-    """Assert shipped fence assets against contract."""
-    # 1. Tileset number 99, no collision with existing tilesets, <= 512 tiles
+    """Assert shipped fence assets against contract for all 32 groups."""
+    groups = sorted(_groups(), key=lambda x: x["group"])
+    assert len(groups) == 32 and [g["group"] for g in groups] == list(range(32)), [g["group"] for g in groups]
+    expected_triplets = [(lk, st, rz) for lk in FS.LOOKS for rz in FS.RAZORS for st in FS.STORIES]
+    assert [(g["look"], g["story"], g["razor"]) for g in groups] == expected_triplets
+
+    # 1. Tileset number 99, no collision with existing tilesets, <= 512 tiles (508 for 32 groups)
     assert TILESET in tsets, f"missing tileset {TILESET}"
     ts = tsets[TILESET]
     nums = [t["number"] for t in tsets.values()]
     assert ts["number"] == NUMBER == 99 and len(nums) == len(set(nums)), nums
     specs = tileset_specs()
-    assert len(ts["tiles"]) == specs[0][2] <= 512, len(ts["tiles"])
+    assert len(ts["tiles"]) == specs[0][2] == 508 <= 512, len(ts["tiles"])
 
-    # 2. Tile properties & pack entries for every enabled group (12 slots) and empty unused slots
+    # Independent contract matrix (user rulings + fence plan section 3)
+    want_see = {"A", "C", "F", "G", "ABlack"}
+    want_thump = {
+        "A": "ZombieThumpChainlinkFence", "ABlack": "ZombieThumpChainlinkFence",
+        "F": "ZombieThumpChainlinkFence", "G": "ZombieThumpChainlinkFence",
+        "B": "ZombieThumpMetal", "C": "ZombieThumpMetalPoleFence",
+        "D": "ZombieThumpWood", "E": "ZombieThumpWood",
+    }
+    want_break = {
+        "A": "BreakBarricadeMetal", "ABlack": "BreakBarricadeMetal",
+        "B": "BreakBarricadeMetal", "C": "BreakBarricadeMetal",
+        "F": "BreakBarricadeMetal", "G": "BreakBarricadeMetal",
+        "D": "BreakBarricadePlank", "E": "BreakBarricadePlank",
+    }
+    want_mat = {
+        "A": "MetalWire", "ABlack": "MetalWire", "F": "MetalWire", "G": "MetalWire",
+        "B": "MetalPlates", "C": "MetalBars", "D": "Wood", "E": "Wood",
+    }
+    want_high = {"A": "Metal", "ABlack": "Metal", "F": "Metal", "G": "Metal", "B": "Metal", "C": "MetalGate"}
+
+    # 2. Tile properties & pack entries for every group (12 slots) and empty unused slots
     expected_used = {}
-    for g in _groups():
+    for g in groups:
         base = g["group"] * STRIDE
         look, story, razor = g["look"], g["story"], g["razor"]
-        see = look in FS.SEE_THROUGH
+        see = look in want_see
         for fi, face in enumerate(FS.FACES):
             want = tile_props(look, story, razor, face)
             slot0 = FS.SLOT_N0 if fi == 0 else FS.SLOT_W0
@@ -431,19 +493,24 @@ def check(tsets: dict[str, dict], sm_text: str, pack_names: set[str], events: se
                 got = ts["tiles"][idx]
                 assert got == want, (g["tag"], face, s, got, want)
                 wall_key = f"Wall{face}{'Trans' if see else ''}"
-                assert wall_key in got and "NoWallLighting" in got
+                opp_wall_key = f"Wall{face}{'' if see else 'Trans'}"
+                assert wall_key in got and opp_wall_key not in got
+                assert "NoWallLighting" in got and "Translucent" not in got
                 assert got.get(FIRE_PROP) == FIRE and "CanScrap" in got
+                assert got.get("CustomName") == CUSTOM_NAME
+                assert got.get("ThumpSound") == want_thump[look], (g["tag"], got)
+                assert got.get("Material") == want_mat[look], (g["tag"], got)
                 assert ("SpearOnlyAttackThrough" in got) == see
                 assert ("CantClimb" in got) == (razor or story == 2)
-                if (not razor) and story == 1 and look in FENCE_TYPE_HIGH:
-                    assert got.get("FenceTypeHigh") == FENCE_TYPE_HIGH[look]
+                if (not razor) and story == 1 and look in want_high:
+                    assert got.get("FenceTypeHigh") == want_high[look], (g["tag"], got)
                 else:
-                    assert "FenceTypeHigh" not in got
+                    assert "FenceTypeHigh" not in got, (g["tag"], got)
                 assert not ({"TallHoppableN", "TallHoppableW", "HitByCar", "IsMoveAble", "PickUpTool"} & got.keys())
                 assert f"{TILESET}_{idx}" in pack_names, f"missing pack entry {TILESET}_{idx}"
     assert {i: p for i, p in enumerate(ts["tiles"]) if p} == expected_used
 
-    # 3. spriteModels: variant slots 0-9 only, no placeholders 10-11, transforms & models match
+    # 3. spriteModels: 320 variant slots, 160 model scripts, 140 unique glbs
     sm_blocks_list = [b for b in sm_text.split("    tileset\n") if f"name = {TILESET}," in b]
     assert len(sm_blocks_list) == 1, f"expected 1 spriteModels block for {TILESET}"
     sm_tiles = {
@@ -451,7 +518,7 @@ def check(tsets: dict[str, dict], sm_text: str, pack_names: set[str], events: se
         for c, r, body in re.findall(r"xy = (\d+) (\d+),(.*?)\n        }", sm_blocks_list[0], re.S)
     }
     want_sm = {}
-    for g in _groups():
+    for g in groups:
         base = g["group"] * STRIDE
         for face in FS.FACES:
             for v in FS.VARIANTS:
@@ -466,32 +533,43 @@ def check(tsets: dict[str, dict], sm_text: str, pack_names: set[str], events: se
                     d["texture"] = info["texture"]
                 want_sm[base + info["slot"]] = d
         assert (base + FS.SLOT_PLACEHOLDER_N) not in sm_tiles and (base + FS.SLOT_PLACEHOLDER_W) not in sm_tiles
-    assert sm_tiles == want_sm, "fence spriteModels mismatch"
+    assert sm_tiles == want_sm and len(sm_tiles) == 320, f"expected 320 spriteModels, got {len(sm_tiles)}"
 
     ms = MODELS_SCRIPT.read_text(encoding="ascii")
     assert ms == model_script(), "models_knoxpass_fence.txt is stale: rerun the builder"
     defined_models = set(re.findall(r"^    model (\w+)", ms, re.M))
+    assert len(defined_models) == 160, len(defined_models)
     assert {b["modelScript"].split(".")[1] for b in sm_tiles.values()} <= defined_models
+    shipped_glbs = set()
     for m in _manifest()["models"].values():
         assert re.search(rf"model {m['name']}\s*\{{[^}}]*static = true,", ms)
         assert (MEDIA / "textures" / f"{m['texture']}.png").exists(), m["texture"]
+        shipped_glbs.add(m["ship"])
+    assert len(shipped_glbs) == 140, len(shipped_glbs)
+    actual_fence_glbs = {p.name for p in (MEDIA / "models_X" / "IsoObject").glob("MinidoracatKnoxPass_fence*.glb")}
+    assert actual_fence_glbs == {Path(s).name for s in shipped_glbs}, "shipped fence glbs mismatch"
     for src, dst in assets():
         assert dst.read_bytes() == src.read_bytes(), f"{dst} differs from {src}"
 
-    # 4. Entities: placeholders only, unique across all entities, BreakSound / OnCreate / OnIsValid / no corner
+    # 4. Entities: 32 entities, placeholders only, BreakSound / OnCreate / OnIsValid / no corner
     ent_text = ENTITY_SCRIPT.read_text(encoding="ascii")
     assert ent_text == entity_script(), "entity_knoxpass_fence.txt is stale: rerun the builder"
     assert "corner" not in ent_text
-    assert ent_text.count(f"OnCreate = {ONCREATE},") == len(_groups())
-    assert ent_text.count(f"OnIsValid = {ONISVALID},") == len(_groups())
-    assert ent_text.count("skillBaseHealth = 0,") == len(_groups())
+    assert ent_text.count(f"OnCreate = {ONCREATE},") == 32
+    assert ent_text.count(f"OnIsValid = {ONISVALID},") == 32
+    assert ent_text.count("skillBaseHealth = 0,") == 32
+    ent_blocks = dict(re.findall(r"^    entity (\w+)\n    \{(.*?)^    \}", ent_text, re.S | re.M))
+    assert len(ent_blocks) == 32, len(ent_blocks)
+    for g in groups:
+        eb = ent_blocks[g["entity"]]
+        assert f"breakSound = {want_break[g['look']]}," in eb, (g["entity"], eb)
     ph_tokens = re.findall(rf"{TILESET}_\d+", ent_text)
     want_ph = {
         f"{TILESET}_{g['group'] * STRIDE + g['placeholders'][face]['slot']}"
-        for g in _groups() for face in FS.FACES
+        for g in groups for face in FS.FACES
     }
-    assert len(ph_tokens) == len(set(ph_tokens)) == 2 * len(_groups()) and set(ph_tokens) == want_ph <= pack_names
-    for g in _groups():
+    assert len(ph_tokens) == len(set(ph_tokens)) == 64 and set(ph_tokens) == want_ph <= pack_names
+    for g in groups:
         with Image.open(MEDIA / g["iconShip"]) as im:
             assert im.size == (64, 64) and im.getbbox(), g["iconShip"]
 
@@ -502,19 +580,20 @@ def check(tsets: dict[str, dict], sm_text: str, pack_names: set[str], events: se
     for s in set(THUMP_SOUND.values()) | set(BREAK_SOUND.values()):
         assert s in events, f"missing vanilla sound event {s}"
 
-    # 7. Cross-check Core.lua KP.FENCE_HEALTH if present (other slice owns Core.lua)
+    # 7. Cross-check Core.lua KP.FENCE_HEALTH
     lua_hp = _parse_lua_fence_health(CORE_LUA.read_text(encoding="utf-8"))
-    if lua_hp is None:
-        print("WARN: Core.lua has no KP.FENCE_HEALTH yet; skipping fence health cross-check")
-    else:
-        assert lua_hp == FS.HEALTH, (lua_hp, FS.HEALTH)
-        for g in _groups():
-            assert g["health"] == lua_hp[g["story"]][g["look"]], g["entity"]
+    assert lua_hp == FS.HEALTH, (lua_hp, FS.HEALTH)
+    for g in groups:
+        assert g["health"] == lua_hp[g["story"]][g["look"]], g["entity"]
 
-    # 8. 16-language IG_UI.json fence names
-    assert set(FENCE_NAMES) == {d.name for d in TRANSLATE.iterdir()}
+    # 8. 16-language IG_UI.json fence names & Moveables.json Knox_Pass_Fence
+    assert set(FENCE_NAMES) == set(MOVEABLE_NAMES) == {d.name for d in TRANSLATE.iterdir()}
     for lang in FENCE_NAMES:
-        text = (TRANSLATE / lang / "IG_UI.json").read_text(encoding="utf-8")
-        assert ig_ui_with_fence_names(lang, text) == text, f"{lang}/IG_UI.json fence names are stale"
+        ig_text = (TRANSLATE / lang / "IG_UI.json").read_text(encoding="utf-8")
+        assert ig_ui_with_fence_names(lang, ig_text) == ig_text, f"{lang}/IG_UI.json fence names are stale"
+        mv_path = TRANSLATE / lang / "Moveables.json"
+        assert mv_path.exists(), f"missing {lang}/Moveables.json"
+        mv_text = mv_path.read_text(encoding="utf-8")
+        assert json.loads(mv_text).get(MOVEABLE_KEY) == MOVEABLE_NAMES[lang], f"{lang}/Moveables.json stale"
 
-    return f"fence {len(_groups())} groups / {len(want_sm)} models / {len(_groups())} entities"
+    return f"fence {len(groups)} groups / {len(defined_models)} models / {len(shipped_glbs)} glbs / {len(groups)} entities"

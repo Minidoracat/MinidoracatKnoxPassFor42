@@ -8,7 +8,7 @@ import json
 import sys
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageDraw
 
 import spec as S
 
@@ -47,7 +47,6 @@ def build_manifest(groups):
         fit_icon(Image.open(render_file).convert("RGBA")).save(icon_file, optimize=True)
 
         tex = f"IsoObject/{S.texture_name(look)}"
-        geo_tex = f"IsoObject/{S.texture_name(geo)}"
         variants = {}
         placeholders = {}
         for fi, face in enumerate(S.FACES):
@@ -56,25 +55,26 @@ def build_manifest(groups):
             ph_slot = S.SLOT_PLACEHOLDER_N if fi == 0 else S.SLOT_PLACEHOLDER_W
             variants[face] = {}
             for v in S.VARIANTS:
-                mname = S.model_name(geo, story, razor, v)
+                mname = S.model_name(look, story, razor, v)
+                gname = S.mesh_name(look, story, razor, v)
                 m["models"].setdefault(mname, {
                     "name": mname,
-                    "mesh": f"IsoObject/{mname}",
-                    "texture": geo_tex,
-                    "src": rel(HERE / "export" / f"{mname}.glb"),
-                    "ship": f"models_X/IsoObject/{mname}.glb",
+                    "mesh": f"IsoObject/{gname}",
+                    "texture": tex,
+                    "src": rel(HERE / "export" / f"{gname}.glb"),
+                    "ship": f"models_X/IsoObject/{gname}.glb",
                 })
-                c_rel = S.cell_rel(look, story, razor, face, v)
+                c_rel = S.cell_rel(look, story, razor, face, v, placeholder=False)
                 assert (HERE / c_rel).exists(), f"missing cell {HERE / c_rel}"
                 variants[face][str(v)] = {
                     "slot": slot_base + v,
                     "model": mname,
-                    "texture": tex if look in S.PAINT else None,
+                    "texture": None,
                     "translate": list(tr),
                     "rotate": list(rot),
                     "cell": rel(HERE / c_rel),
                 }
-            ph_cell = S.cell_rel(look, story, razor, face, 1)
+            ph_cell = S.cell_rel(look, story, razor, face, 1, placeholder=True)
             assert (HERE / ph_cell).exists(), f"missing placeholder cell {HERE / ph_cell}"
             placeholders[face] = {"slot": ph_slot, "cell": rel(HERE / ph_cell)}
 
@@ -96,9 +96,38 @@ def build_manifest(groups):
         })
 
     (HERE / "manifest.json").write_text(json.dumps(m, indent=1) + "\n", encoding="utf-8")
-    print(f"manifest: {len(m['groups'])} groups, {len(m['models'])} models")
+    glbs = len({x["src"] for x in m["models"].values()})
+    print(f"manifest: {len(m['groups'])} groups, {len(m['models'])} models, {glbs} glbs")
+
+
+def build_contact_sheet(groups):
+    out_dir = REPO / "temp" / "fence-proto"
+    cols = [(1, False), (1, True), (2, False), (2, True)]
+    want = {(lk, st, rz) for lk, st, rz in groups}
+    if not all((out_dir / f"check_{S.tag(lk, st, rz)}.png").exists() for lk in S.LOOKS for st, rz in cols if (lk, st, rz) in want):
+        return
+    cw, ch, label_h, pad = 440, 320, 24, 6
+    rows = [lk for lk in S.LOOKS if any((lk, st, rz) in want for st, rz in cols)]
+    sheet = Image.new("RGBA", (len(cols) * cw, len(rows) * ch), (30, 32, 36, 255))
+    draw = ImageDraw.Draw(sheet)
+    for ri, lk in enumerate(rows):
+        for ci, (st, rz) in enumerate(cols):
+            if (lk, st, rz) not in want:
+                continue
+            t = S.tag(lk, st, rz)
+            im = Image.open(out_dir / f"check_{t}.png").convert("RGBA")
+            k = min((cw - 2 * pad) / im.width, (ch - label_h - 2 * pad) / im.height)
+            im = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS)
+            x0, y0 = ci * cw, ri * ch
+            draw.rectangle((x0 + 1, y0 + 1, x0 + cw - 2, y0 + ch - 2), outline=(64, 68, 76, 255))
+            draw.text((x0 + 8, y0 + 5), t, fill=(235, 238, 244, 255))
+            sheet.alpha_composite(im, (x0 + (cw - im.width) // 2, y0 + label_h + (ch - label_h - im.height) // 2))
+    sheet_path = out_dir / "check_all.png"
+    sheet.save(sheet_path, optimize=True)
+    print(f"contact sheet: {sheet_path} ({sheet.width}x{sheet.height})")
 
 
 if __name__ == "__main__":
-    groups = [(lk, st, rz) for lk in S.LOOKS for rz in S.RAZORS for st in S.STORIES] if "--all" in sys.argv else list(S.PROTO_GROUPS)
+    groups = list(S.PROTO_GROUPS) if "--proto" in sys.argv else list(S.ALL_GROUPS)
     build_manifest(groups)
+    build_contact_sheet(groups)

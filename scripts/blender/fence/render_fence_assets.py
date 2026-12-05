@@ -40,7 +40,7 @@ def reset():
 def place_tile(look, story, razor, variant, face, xy=(0, 0)):
     geo = S.geometry(look)
     tr, rot = S.face_transform(face)
-    obj = R.import_glb(EXPORT / f"{S.model_name(geo, story, razor, variant)}.glb",
+    obj = R.import_glb(EXPORT / f"{S.mesh_name(geo, story, razor, variant)}.glb",
                        RG.at(xy) @ R.pz_matrix(tr, rot))
     if look in S.PAINT:
         img = bpy.data.images.load(str(S.texture_path(look)), check_existing=True)
@@ -52,27 +52,28 @@ def place_tile(look, story, razor, variant, face, xy=(0, 0)):
 
 
 def _groups_from_args(args):
-    if "all" in args:
-        return [(lk, st, rz) for lk in S.LOOKS for rz in S.RAZORS for st in S.STORIES]
-    return list(S.PROTO_GROUPS)
+    if "proto" in args:
+        return list(S.PROTO_GROUPS)
+    return list(S.ALL_GROUPS)
 
 
 def cells(groups):
-    done = set()
+    jobs = {}
     for look, story, razor in groups:
         geo = S.geometry(look)
-        if (geo, story, razor) in done:
-            continue
-        done.add((geo, story, razor))
-        t = S.tag(geo, story, razor)
-        # See-through looks use v1 placeholder only; opaque looks need all 5 variants for cutaway 2D fallback.
-        vs = (1,) if geo in S.SEE_THROUGH else S.VARIANTS
         for face in S.FACES:
-            for v in vs:
-                reset()
-                place_tile(geo, story, razor, v, face, (0, 0))
-                R.aim((0, 0, 0), 64, 224, 128, 256)
-                R.render(HERE / "cells" / t / face / f"v{v}.png")
+            for v in S.VARIANTS:
+                c_rel = S.cell_rel(look, story, razor, face, v, placeholder=False)
+                if c_rel not in jobs:
+                    jobs[c_rel] = (geo, 1 if geo not in S.SEE_THROUGH else story, False if geo not in S.SEE_THROUGH else razor, v if geo not in S.SEE_THROUGH else 1, face)
+            ph_rel = S.cell_rel(look, story, razor, face, 1, placeholder=True)
+            if ph_rel not in jobs:
+                jobs[ph_rel] = (geo, story, razor, 1, face)
+    for c_rel, (geo, st, rz, v, face) in sorted(jobs.items()):
+        reset()
+        place_tile(geo, st, rz, v, face, (0, 0))
+        R.aim((0, 0, 0), 64, 224, 128, 256)
+        R.render(HERE / c_rel)
 
 
 def icons(groups):

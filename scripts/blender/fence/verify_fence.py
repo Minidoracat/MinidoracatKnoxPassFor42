@@ -26,7 +26,7 @@ STATS = {}
 
 def check_variant(look, story, razor, variant):
     geo = S.geometry(look)
-    glb = HERE / "export" / f"{S.model_name(geo, story, razor, variant)}.glb"
+    glb = HERE / "export" / f"{S.mesh_name(geo, story, razor, variant)}.glb"
     j, size = V.gltf(glb)
     assert not j.get("animations"), f"{glb.name} must be static (no animations)"
     assert not j.get("skins"), f"{glb.name} must be static (no skins)"
@@ -52,9 +52,11 @@ def check_variant(look, story, razor, variant):
             assert abs(w.y - S.PLANE_Y) <= hw + 1e-3, (glb.name, "footing protrudes in Y", tuple(w))
             assert abs(w.x) <= 0.5 + hw + 1e-3, (glb.name, "footing protrudes in X", tuple(w))
 
-    # Height bounds
+    # Height bounds (G v3 without posts reaches TOP[1] - 0.02 = 2.13)
     if story == 1 and not razor:
-        assert S.TOP[1] <= b[1][2] <= S.TOP[1] + 0.16 < S.G.STORY, b
+        assert S.TOP[1] - 0.05 <= b[1][2] <= S.TOP[1] + 0.20 < S.G.STORY, b
+    elif story == 1 and razor:
+        assert S.TOP[1] + 0.40 <= b[1][2] <= S.G.STORY + 0.25, b
     elif story == 2:
         assert b[1][2] > S.G.STORY and b[1][2] <= 2 * S.G.STORY + 0.10, b
 
@@ -68,7 +70,7 @@ def check(fn, *a):
 
 
 args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-groups = [(lk, st, rz) for lk in S.LOOKS for rz in S.RAZORS for st in S.STORIES] if "all" in args else list(S.PROTO_GROUPS)
+groups = list(S.PROTO_GROUPS) if "proto" in args else list(S.ALL_GROUPS)
 seen = set()
 for lk, st, rz in groups:
     geo = S.geometry(lk)
@@ -86,8 +88,8 @@ if all(("A", 1, rz, v) in STATS for rz in (False, True) for v in S.VARIANTS):
 
 total_bytes = sum(v[0] for v in STATS.values())
 avg_bytes = total_bytes / len(STATS)
-out(f"\nsummary: {len(STATS)} glbs, total {total_bytes} bytes ({total_bytes / 1024:.1f} KB), "
-    f"avg {avg_bytes:.0f} bytes ({avg_bytes / 1024:.1f} KB), "
+out(f"\nsummary: {len(STATS)} glbs, total {total_bytes} bytes ({total_bytes / 1024:.1f} KB, "
+    f"{total_bytes / (1024 * 1024):.2f} MB), avg {avg_bytes:.0f} bytes ({avg_bytes / 1024:.1f} KB), "
     f"extrapolated 140 glbs = {avg_bytes * 140 / (1024 * 1024):.2f} MB")
 out(f"\n{'FAILED ' + str(V.failed) if V.failed else 'ALL OK'}")
 (HERE / "export" / "verify.txt").write_text("\n".join(V.lines) + "\n", encoding="utf-8")

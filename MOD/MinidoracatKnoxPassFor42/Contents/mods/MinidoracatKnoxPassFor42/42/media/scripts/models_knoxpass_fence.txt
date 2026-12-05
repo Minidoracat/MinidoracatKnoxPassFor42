@@ -45,6 +45,51 @@ module Base
         undoCoreScale = true,
     }
 
+    model MinidoracatKnoxPass_fence2_A_v0
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_A_v0,
+        texture = IsoObject/MinidoracatKnoxPass_slide_A,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_A_v1
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_A_v1,
+        texture = IsoObject/MinidoracatKnoxPass_slide_A,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_A_v2
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_A_v2,
+        texture = IsoObject/MinidoracatKnoxPass_slide_A,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_A_v3
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_A_v3,
+        texture = IsoObject/MinidoracatKnoxPass_slide_A,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_A_v4
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_A_v4,
+        texture = IsoObject/MinidoracatKnoxPass_slide_A,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
     model MinidoracatKnoxPass_fence1_AR_v0
     {
         mesh = IsoObject/MinidoracatKnoxPass_fence1_AR_v0,
@@ -175,6 +220,1221 @@ module Base
     {
         mesh = IsoObject/MinidoracatKnoxPass_fence1_B_v4,
         texture = IsoObject/MinidoracatKnoxPass_slide_B,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_B_v0
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_B_v0,
+        texture = IsoObject/MinidoracatKnoxPass_slide_B,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_B_v1
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_B_v1,
+        texture = IsoObject/MinidoracatKnoxPass_slide_B,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_B_v2
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_B_v2,
+        texture = IsoObject/MinidoracatKnoxPass_slide_B,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_B_v3
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_B_v3,
+        texture = IsoObject/MinidoracatKnoxPass_slide_B,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_B_v4
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_B_v4,
+        texture = IsoObject/MinidoracatKnoxPass_slide_B,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_BR_v0
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_BR_v0,
+        texture = IsoObject/MinidoracatKnoxPass_slide_B,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_BR_v1
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_BR_v1,
+        texture = IsoObject/MinidoracatKnoxPass_slide_B,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_BR_v2
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_BR_v2,
+        texture = IsoObject/MinidoracatKnoxPass_slide_B,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_BR_v3
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_BR_v3,
+        texture = IsoObject/MinidoracatKnoxPass_slide_B,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_BR_v4
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_BR_v4,
+        texture = IsoObject/MinidoracatKnoxPass_slide_B,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_BR_v0
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_BR_v0,
+        texture = IsoObject/MinidoracatKnoxPass_slide_B,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_BR_v1
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_BR_v1,
+        texture = IsoObject/MinidoracatKnoxPass_slide_B,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_BR_v2
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_BR_v2,
+        texture = IsoObject/MinidoracatKnoxPass_slide_B,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_BR_v3
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_BR_v3,
+        texture = IsoObject/MinidoracatKnoxPass_slide_B,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_BR_v4
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_BR_v4,
+        texture = IsoObject/MinidoracatKnoxPass_slide_B,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_C_v0
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_C_v0,
+        texture = IsoObject/MinidoracatKnoxPass_slide_C,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_C_v1
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_C_v1,
+        texture = IsoObject/MinidoracatKnoxPass_slide_C,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_C_v2
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_C_v2,
+        texture = IsoObject/MinidoracatKnoxPass_slide_C,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_C_v3
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_C_v3,
+        texture = IsoObject/MinidoracatKnoxPass_slide_C,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_C_v4
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_C_v4,
+        texture = IsoObject/MinidoracatKnoxPass_slide_C,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_C_v0
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_C_v0,
+        texture = IsoObject/MinidoracatKnoxPass_slide_C,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_C_v1
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_C_v1,
+        texture = IsoObject/MinidoracatKnoxPass_slide_C,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_C_v2
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_C_v2,
+        texture = IsoObject/MinidoracatKnoxPass_slide_C,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_C_v3
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_C_v3,
+        texture = IsoObject/MinidoracatKnoxPass_slide_C,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_C_v4
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_C_v4,
+        texture = IsoObject/MinidoracatKnoxPass_slide_C,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_CR_v0
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_CR_v0,
+        texture = IsoObject/MinidoracatKnoxPass_slide_C,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_CR_v1
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_CR_v1,
+        texture = IsoObject/MinidoracatKnoxPass_slide_C,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_CR_v2
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_CR_v2,
+        texture = IsoObject/MinidoracatKnoxPass_slide_C,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_CR_v3
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_CR_v3,
+        texture = IsoObject/MinidoracatKnoxPass_slide_C,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_CR_v4
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_CR_v4,
+        texture = IsoObject/MinidoracatKnoxPass_slide_C,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_CR_v0
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_CR_v0,
+        texture = IsoObject/MinidoracatKnoxPass_slide_C,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_CR_v1
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_CR_v1,
+        texture = IsoObject/MinidoracatKnoxPass_slide_C,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_CR_v2
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_CR_v2,
+        texture = IsoObject/MinidoracatKnoxPass_slide_C,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_CR_v3
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_CR_v3,
+        texture = IsoObject/MinidoracatKnoxPass_slide_C,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_CR_v4
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_CR_v4,
+        texture = IsoObject/MinidoracatKnoxPass_slide_C,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_D_v0
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_D_v0,
+        texture = IsoObject/MinidoracatKnoxPass_slide_D,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_D_v1
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_D_v1,
+        texture = IsoObject/MinidoracatKnoxPass_slide_D,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_D_v2
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_D_v2,
+        texture = IsoObject/MinidoracatKnoxPass_slide_D,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_D_v3
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_D_v3,
+        texture = IsoObject/MinidoracatKnoxPass_slide_D,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_D_v4
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_D_v4,
+        texture = IsoObject/MinidoracatKnoxPass_slide_D,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_D_v0
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_D_v0,
+        texture = IsoObject/MinidoracatKnoxPass_slide_D,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_D_v1
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_D_v1,
+        texture = IsoObject/MinidoracatKnoxPass_slide_D,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_D_v2
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_D_v2,
+        texture = IsoObject/MinidoracatKnoxPass_slide_D,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_D_v3
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_D_v3,
+        texture = IsoObject/MinidoracatKnoxPass_slide_D,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_D_v4
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_D_v4,
+        texture = IsoObject/MinidoracatKnoxPass_slide_D,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_DR_v0
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_DR_v0,
+        texture = IsoObject/MinidoracatKnoxPass_slide_D,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_DR_v1
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_DR_v1,
+        texture = IsoObject/MinidoracatKnoxPass_slide_D,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_DR_v2
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_DR_v2,
+        texture = IsoObject/MinidoracatKnoxPass_slide_D,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_DR_v3
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_DR_v3,
+        texture = IsoObject/MinidoracatKnoxPass_slide_D,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_DR_v4
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_DR_v4,
+        texture = IsoObject/MinidoracatKnoxPass_slide_D,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_DR_v0
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_DR_v0,
+        texture = IsoObject/MinidoracatKnoxPass_slide_D,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_DR_v1
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_DR_v1,
+        texture = IsoObject/MinidoracatKnoxPass_slide_D,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_DR_v2
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_DR_v2,
+        texture = IsoObject/MinidoracatKnoxPass_slide_D,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_DR_v3
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_DR_v3,
+        texture = IsoObject/MinidoracatKnoxPass_slide_D,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_DR_v4
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_DR_v4,
+        texture = IsoObject/MinidoracatKnoxPass_slide_D,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_E_v0
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_E_v0,
+        texture = IsoObject/MinidoracatKnoxPass_gate_E,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_E_v1
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_E_v1,
+        texture = IsoObject/MinidoracatKnoxPass_gate_E,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_E_v2
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_E_v2,
+        texture = IsoObject/MinidoracatKnoxPass_gate_E,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_E_v3
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_E_v3,
+        texture = IsoObject/MinidoracatKnoxPass_gate_E,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_E_v4
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_E_v4,
+        texture = IsoObject/MinidoracatKnoxPass_gate_E,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_E_v0
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_E_v0,
+        texture = IsoObject/MinidoracatKnoxPass_gate_E,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_E_v1
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_E_v1,
+        texture = IsoObject/MinidoracatKnoxPass_gate_E,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_E_v2
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_E_v2,
+        texture = IsoObject/MinidoracatKnoxPass_gate_E,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_E_v3
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_E_v3,
+        texture = IsoObject/MinidoracatKnoxPass_gate_E,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_E_v4
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_E_v4,
+        texture = IsoObject/MinidoracatKnoxPass_gate_E,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_ER_v0
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_ER_v0,
+        texture = IsoObject/MinidoracatKnoxPass_gate_E,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_ER_v1
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_ER_v1,
+        texture = IsoObject/MinidoracatKnoxPass_gate_E,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_ER_v2
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_ER_v2,
+        texture = IsoObject/MinidoracatKnoxPass_gate_E,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_ER_v3
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_ER_v3,
+        texture = IsoObject/MinidoracatKnoxPass_gate_E,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_ER_v4
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_ER_v4,
+        texture = IsoObject/MinidoracatKnoxPass_gate_E,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_ER_v0
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_ER_v0,
+        texture = IsoObject/MinidoracatKnoxPass_gate_E,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_ER_v1
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_ER_v1,
+        texture = IsoObject/MinidoracatKnoxPass_gate_E,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_ER_v2
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_ER_v2,
+        texture = IsoObject/MinidoracatKnoxPass_gate_E,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_ER_v3
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_ER_v3,
+        texture = IsoObject/MinidoracatKnoxPass_gate_E,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_ER_v4
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_ER_v4,
+        texture = IsoObject/MinidoracatKnoxPass_gate_E,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_F_v0
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_F_v0,
+        texture = IsoObject/MinidoracatKnoxPass_slide_F,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_F_v1
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_F_v1,
+        texture = IsoObject/MinidoracatKnoxPass_slide_F,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_F_v2
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_F_v2,
+        texture = IsoObject/MinidoracatKnoxPass_slide_F,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_F_v3
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_F_v3,
+        texture = IsoObject/MinidoracatKnoxPass_slide_F,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_F_v4
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_F_v4,
+        texture = IsoObject/MinidoracatKnoxPass_slide_F,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_F_v0
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_F_v0,
+        texture = IsoObject/MinidoracatKnoxPass_slide_F,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_F_v1
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_F_v1,
+        texture = IsoObject/MinidoracatKnoxPass_slide_F,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_F_v2
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_F_v2,
+        texture = IsoObject/MinidoracatKnoxPass_slide_F,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_F_v3
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_F_v3,
+        texture = IsoObject/MinidoracatKnoxPass_slide_F,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_F_v4
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_F_v4,
+        texture = IsoObject/MinidoracatKnoxPass_slide_F,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_FR_v0
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_FR_v0,
+        texture = IsoObject/MinidoracatKnoxPass_slide_F,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_FR_v1
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_FR_v1,
+        texture = IsoObject/MinidoracatKnoxPass_slide_F,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_FR_v2
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_FR_v2,
+        texture = IsoObject/MinidoracatKnoxPass_slide_F,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_FR_v3
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_FR_v3,
+        texture = IsoObject/MinidoracatKnoxPass_slide_F,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_FR_v4
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_FR_v4,
+        texture = IsoObject/MinidoracatKnoxPass_slide_F,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_FR_v0
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_FR_v0,
+        texture = IsoObject/MinidoracatKnoxPass_slide_F,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_FR_v1
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_FR_v1,
+        texture = IsoObject/MinidoracatKnoxPass_slide_F,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_FR_v2
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_FR_v2,
+        texture = IsoObject/MinidoracatKnoxPass_slide_F,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_FR_v3
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_FR_v3,
+        texture = IsoObject/MinidoracatKnoxPass_slide_F,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_FR_v4
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_FR_v4,
+        texture = IsoObject/MinidoracatKnoxPass_slide_F,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_G_v0
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_G_v0,
+        texture = IsoObject/MinidoracatKnoxPass_slide_G,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_G_v1
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_G_v1,
+        texture = IsoObject/MinidoracatKnoxPass_slide_G,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_G_v2
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_G_v2,
+        texture = IsoObject/MinidoracatKnoxPass_slide_G,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_G_v3
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_G_v3,
+        texture = IsoObject/MinidoracatKnoxPass_slide_G,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_G_v4
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_G_v4,
+        texture = IsoObject/MinidoracatKnoxPass_slide_G,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_G_v0
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_G_v0,
+        texture = IsoObject/MinidoracatKnoxPass_slide_G,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_G_v1
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_G_v1,
+        texture = IsoObject/MinidoracatKnoxPass_slide_G,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_G_v2
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_G_v2,
+        texture = IsoObject/MinidoracatKnoxPass_slide_G,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_G_v3
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_G_v3,
+        texture = IsoObject/MinidoracatKnoxPass_slide_G,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_G_v4
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_G_v4,
+        texture = IsoObject/MinidoracatKnoxPass_slide_G,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_GR_v0
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_GR_v0,
+        texture = IsoObject/MinidoracatKnoxPass_slide_G,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_GR_v1
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_GR_v1,
+        texture = IsoObject/MinidoracatKnoxPass_slide_G,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_GR_v2
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_GR_v2,
+        texture = IsoObject/MinidoracatKnoxPass_slide_G,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_GR_v3
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_GR_v3,
+        texture = IsoObject/MinidoracatKnoxPass_slide_G,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_GR_v4
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_GR_v4,
+        texture = IsoObject/MinidoracatKnoxPass_slide_G,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_GR_v0
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_GR_v0,
+        texture = IsoObject/MinidoracatKnoxPass_slide_G,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_GR_v1
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_GR_v1,
+        texture = IsoObject/MinidoracatKnoxPass_slide_G,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_GR_v2
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_GR_v2,
+        texture = IsoObject/MinidoracatKnoxPass_slide_G,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_GR_v3
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_GR_v3,
+        texture = IsoObject/MinidoracatKnoxPass_slide_G,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_GR_v4
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_GR_v4,
+        texture = IsoObject/MinidoracatKnoxPass_slide_G,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_ABlack_v0
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_A_v0,
+        texture = IsoObject/MinidoracatKnoxPass_slide_ABlack,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_ABlack_v1
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_A_v1,
+        texture = IsoObject/MinidoracatKnoxPass_slide_ABlack,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_ABlack_v2
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_A_v2,
+        texture = IsoObject/MinidoracatKnoxPass_slide_ABlack,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_ABlack_v3
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_A_v3,
+        texture = IsoObject/MinidoracatKnoxPass_slide_ABlack,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_ABlack_v4
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_A_v4,
+        texture = IsoObject/MinidoracatKnoxPass_slide_ABlack,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_ABlack_v0
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_A_v0,
+        texture = IsoObject/MinidoracatKnoxPass_slide_ABlack,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_ABlack_v1
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_A_v1,
+        texture = IsoObject/MinidoracatKnoxPass_slide_ABlack,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_ABlack_v2
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_A_v2,
+        texture = IsoObject/MinidoracatKnoxPass_slide_ABlack,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_ABlack_v3
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_A_v3,
+        texture = IsoObject/MinidoracatKnoxPass_slide_ABlack,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_ABlack_v4
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_A_v4,
+        texture = IsoObject/MinidoracatKnoxPass_slide_ABlack,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_ABlackR_v0
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_AR_v0,
+        texture = IsoObject/MinidoracatKnoxPass_slide_ABlack,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_ABlackR_v1
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_AR_v1,
+        texture = IsoObject/MinidoracatKnoxPass_slide_ABlack,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_ABlackR_v2
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_AR_v2,
+        texture = IsoObject/MinidoracatKnoxPass_slide_ABlack,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_ABlackR_v3
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_AR_v3,
+        texture = IsoObject/MinidoracatKnoxPass_slide_ABlack,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence1_ABlackR_v4
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence1_AR_v4,
+        texture = IsoObject/MinidoracatKnoxPass_slide_ABlack,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_ABlackR_v0
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_AR_v0,
+        texture = IsoObject/MinidoracatKnoxPass_slide_ABlack,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_ABlackR_v1
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_AR_v1,
+        texture = IsoObject/MinidoracatKnoxPass_slide_ABlack,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_ABlackR_v2
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_AR_v2,
+        texture = IsoObject/MinidoracatKnoxPass_slide_ABlack,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_ABlackR_v3
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_AR_v3,
+        texture = IsoObject/MinidoracatKnoxPass_slide_ABlack,
+        static = true,
+        scale = 1.0,
+        undoCoreScale = true,
+    }
+
+    model MinidoracatKnoxPass_fence2_ABlackR_v4
+    {
+        mesh = IsoObject/MinidoracatKnoxPass_fence2_AR_v4,
+        texture = IsoObject/MinidoracatKnoxPass_slide_ABlack,
         static = true,
         scale = 1.0,
         undoCoreScale = true,

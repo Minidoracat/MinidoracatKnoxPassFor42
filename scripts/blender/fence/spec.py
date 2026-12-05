@@ -66,6 +66,7 @@ PROTO_GROUPS = (
     ("A", 2, True),
     ("B", 1, False),
 )
+ALL_GROUPS = tuple((lk, st, rz) for lk in LOOKS for rz in RAZORS for st in STORIES)
 
 HEALTH = {
     1: {"A": 500, "ABlack": 500, "F": 500, "G": 500, "C": 600, "D": 600, "B": 700, "E": 800},
@@ -85,8 +86,12 @@ def tag(look, story, razor):
     return f"{look}{story}{'R' if razor else ''}"
 
 
-def model_name(look, story, razor, variant):
+def mesh_name(look, story, razor, variant):
     return f"MinidoracatKnoxPass_fence{story}_{geometry(look)}{'R' if razor else ''}_v{variant}"
+
+
+def model_name(look, story, razor, variant):
+    return f"MinidoracatKnoxPass_fence{story}_{look}{'R' if razor else ''}_v{variant}"
 
 
 def entity_name(look, story, razor):
@@ -155,19 +160,30 @@ def pick_variant(x, y, north, has_n, has_w):
     raise AssertionError(f"unreachable parity state at ({x}, {y}, north={north})")
 
 
-def cell_rel(look, story, razor, face, variant):
+def cell_rel(look, story, razor, face, variant, placeholder=False):
     g = geometry(look)
-    t = tag(g, story, razor)
-    v = variant if g not in SEE_THROUGH else 1
-    return f"cells/{t}/{face}/v{v}.png"
+    if g in SEE_THROUGH:
+        return f"cells/{tag(g, story, razor)}/{face}/v1.png"
+    if placeholder:
+        return f"cells/{tag(g, story, razor)}/{face}/v1.png"
+    return f"cells/{tag(g, 1, False)}/{face}/v{variant}.png"
 
 
 if __name__ == "__main__":
     assert len(LOOKS) == 8
-    groups = [group_index(lk, st, rz) for lk in LOOKS for rz in RAZORS for st in STORIES]
-    assert groups == list(range(32))
+    groups = [group_index(lk, st, rz) for lk, st, rz in ALL_GROUPS]
+    assert len(ALL_GROUPS) == 32 and groups == list(range(32))
     assert max(groups) * STRIDE + SLOT_PLACEHOLDER_W < 512
     assert [group_index(lk, st, rz) for lk, st, rz in PROTO_GROUPS] == [0, 2, 3, 4]
+    meshes = {mesh_name(lk, st, rz, v) for lk, st, rz in ALL_GROUPS for v in VARIANTS}
+    models = {model_name(lk, st, rz, v) for lk, st, rz in ALL_GROUPS for v in VARIANTS}
+    cells = (
+        {cell_rel(lk, st, rz, f, v, placeholder=False) for lk, st, rz in ALL_GROUPS for f in FACES for v in VARIANTS}
+        | {cell_rel(lk, st, rz, f, 1, placeholder=True) for lk, st, rz in ALL_GROUPS for f in FACES}
+    )
+    assert len(meshes) == 140, len(meshes)
+    assert len(models) == 160, len(models)
+    assert len(cells) == 80, len(cells)
     # Test 7-tile N line starting at x=0 (even) + 4-tile W line at x=0, y=0..3
     n_set = {(x, 0) for x in range(7)}
     w_set = {(0, y) for y in range(4)}

@@ -8584,21 +8584,27 @@ function scenarioFence()
     local from = #logLines + 1
     local F = KP.Fence
 
-    -- 1. 解碼與耐久表：32 組 × 12 槽來回一致；空槽 12-15、越界與非圍欄回 nil
-    local decodeOk = true
+    -- 1. 解碼與耐久表：32 組 × 12 槽來回一致（含字串與物件）；空槽 12-15、越界與非圍欄回 nil
+    local decodeOk, groupsChecked = true, 0
     for li, look in ipairs(KP.FENCE_LOOKS) do
         for r = 0, 1 do
             for s = 1, 2 do
                 local g = (li - 1) * 4 + r * 2 + (s - 1)
+                groupsChecked = groupsChecked + 1
                 for slot = 0, 11 do
                     local name = KP.FENCE_TILESET .. "_" .. (g * 16 + slot)
                     local d = KP.fence(name)
+                    local obj = IsoObject.new(nil, nil, name)
+                    local dobj = KP.fence(obj)
                     local north = slot <= 4 or slot == 10
                     local ph = slot >= 10
                     local v = (not ph) and (slot % 5) or nil
                     decodeOk = decodeOk and d ~= nil and d.look == look and d.razor == (r == 1)
                         and d.story == s and d.north == north and d.placeholder == ph
                         and d.variant == v and d.group == g and KP.fenceSprite(g, north, v) == name
+                        and dobj ~= nil and dobj.look == look and dobj.razor == (r == 1)
+                        and dobj.story == s and dobj.north == north and dobj.placeholder == ph
+                        and dobj.variant == v and dobj.group == g
                 end
                 for slot = 12, 15 do
                     decodeOk = decodeOk and KP.fence(KP.FENCE_TILESET .. "_" .. (g * 16 + slot)) == nil
@@ -8606,13 +8612,22 @@ function scenarioFence()
             end
         end
     end
-    check(decodeOk, "全部 32 組 × 12 有效槽與空槽 12-15 解碼及 fenceSprite 來回一致")
+    check(groupsChecked == 32 and decodeOk, "全部 32 組 × 12 有效槽（字串＋物件）與空槽 12-15 解碼及 fenceSprite 來回一致")
     check(KP.fence(KP.FENCE_TILESET .. "_512") == nil and KP.fence("walls_exterior_wooden_01_24") == nil and KP.fence(nil) == nil,
         "越界索引、非圍欄與 nil 回 nil")
-    check(KP.FENCE_HEALTH.A[1] == 500 and KP.FENCE_HEALTH.A[2] == 800 and KP.FENCE_HEALTH.B[1] == 700
-        and KP.FENCE_HEALTH.B[2] == 1000 and KP.FENCE_HEALTH.C[1] == 600 and KP.FENCE_HEALTH.D[2] == 900
-        and KP.FENCE_HEALTH.E[1] == 800 and KP.FENCE_HEALTH.E[2] == 1100 and KP.FENCE_HEALTH.ABlack[1] == 500,
-        "KP.FENCE_HEALTH 耐久表符合設計值")
+    local wantHp = {
+        A = { 500, 800 }, B = { 700, 1000 }, C = { 600, 900 }, D = { 600, 900 },
+        E = { 800, 1100 }, F = { 500, 800 }, G = { 500, 800 }, ABlack = { 500, 800 },
+    }
+    local hpOk = true
+    for lk, pair in pairs(wantHp) do
+        local row = KP.FENCE_HEALTH[lk]
+        hpOk = hpOk and row ~= nil and row[1] == pair[1] and row[2] == pair[2]
+    end
+    local seeOk = KP.FENCE_SEE_THROUGH.A == true and KP.FENCE_SEE_THROUGH.C == true and KP.FENCE_SEE_THROUGH.F == true
+        and KP.FENCE_SEE_THROUGH.G == true and KP.FENCE_SEE_THROUGH.ABlack == true
+        and not KP.FENCE_SEE_THROUGH.B and not KP.FENCE_SEE_THROUGH.D and not KP.FENCE_SEE_THROUGH.E
+    check(hpOk and seeOk, "KP.FENCE_HEALTH（8 外觀 × 2 樓層）與 KP.FENCE_SEE_THROUGH 符合設計值")
 
     -- 2. 變體純函式窮舉：長度 1-5、起點奇偶、L、T、十字、接 Knox Pass 車道片；每個柱節點恰好 1 根柱
     local function verifyLayout(nSet, wSet, doorsN, doorsW)

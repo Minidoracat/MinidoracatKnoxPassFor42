@@ -233,16 +233,17 @@ def panel_parts(m, look, story, variant):
         rails = [(z0 + 0.14, z0 + 0.36)] + ([(2.14, 2.36)] if story == 2 else []) + [(top - 0.26, top - 0.04)]
         for s in (-1, 1):
             ya, yb = sorted((y + s * d, y + s * t / 2.0))
+            ya_b, yb_b = sorted((y + s * d, y + s * (t / 2.0 - 0.002)))
             for rz0, rz1 in rails:
                 m.box((xa, ya, rz0), (xb, yb, rz1),
                       lambda ax, sg: (A.STRIP, 1.0, None) if ax == 1 else "rail", skip=skip_open())
             for (_, lo), (hi, _) in zip(rails, rails[1:]):
                 if is_single:
-                    m.beam((xa + 0.08, lo - 0.02), (xb - 0.08, hi + 0.02), 0.14, ya, yb, "brace")
+                    m.beam((xa + 0.08, lo - 0.02), (xb - 0.08, hi + 0.02), 0.14, ya_b, yb_b, "brace")
                 else:
                     full_a = (in_a + 0.08) if is_left else (in_a - 1.0 + 0.08)
                     full_b = (in_b + 1.0 - 0.08) if is_left else (in_b - 0.08)
-                    beam_clip_x(m, (full_a, lo - 0.02), (full_b, hi + 0.02), 0.14, ya, yb, "brace",
+                    beam_clip_x(m, (full_a, lo - 0.02), (full_b, hi + 0.02), 0.14, ya_b, yb_b, "brace",
                                 xa, xb, skip_lo=open_a, skip_hi=open_b)
 
     elif g == "E":
@@ -363,9 +364,9 @@ def razor_parts(m, story, a_post, b_post):
     arm_xs = ([(-0.5)] if a_post else []) + ([(0.5)] if b_post else [])
 
     for ax in arm_xs:
-        _add_prism(m, (ax, y, z_base - 0.02), (ax, y, z_base + 0.14), 0.020, "cap")
+        _add_prism(m, (ax, y, z_base - 0.02), (ax, y, z_base + 0.14), 0.020, "hinge")
         for s in (-1, 1):
-            _add_prism(m, (ax, y, z_base + 0.10), (ax, y + s * 0.21, z_base + 0.39), 0.016, "cap")
+            _add_prism(m, (ax, y, z_base + 0.10), (ax, y + s * 0.21, z_base + 0.39), 0.016, "hinge")
 
     turns = 3
     steps = turns * 6          # 18 segments/coil -> 2 * 18 * 3 * 2 = 216 tris
@@ -454,16 +455,16 @@ def build_variant(name, parts, look):
 
 if __name__ == "__main__":
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    if "all" in args:
-        groups = [(lk, st, rz) for lk in S.LOOKS for rz in S.RAZORS for st in S.STORIES]
-    else:
+    if "proto" in args:
         groups = list(S.PROTO_GROUPS)
+    else:
+        groups = list(S.ALL_GROUPS)
     built = set()
     for look, story, razor in groups:
         geo = S.geometry(look)
         for v in S.VARIANTS:
-            name = S.model_name(geo, story, razor, v)
+            name = S.mesh_name(geo, story, razor, v)
             if name not in built:
                 built.add(name)
                 build_variant(name, variant_parts(geo, story, razor, v), geo)
-    print("[build_fence] done")
+    print(f"[build_fence] done ({len(built)} glbs)")

@@ -1442,6 +1442,86 @@ spriteModel
         }
         tile
         {
+            xy = 0 2,
+            modelScript = Base.MinidoracatKnoxPass_fence2_A_v0,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 1 2,
+            modelScript = Base.MinidoracatKnoxPass_fence2_A_v1,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 2 2,
+            modelScript = Base.MinidoracatKnoxPass_fence2_A_v2,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 3 2,
+            modelScript = Base.MinidoracatKnoxPass_fence2_A_v3,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 4 2,
+            modelScript = Base.MinidoracatKnoxPass_fence2_A_v4,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 5 2,
+            modelScript = Base.MinidoracatKnoxPass_fence2_A_v0,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 6 2,
+            modelScript = Base.MinidoracatKnoxPass_fence2_A_v1,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 7 2,
+            modelScript = Base.MinidoracatKnoxPass_fence2_A_v2,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 0 3,
+            modelScript = Base.MinidoracatKnoxPass_fence2_A_v3,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 1 3,
+            modelScript = Base.MinidoracatKnoxPass_fence2_A_v4,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
             xy = 0 4,
             modelScript = Base.MinidoracatKnoxPass_fence1_AR_v0,
             translate = -0.0700 0.0000 0.0000,
@@ -1676,6 +1756,2166 @@ spriteModel
         {
             xy = 1 9,
             modelScript = Base.MinidoracatKnoxPass_fence1_B_v4,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 0 10,
+            modelScript = Base.MinidoracatKnoxPass_fence2_B_v0,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 1 10,
+            modelScript = Base.MinidoracatKnoxPass_fence2_B_v1,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 2 10,
+            modelScript = Base.MinidoracatKnoxPass_fence2_B_v2,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 3 10,
+            modelScript = Base.MinidoracatKnoxPass_fence2_B_v3,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 4 10,
+            modelScript = Base.MinidoracatKnoxPass_fence2_B_v4,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 5 10,
+            modelScript = Base.MinidoracatKnoxPass_fence2_B_v0,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 6 10,
+            modelScript = Base.MinidoracatKnoxPass_fence2_B_v1,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 7 10,
+            modelScript = Base.MinidoracatKnoxPass_fence2_B_v2,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 0 11,
+            modelScript = Base.MinidoracatKnoxPass_fence2_B_v3,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 1 11,
+            modelScript = Base.MinidoracatKnoxPass_fence2_B_v4,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 0 12,
+            modelScript = Base.MinidoracatKnoxPass_fence1_BR_v0,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 1 12,
+            modelScript = Base.MinidoracatKnoxPass_fence1_BR_v1,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 2 12,
+            modelScript = Base.MinidoracatKnoxPass_fence1_BR_v2,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 3 12,
+            modelScript = Base.MinidoracatKnoxPass_fence1_BR_v3,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 4 12,
+            modelScript = Base.MinidoracatKnoxPass_fence1_BR_v4,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 5 12,
+            modelScript = Base.MinidoracatKnoxPass_fence1_BR_v0,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 6 12,
+            modelScript = Base.MinidoracatKnoxPass_fence1_BR_v1,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 7 12,
+            modelScript = Base.MinidoracatKnoxPass_fence1_BR_v2,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 0 13,
+            modelScript = Base.MinidoracatKnoxPass_fence1_BR_v3,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 1 13,
+            modelScript = Base.MinidoracatKnoxPass_fence1_BR_v4,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 0 14,
+            modelScript = Base.MinidoracatKnoxPass_fence2_BR_v0,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 1 14,
+            modelScript = Base.MinidoracatKnoxPass_fence2_BR_v1,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 2 14,
+            modelScript = Base.MinidoracatKnoxPass_fence2_BR_v2,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 3 14,
+            modelScript = Base.MinidoracatKnoxPass_fence2_BR_v3,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 4 14,
+            modelScript = Base.MinidoracatKnoxPass_fence2_BR_v4,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 5 14,
+            modelScript = Base.MinidoracatKnoxPass_fence2_BR_v0,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 6 14,
+            modelScript = Base.MinidoracatKnoxPass_fence2_BR_v1,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 7 14,
+            modelScript = Base.MinidoracatKnoxPass_fence2_BR_v2,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 0 15,
+            modelScript = Base.MinidoracatKnoxPass_fence2_BR_v3,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 1 15,
+            modelScript = Base.MinidoracatKnoxPass_fence2_BR_v4,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 0 16,
+            modelScript = Base.MinidoracatKnoxPass_fence1_C_v0,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 1 16,
+            modelScript = Base.MinidoracatKnoxPass_fence1_C_v1,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 2 16,
+            modelScript = Base.MinidoracatKnoxPass_fence1_C_v2,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 3 16,
+            modelScript = Base.MinidoracatKnoxPass_fence1_C_v3,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 4 16,
+            modelScript = Base.MinidoracatKnoxPass_fence1_C_v4,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 5 16,
+            modelScript = Base.MinidoracatKnoxPass_fence1_C_v0,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 6 16,
+            modelScript = Base.MinidoracatKnoxPass_fence1_C_v1,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 7 16,
+            modelScript = Base.MinidoracatKnoxPass_fence1_C_v2,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 0 17,
+            modelScript = Base.MinidoracatKnoxPass_fence1_C_v3,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 1 17,
+            modelScript = Base.MinidoracatKnoxPass_fence1_C_v4,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 0 18,
+            modelScript = Base.MinidoracatKnoxPass_fence2_C_v0,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 1 18,
+            modelScript = Base.MinidoracatKnoxPass_fence2_C_v1,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 2 18,
+            modelScript = Base.MinidoracatKnoxPass_fence2_C_v2,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 3 18,
+            modelScript = Base.MinidoracatKnoxPass_fence2_C_v3,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 4 18,
+            modelScript = Base.MinidoracatKnoxPass_fence2_C_v4,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 5 18,
+            modelScript = Base.MinidoracatKnoxPass_fence2_C_v0,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 6 18,
+            modelScript = Base.MinidoracatKnoxPass_fence2_C_v1,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 7 18,
+            modelScript = Base.MinidoracatKnoxPass_fence2_C_v2,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 0 19,
+            modelScript = Base.MinidoracatKnoxPass_fence2_C_v3,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 1 19,
+            modelScript = Base.MinidoracatKnoxPass_fence2_C_v4,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 0 20,
+            modelScript = Base.MinidoracatKnoxPass_fence1_CR_v0,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 1 20,
+            modelScript = Base.MinidoracatKnoxPass_fence1_CR_v1,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 2 20,
+            modelScript = Base.MinidoracatKnoxPass_fence1_CR_v2,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 3 20,
+            modelScript = Base.MinidoracatKnoxPass_fence1_CR_v3,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 4 20,
+            modelScript = Base.MinidoracatKnoxPass_fence1_CR_v4,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 5 20,
+            modelScript = Base.MinidoracatKnoxPass_fence1_CR_v0,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 6 20,
+            modelScript = Base.MinidoracatKnoxPass_fence1_CR_v1,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 7 20,
+            modelScript = Base.MinidoracatKnoxPass_fence1_CR_v2,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 0 21,
+            modelScript = Base.MinidoracatKnoxPass_fence1_CR_v3,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 1 21,
+            modelScript = Base.MinidoracatKnoxPass_fence1_CR_v4,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 0 22,
+            modelScript = Base.MinidoracatKnoxPass_fence2_CR_v0,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 1 22,
+            modelScript = Base.MinidoracatKnoxPass_fence2_CR_v1,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 2 22,
+            modelScript = Base.MinidoracatKnoxPass_fence2_CR_v2,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 3 22,
+            modelScript = Base.MinidoracatKnoxPass_fence2_CR_v3,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 4 22,
+            modelScript = Base.MinidoracatKnoxPass_fence2_CR_v4,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 5 22,
+            modelScript = Base.MinidoracatKnoxPass_fence2_CR_v0,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 6 22,
+            modelScript = Base.MinidoracatKnoxPass_fence2_CR_v1,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 7 22,
+            modelScript = Base.MinidoracatKnoxPass_fence2_CR_v2,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 0 23,
+            modelScript = Base.MinidoracatKnoxPass_fence2_CR_v3,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 1 23,
+            modelScript = Base.MinidoracatKnoxPass_fence2_CR_v4,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 0 24,
+            modelScript = Base.MinidoracatKnoxPass_fence1_D_v0,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 1 24,
+            modelScript = Base.MinidoracatKnoxPass_fence1_D_v1,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 2 24,
+            modelScript = Base.MinidoracatKnoxPass_fence1_D_v2,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 3 24,
+            modelScript = Base.MinidoracatKnoxPass_fence1_D_v3,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 4 24,
+            modelScript = Base.MinidoracatKnoxPass_fence1_D_v4,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 5 24,
+            modelScript = Base.MinidoracatKnoxPass_fence1_D_v0,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 6 24,
+            modelScript = Base.MinidoracatKnoxPass_fence1_D_v1,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 7 24,
+            modelScript = Base.MinidoracatKnoxPass_fence1_D_v2,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 0 25,
+            modelScript = Base.MinidoracatKnoxPass_fence1_D_v3,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 1 25,
+            modelScript = Base.MinidoracatKnoxPass_fence1_D_v4,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 0 26,
+            modelScript = Base.MinidoracatKnoxPass_fence2_D_v0,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 1 26,
+            modelScript = Base.MinidoracatKnoxPass_fence2_D_v1,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 2 26,
+            modelScript = Base.MinidoracatKnoxPass_fence2_D_v2,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 3 26,
+            modelScript = Base.MinidoracatKnoxPass_fence2_D_v3,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 4 26,
+            modelScript = Base.MinidoracatKnoxPass_fence2_D_v4,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 5 26,
+            modelScript = Base.MinidoracatKnoxPass_fence2_D_v0,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 6 26,
+            modelScript = Base.MinidoracatKnoxPass_fence2_D_v1,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 7 26,
+            modelScript = Base.MinidoracatKnoxPass_fence2_D_v2,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 0 27,
+            modelScript = Base.MinidoracatKnoxPass_fence2_D_v3,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 1 27,
+            modelScript = Base.MinidoracatKnoxPass_fence2_D_v4,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 0 28,
+            modelScript = Base.MinidoracatKnoxPass_fence1_DR_v0,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 1 28,
+            modelScript = Base.MinidoracatKnoxPass_fence1_DR_v1,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 2 28,
+            modelScript = Base.MinidoracatKnoxPass_fence1_DR_v2,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 3 28,
+            modelScript = Base.MinidoracatKnoxPass_fence1_DR_v3,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 4 28,
+            modelScript = Base.MinidoracatKnoxPass_fence1_DR_v4,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 5 28,
+            modelScript = Base.MinidoracatKnoxPass_fence1_DR_v0,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 6 28,
+            modelScript = Base.MinidoracatKnoxPass_fence1_DR_v1,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 7 28,
+            modelScript = Base.MinidoracatKnoxPass_fence1_DR_v2,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 0 29,
+            modelScript = Base.MinidoracatKnoxPass_fence1_DR_v3,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 1 29,
+            modelScript = Base.MinidoracatKnoxPass_fence1_DR_v4,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 0 30,
+            modelScript = Base.MinidoracatKnoxPass_fence2_DR_v0,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 1 30,
+            modelScript = Base.MinidoracatKnoxPass_fence2_DR_v1,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 2 30,
+            modelScript = Base.MinidoracatKnoxPass_fence2_DR_v2,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 3 30,
+            modelScript = Base.MinidoracatKnoxPass_fence2_DR_v3,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 4 30,
+            modelScript = Base.MinidoracatKnoxPass_fence2_DR_v4,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 5 30,
+            modelScript = Base.MinidoracatKnoxPass_fence2_DR_v0,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 6 30,
+            modelScript = Base.MinidoracatKnoxPass_fence2_DR_v1,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 7 30,
+            modelScript = Base.MinidoracatKnoxPass_fence2_DR_v2,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 0 31,
+            modelScript = Base.MinidoracatKnoxPass_fence2_DR_v3,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 1 31,
+            modelScript = Base.MinidoracatKnoxPass_fence2_DR_v4,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 0 32,
+            modelScript = Base.MinidoracatKnoxPass_fence1_E_v0,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 1 32,
+            modelScript = Base.MinidoracatKnoxPass_fence1_E_v1,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 2 32,
+            modelScript = Base.MinidoracatKnoxPass_fence1_E_v2,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 3 32,
+            modelScript = Base.MinidoracatKnoxPass_fence1_E_v3,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 4 32,
+            modelScript = Base.MinidoracatKnoxPass_fence1_E_v4,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 5 32,
+            modelScript = Base.MinidoracatKnoxPass_fence1_E_v0,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 6 32,
+            modelScript = Base.MinidoracatKnoxPass_fence1_E_v1,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 7 32,
+            modelScript = Base.MinidoracatKnoxPass_fence1_E_v2,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 0 33,
+            modelScript = Base.MinidoracatKnoxPass_fence1_E_v3,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 1 33,
+            modelScript = Base.MinidoracatKnoxPass_fence1_E_v4,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 0 34,
+            modelScript = Base.MinidoracatKnoxPass_fence2_E_v0,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 1 34,
+            modelScript = Base.MinidoracatKnoxPass_fence2_E_v1,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 2 34,
+            modelScript = Base.MinidoracatKnoxPass_fence2_E_v2,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 3 34,
+            modelScript = Base.MinidoracatKnoxPass_fence2_E_v3,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 4 34,
+            modelScript = Base.MinidoracatKnoxPass_fence2_E_v4,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 5 34,
+            modelScript = Base.MinidoracatKnoxPass_fence2_E_v0,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 6 34,
+            modelScript = Base.MinidoracatKnoxPass_fence2_E_v1,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 7 34,
+            modelScript = Base.MinidoracatKnoxPass_fence2_E_v2,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 0 35,
+            modelScript = Base.MinidoracatKnoxPass_fence2_E_v3,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 1 35,
+            modelScript = Base.MinidoracatKnoxPass_fence2_E_v4,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 0 36,
+            modelScript = Base.MinidoracatKnoxPass_fence1_ER_v0,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 1 36,
+            modelScript = Base.MinidoracatKnoxPass_fence1_ER_v1,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 2 36,
+            modelScript = Base.MinidoracatKnoxPass_fence1_ER_v2,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 3 36,
+            modelScript = Base.MinidoracatKnoxPass_fence1_ER_v3,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 4 36,
+            modelScript = Base.MinidoracatKnoxPass_fence1_ER_v4,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 5 36,
+            modelScript = Base.MinidoracatKnoxPass_fence1_ER_v0,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 6 36,
+            modelScript = Base.MinidoracatKnoxPass_fence1_ER_v1,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 7 36,
+            modelScript = Base.MinidoracatKnoxPass_fence1_ER_v2,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 0 37,
+            modelScript = Base.MinidoracatKnoxPass_fence1_ER_v3,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 1 37,
+            modelScript = Base.MinidoracatKnoxPass_fence1_ER_v4,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 0 38,
+            modelScript = Base.MinidoracatKnoxPass_fence2_ER_v0,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 1 38,
+            modelScript = Base.MinidoracatKnoxPass_fence2_ER_v1,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 2 38,
+            modelScript = Base.MinidoracatKnoxPass_fence2_ER_v2,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 3 38,
+            modelScript = Base.MinidoracatKnoxPass_fence2_ER_v3,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 4 38,
+            modelScript = Base.MinidoracatKnoxPass_fence2_ER_v4,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 5 38,
+            modelScript = Base.MinidoracatKnoxPass_fence2_ER_v0,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 6 38,
+            modelScript = Base.MinidoracatKnoxPass_fence2_ER_v1,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 7 38,
+            modelScript = Base.MinidoracatKnoxPass_fence2_ER_v2,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 0 39,
+            modelScript = Base.MinidoracatKnoxPass_fence2_ER_v3,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 1 39,
+            modelScript = Base.MinidoracatKnoxPass_fence2_ER_v4,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 0 40,
+            modelScript = Base.MinidoracatKnoxPass_fence1_F_v0,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 1 40,
+            modelScript = Base.MinidoracatKnoxPass_fence1_F_v1,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 2 40,
+            modelScript = Base.MinidoracatKnoxPass_fence1_F_v2,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 3 40,
+            modelScript = Base.MinidoracatKnoxPass_fence1_F_v3,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 4 40,
+            modelScript = Base.MinidoracatKnoxPass_fence1_F_v4,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 5 40,
+            modelScript = Base.MinidoracatKnoxPass_fence1_F_v0,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 6 40,
+            modelScript = Base.MinidoracatKnoxPass_fence1_F_v1,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 7 40,
+            modelScript = Base.MinidoracatKnoxPass_fence1_F_v2,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 0 41,
+            modelScript = Base.MinidoracatKnoxPass_fence1_F_v3,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 1 41,
+            modelScript = Base.MinidoracatKnoxPass_fence1_F_v4,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 0 42,
+            modelScript = Base.MinidoracatKnoxPass_fence2_F_v0,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 1 42,
+            modelScript = Base.MinidoracatKnoxPass_fence2_F_v1,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 2 42,
+            modelScript = Base.MinidoracatKnoxPass_fence2_F_v2,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 3 42,
+            modelScript = Base.MinidoracatKnoxPass_fence2_F_v3,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 4 42,
+            modelScript = Base.MinidoracatKnoxPass_fence2_F_v4,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 5 42,
+            modelScript = Base.MinidoracatKnoxPass_fence2_F_v0,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 6 42,
+            modelScript = Base.MinidoracatKnoxPass_fence2_F_v1,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 7 42,
+            modelScript = Base.MinidoracatKnoxPass_fence2_F_v2,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 0 43,
+            modelScript = Base.MinidoracatKnoxPass_fence2_F_v3,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 1 43,
+            modelScript = Base.MinidoracatKnoxPass_fence2_F_v4,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 0 44,
+            modelScript = Base.MinidoracatKnoxPass_fence1_FR_v0,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 1 44,
+            modelScript = Base.MinidoracatKnoxPass_fence1_FR_v1,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 2 44,
+            modelScript = Base.MinidoracatKnoxPass_fence1_FR_v2,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 3 44,
+            modelScript = Base.MinidoracatKnoxPass_fence1_FR_v3,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 4 44,
+            modelScript = Base.MinidoracatKnoxPass_fence1_FR_v4,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 5 44,
+            modelScript = Base.MinidoracatKnoxPass_fence1_FR_v0,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 6 44,
+            modelScript = Base.MinidoracatKnoxPass_fence1_FR_v1,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 7 44,
+            modelScript = Base.MinidoracatKnoxPass_fence1_FR_v2,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 0 45,
+            modelScript = Base.MinidoracatKnoxPass_fence1_FR_v3,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 1 45,
+            modelScript = Base.MinidoracatKnoxPass_fence1_FR_v4,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 0 46,
+            modelScript = Base.MinidoracatKnoxPass_fence2_FR_v0,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 1 46,
+            modelScript = Base.MinidoracatKnoxPass_fence2_FR_v1,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 2 46,
+            modelScript = Base.MinidoracatKnoxPass_fence2_FR_v2,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 3 46,
+            modelScript = Base.MinidoracatKnoxPass_fence2_FR_v3,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 4 46,
+            modelScript = Base.MinidoracatKnoxPass_fence2_FR_v4,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 5 46,
+            modelScript = Base.MinidoracatKnoxPass_fence2_FR_v0,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 6 46,
+            modelScript = Base.MinidoracatKnoxPass_fence2_FR_v1,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 7 46,
+            modelScript = Base.MinidoracatKnoxPass_fence2_FR_v2,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 0 47,
+            modelScript = Base.MinidoracatKnoxPass_fence2_FR_v3,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 1 47,
+            modelScript = Base.MinidoracatKnoxPass_fence2_FR_v4,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 0 48,
+            modelScript = Base.MinidoracatKnoxPass_fence1_G_v0,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 1 48,
+            modelScript = Base.MinidoracatKnoxPass_fence1_G_v1,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 2 48,
+            modelScript = Base.MinidoracatKnoxPass_fence1_G_v2,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 3 48,
+            modelScript = Base.MinidoracatKnoxPass_fence1_G_v3,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 4 48,
+            modelScript = Base.MinidoracatKnoxPass_fence1_G_v4,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 5 48,
+            modelScript = Base.MinidoracatKnoxPass_fence1_G_v0,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 6 48,
+            modelScript = Base.MinidoracatKnoxPass_fence1_G_v1,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 7 48,
+            modelScript = Base.MinidoracatKnoxPass_fence1_G_v2,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 0 49,
+            modelScript = Base.MinidoracatKnoxPass_fence1_G_v3,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 1 49,
+            modelScript = Base.MinidoracatKnoxPass_fence1_G_v4,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 0 50,
+            modelScript = Base.MinidoracatKnoxPass_fence2_G_v0,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 1 50,
+            modelScript = Base.MinidoracatKnoxPass_fence2_G_v1,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 2 50,
+            modelScript = Base.MinidoracatKnoxPass_fence2_G_v2,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 3 50,
+            modelScript = Base.MinidoracatKnoxPass_fence2_G_v3,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 4 50,
+            modelScript = Base.MinidoracatKnoxPass_fence2_G_v4,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 5 50,
+            modelScript = Base.MinidoracatKnoxPass_fence2_G_v0,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 6 50,
+            modelScript = Base.MinidoracatKnoxPass_fence2_G_v1,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 7 50,
+            modelScript = Base.MinidoracatKnoxPass_fence2_G_v2,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 0 51,
+            modelScript = Base.MinidoracatKnoxPass_fence2_G_v3,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 1 51,
+            modelScript = Base.MinidoracatKnoxPass_fence2_G_v4,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 0 52,
+            modelScript = Base.MinidoracatKnoxPass_fence1_GR_v0,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 1 52,
+            modelScript = Base.MinidoracatKnoxPass_fence1_GR_v1,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 2 52,
+            modelScript = Base.MinidoracatKnoxPass_fence1_GR_v2,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 3 52,
+            modelScript = Base.MinidoracatKnoxPass_fence1_GR_v3,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 4 52,
+            modelScript = Base.MinidoracatKnoxPass_fence1_GR_v4,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 5 52,
+            modelScript = Base.MinidoracatKnoxPass_fence1_GR_v0,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 6 52,
+            modelScript = Base.MinidoracatKnoxPass_fence1_GR_v1,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 7 52,
+            modelScript = Base.MinidoracatKnoxPass_fence1_GR_v2,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 0 53,
+            modelScript = Base.MinidoracatKnoxPass_fence1_GR_v3,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 1 53,
+            modelScript = Base.MinidoracatKnoxPass_fence1_GR_v4,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 0 54,
+            modelScript = Base.MinidoracatKnoxPass_fence2_GR_v0,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 1 54,
+            modelScript = Base.MinidoracatKnoxPass_fence2_GR_v1,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 2 54,
+            modelScript = Base.MinidoracatKnoxPass_fence2_GR_v2,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 3 54,
+            modelScript = Base.MinidoracatKnoxPass_fence2_GR_v3,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 4 54,
+            modelScript = Base.MinidoracatKnoxPass_fence2_GR_v4,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 5 54,
+            modelScript = Base.MinidoracatKnoxPass_fence2_GR_v0,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 6 54,
+            modelScript = Base.MinidoracatKnoxPass_fence2_GR_v1,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 7 54,
+            modelScript = Base.MinidoracatKnoxPass_fence2_GR_v2,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 0 55,
+            modelScript = Base.MinidoracatKnoxPass_fence2_GR_v3,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 1 55,
+            modelScript = Base.MinidoracatKnoxPass_fence2_GR_v4,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 0 56,
+            modelScript = Base.MinidoracatKnoxPass_fence1_ABlack_v0,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 1 56,
+            modelScript = Base.MinidoracatKnoxPass_fence1_ABlack_v1,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 2 56,
+            modelScript = Base.MinidoracatKnoxPass_fence1_ABlack_v2,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 3 56,
+            modelScript = Base.MinidoracatKnoxPass_fence1_ABlack_v3,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 4 56,
+            modelScript = Base.MinidoracatKnoxPass_fence1_ABlack_v4,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 5 56,
+            modelScript = Base.MinidoracatKnoxPass_fence1_ABlack_v0,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 6 56,
+            modelScript = Base.MinidoracatKnoxPass_fence1_ABlack_v1,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 7 56,
+            modelScript = Base.MinidoracatKnoxPass_fence1_ABlack_v2,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 0 57,
+            modelScript = Base.MinidoracatKnoxPass_fence1_ABlack_v3,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 1 57,
+            modelScript = Base.MinidoracatKnoxPass_fence1_ABlack_v4,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 0 58,
+            modelScript = Base.MinidoracatKnoxPass_fence2_ABlack_v0,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 1 58,
+            modelScript = Base.MinidoracatKnoxPass_fence2_ABlack_v1,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 2 58,
+            modelScript = Base.MinidoracatKnoxPass_fence2_ABlack_v2,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 3 58,
+            modelScript = Base.MinidoracatKnoxPass_fence2_ABlack_v3,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 4 58,
+            modelScript = Base.MinidoracatKnoxPass_fence2_ABlack_v4,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 5 58,
+            modelScript = Base.MinidoracatKnoxPass_fence2_ABlack_v0,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 6 58,
+            modelScript = Base.MinidoracatKnoxPass_fence2_ABlack_v1,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 7 58,
+            modelScript = Base.MinidoracatKnoxPass_fence2_ABlack_v2,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 0 59,
+            modelScript = Base.MinidoracatKnoxPass_fence2_ABlack_v3,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 1 59,
+            modelScript = Base.MinidoracatKnoxPass_fence2_ABlack_v4,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 0 60,
+            modelScript = Base.MinidoracatKnoxPass_fence1_ABlackR_v0,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 1 60,
+            modelScript = Base.MinidoracatKnoxPass_fence1_ABlackR_v1,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 2 60,
+            modelScript = Base.MinidoracatKnoxPass_fence1_ABlackR_v2,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 3 60,
+            modelScript = Base.MinidoracatKnoxPass_fence1_ABlackR_v3,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 4 60,
+            modelScript = Base.MinidoracatKnoxPass_fence1_ABlackR_v4,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 5 60,
+            modelScript = Base.MinidoracatKnoxPass_fence1_ABlackR_v0,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 6 60,
+            modelScript = Base.MinidoracatKnoxPass_fence1_ABlackR_v1,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 7 60,
+            modelScript = Base.MinidoracatKnoxPass_fence1_ABlackR_v2,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 0 61,
+            modelScript = Base.MinidoracatKnoxPass_fence1_ABlackR_v3,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 1 61,
+            modelScript = Base.MinidoracatKnoxPass_fence1_ABlackR_v4,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 0 62,
+            modelScript = Base.MinidoracatKnoxPass_fence2_ABlackR_v0,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 1 62,
+            modelScript = Base.MinidoracatKnoxPass_fence2_ABlackR_v1,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 2 62,
+            modelScript = Base.MinidoracatKnoxPass_fence2_ABlackR_v2,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 3 62,
+            modelScript = Base.MinidoracatKnoxPass_fence2_ABlackR_v3,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 4 62,
+            modelScript = Base.MinidoracatKnoxPass_fence2_ABlackR_v4,
+            translate = -0.0700 0.0000 0.0000,
+            rotate = 0.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 5 62,
+            modelScript = Base.MinidoracatKnoxPass_fence2_ABlackR_v0,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 6 62,
+            modelScript = Base.MinidoracatKnoxPass_fence2_ABlackR_v1,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 7 62,
+            modelScript = Base.MinidoracatKnoxPass_fence2_ABlackR_v2,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 0 63,
+            modelScript = Base.MinidoracatKnoxPass_fence2_ABlackR_v3,
+            translate = -1.1400 0.0000 -0.0700,
+            rotate = 0.0000 90.0000 0.0000,
+            scale = 1.0000,
+        }
+        tile
+        {
+            xy = 1 63,
+            modelScript = Base.MinidoracatKnoxPass_fence2_ABlackR_v4,
             translate = -1.1400 0.0000 -0.0700,
             rotate = 0.0000 90.0000 0.0000,
             scale = 1.0000,
