@@ -441,5 +441,5 @@
     "IGUI_KnoxPass_MapNamesWorld": "世界地圖顯示門的種類",
     "IGUI_KnoxPass_RoadText": "閘門路面的 KNOX PASS 字樣",
     "IGUI_KnoxPass_RoadText_tooltip": "抬升閘門與雙桿抬升閘門的路面印著 KNOX PASS，\n讓人看出這是會擋車的大門。\n取消勾選只會在你自己的畫面拿掉字樣，\n白色停止線照舊。",
-    "IGUI_KnoxPass_WhatsNew": "修正：隔著關著、看得穿的 Knox Pass 大門（鐵網、鐵欄杆等）開槍，現在打得到門後的殭屍，門照樣關著。"
+    "IGUI_KnoxPass_WhatsNew": "新增：和大門同款的圍欄，8 種外觀，在建造選單搜尋「圍欄」。刀片刺網版誰都爬不過。"
 }

@@ -441,5 +441,5 @@
     "IGUI_KnoxPass_MapNamesWorld": "Mostrar tipos de portão no mapa do mundo",
     "IGUI_KnoxPass_RoadText": "Texto KNOX PASS no asfalto",
     "IGUI_KnoxPass_RoadText_tooltip": "As cancelas e as cancelas duplas têm KNOX PASS pintado no asfalto, para mostrar que o portão bloqueia veículos. Desmarque para esconder o texto só na sua tela. A linha de parada branca continua.",
-    "IGUI_KnoxPass_WhatsNew": "Corrigido: agora dá para atirar em zumbis através dos portões Knox Pass fechados e vazados (tela, grades)."
+    "IGUI_KnoxPass_WhatsNew": "Novo: cercas iguais aos portões, 8 visuais. Procure \"Cerca\" no menu de construção. Ninguém escala as de arame laminado."
 }

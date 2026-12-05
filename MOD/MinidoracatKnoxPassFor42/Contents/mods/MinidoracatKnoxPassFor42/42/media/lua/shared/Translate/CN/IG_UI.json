@@ -441,5 +441,5 @@
     "IGUI_KnoxPass_MapNamesWorld": "世界地图显示门的种类",
     "IGUI_KnoxPass_RoadText": "闸门路面的 KNOX PASS 字样",
     "IGUI_KnoxPass_RoadText_tooltip": "升降闸门与双杆升降闸门的路面印着 KNOX PASS，\n让人看出这是会挡车的大门。\n取消勾选只会在你自己的画面去掉字样，\n白色停止线照旧。",
-    "IGUI_KnoxPass_WhatsNew": "修复：隔着关着、看得穿的 Knox Pass 大门（铁网、铁栏杆等）开枪，现在打得到门后的僵尸，门照样关着。"
+    "IGUI_KnoxPass_WhatsNew": "新增：和大门同款的围栏，8 种外观，在建造菜单搜索「围栏」。刀片刺网版谁都爬不过。"
 }

@@ -441,5 +441,5 @@
     "IGUI_KnoxPass_MapNamesWorld": "Mostrar tipos de portón en el mapa del mundo",
     "IGUI_KnoxPass_RoadText": "Texto KNOX PASS en la calzada",
     "IGUI_KnoxPass_RoadText_tooltip": "Las barreras levadizas y las barreras levadizas dobles tienen KNOX PASS pintado en la calzada, para que se vea que el portón detiene vehículos. Desmárcalo para ocultar el texto solo en tu pantalla. La línea de detención blanca se mantiene.",
-    "IGUI_KnoxPass_WhatsNew": "Corregido: ya puedes disparar a los zombis a través de los portones Knox Pass cerrados que dejan ver (malla, barrotes)."
+    "IGUI_KnoxPass_WhatsNew": "Nuevo: vallas a juego con los portones, 8 estilos. Busca \"Valla\" en el menú de construcción. Nadie trepa las de alambre de cuchillas."
 }
