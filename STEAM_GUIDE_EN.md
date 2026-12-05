@@ -239,7 +239,7 @@ Fences that match the gates, built one tile at a time and removable one tile at 
 [*] [b]Where[/b]: search the build menu for "Fence".
 [*] [b]Razor wire versions[/b]: take 2 extra barbed wire and 1 extra wire per tile (double for two stories), same durability.
 [*] [b]Posts[/b]: one every two tiles, plus posts added by themselves at ends, corners, T junctions, where a fence meets a gate and where it meets a different fence; remove a tile and its neighbors get their posts back.
-[*] [b]Climbing[/b]: players can climb a plain one-story fence, zombies can't; nobody climbs razor-wire or two-story fences, and two-story fences block the second floor too.
+[*] [b]Climbing[/b]: players can climb a plain one-story fence, zombies can't; nobody climbs razor-wire or two-story fences, and two-story fences block the second floor too. Tested: Project A-Life NPCs can't climb them either (plain one-story fences included). Where a razor-wire or two-story fence meets a plain one at a corner on the same tile, the plain fence on that tile can't be climbed either.
 [*] [b]Seeing behind[/b]: Steel Plate, Wooden Planks and Medieval Oak block the view; when you stand behind one, it cuts away like a vanilla wall.
 [*] [b]Safehouses[/b]: you can't build inside someone else's safehouse.
 [*] [b]Removing[/b]: the vanilla furniture "Disassemble": metal looks need a welding torch and a welder mask, wooden looks a hammer, and the materials you get back are random as in vanilla. Sledgehammers follow the server settings.
@@ -454,7 +454,7 @@ Check that:
 [*] [b]Single-player worlds can drop it[/b]; before removing:
 [list]
 [*] Turn off "Lock (only Knox Pass opens it)" on every locked gate, or take its reader back; otherwise the gate stays locked after removal and can only be broken down unless someone has its original key. Take the reader back from gates set to Indestructible too, so they get their normal durability back; otherwise they stay unbreakable after removal. Untick "Counts as indoors" or take the reader back as well; otherwise a vanilla garage door may keep counting as wall while open after removal.
-[*] Also dismantle Knox Pass barriers, roll-up doors, gates and fences, as they may not display or work after removal. If the server option "Knox Pass fences can't be broken" is on and you want to keep some fences, turn the option off, then, while the mod is still installed, visit every place that has fences (a fence gets its durability back when it loads) before saving and removing the mod; fences you didn't visit stay unbreakable after removal.
+[*] Also dismantle Knox Pass barriers, roll-up doors and gates, as they may not display or work after removal. Fences simply disappear after removal: they can't be seen and no longer block anyone; dismantle them first if you want the materials back.
 [*] Take sensor modules out of Map Watches too; after removal they can't be taken out and keep the slot taken.
 [*] Tags in cars and all other Knox Pass items disappear.
 [/list]
