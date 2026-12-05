@@ -302,6 +302,13 @@ end
 -- 下一個 tick 沒有別片還要它就移除；載入時沒有門的孤兒牆一樣移除（都在下方 server／SP 段）。
 -- 回傳門片或一端 o 那道牆的 x, y, z、是不是北邊、視線穿不穿過；o 不是兩層樓的門片或一端回 nil
 local function upperSpot(o)
+    local f = KP.fence(o)
+    if f then
+        if f.story ~= 2 or f.placeholder then return nil end
+        local sq = o:getSquare()
+        if not sq then return nil end
+        return sq:getX(), sq:getY(), sq:getZ() + 1, f.north, KP.FENCE_SEE_THROUGH[f.look] == true
+    end
     local mg = KP.modelGate(o)
     local sq = mg and mg.def.upper and o:getSquare()
     if not sq then return nil end
@@ -618,6 +625,11 @@ if not isClient() then
                     pieces[#pieces + 1] = ts .. "_" .. (b * 64 + s)
                 end
             end
+        end
+    end
+    for g = 0, #KP.FENCE_LOOKS * 4 - 1 do
+        if g % 2 == 1 then
+            for s = 0, 9 do pieces[#pieces + 1] = KP.FENCE_TILESET .. "_" .. (g * 16 + s) end
         end
     end
     for i = 0, 3 do walls[#walls + 1] = KP.UPPER_WALL_TILESET .. "_" .. i end

@@ -146,6 +146,7 @@ local function newWorld()
         regions = {}, prevFlags = 0, regionJobs = 0,   -- 引擎記著的室內判定位元（格子 key → 位元）、IsoRegions 的 previousFlags、排了幾次重算
         engineErrors = 0,   -- Lua 呼叫的 Java 方法丟了幾次例外（引擎記錯誤、回 nil，Lua 照樣往下跑：MethodCaller.java:34-49）
         thumpSyncs = 0, modDataTx = 0,   -- IsoThumpable 在伺服器上改耐久時送出的同步（T:286-293）
+        spriteTx = 0, spriteTxLog = {},   -- IsoObject:transmitUpdatedSpriteToClients（ISPaintAction.lua:76）
     }
 end
 -- 除錯選項：沒有這個名字回 false（DebugOptions.getBoolean，DebugOptions.java:363-365）
@@ -545,6 +546,10 @@ function Base:isAnimating() return self._animating == true end
 function Base:setAnimating(b) self._animating = b end
 function Base:setSpriteModelName(n) self._smName = n end
 function Base:invalidateRenderChunkLevel() W.invalidated = W.invalidated + 1 end
+function Base:setSpriteFromName(name) self._spriteObj = getSprite(name) end
+function Base:transmitUpdatedSpriteToClients()
+    if isServer() then W.spriteTx = W.spriteTx + 1; W.spriteTxLog[#W.spriteTxLog + 1] = self end
+end
 
 local Door = setmetatable({}, { __index = Base })
 Door.__index = Door
@@ -573,8 +578,12 @@ local function removeObj(o)
     end
     o._square = nil
 end
-function Square:AddSpecialObject(o)
-    self._objects[#self._objects + 1] = o
+function Square:AddSpecialObject(o, idx)
+    if idx ~= nil and idx >= 0 and idx <= #self._objects then
+        table.insert(self._objects, idx + 1, o)
+    else
+        self._objects[#self._objects + 1] = o
+    end
     o._square = self
 end
 -- 單參數＝safelyRemove（chunk 已載入時，IsoGridSquare.java:5700-5703）：sprite 有 GarageDoor 的走車庫門鏈（這裡的用法只有自己）；
@@ -892,6 +901,9 @@ end
 function Base:getHealth() return self._health or 500 end
 function Base:getMaxHealth() return self._maxHealth or 500 end
 function Base:setHealth(h) self._health = h end
+function Thump:setMaxHealth(h) self._maxHealth = h end
+function Thump:isThumpable() return self._isThumpable ~= false end
+function Thump:setIsThumpable(b) self._isThumpable = b == true end
 function Thump:setHealth(h)
     if h == self:getHealth() then return end
     self._health = h
@@ -1566,7 +1578,7 @@ local KP
 local MOD_FILES = {
     "MinidoracatKnoxPass/Core", "MinidoracatKnoxPass/Gates", "MinidoracatKnoxPass/Parts", "MinidoracatKnoxPass/ShootThrough",
     "MinidoracatKnoxPass/Ledger", "MinidoracatKnoxPass/Sensor", "MinidoracatKnoxPass/Server",
-    "MinidoracatKnoxPass/Barrier", "MinidoracatKnoxPass/ReaderPost", "Items/MinidoracatKnoxPass_Distributions",
+    "MinidoracatKnoxPass/Barrier", "MinidoracatKnoxPass/Fence", "MinidoracatKnoxPass/ReaderPost", "Items/MinidoracatKnoxPass_Distributions",
 }
 local CLIENT_FILES = { "MinidoracatKnoxPass/BarrierAnim" }   -- 只載不碰 UI 的 client 檔
 -- 開機：Lua 全部重載（各檔 local 狀態歸零）→ OnGameBoot → 世界載入時 OnSGlobalObjectSystemInit
@@ -8565,6 +8577,383 @@ local function scenarioModDataTrust()
     clean(from, "門片 modData 不當依據")
 end
 
+-- 圍欄（Core.lua KP.fence／KP.FENCE_HEALTH、Fence.lua、Barrier.lua upperSpot／pieces、沙盒 FenceIndestructible）
+function scenarioFence()
+    out("情境：圍欄（解碼、變體、建造、拆補柱、二樓牆、沙盒、安全屋）")
+    freshWorld()
+    local from = #logLines + 1
+    local F = KP.Fence
+
+    -- 1. 解碼與耐久表：32 組 × 12 槽來回一致；空槽 12-15、越界與非圍欄回 nil
+    local decodeOk = true
+    for li, look in ipairs(KP.FENCE_LOOKS) do
+        for r = 0, 1 do
+            for s = 1, 2 do
+                local g = (li - 1) * 4 + r * 2 + (s - 1)
+                for slot = 0, 11 do
+                    local name = KP.FENCE_TILESET .. "_" .. (g * 16 + slot)
+                    local d = KP.fence(name)
+                    local north = slot <= 4 or slot == 10
+                    local ph = slot >= 10
+                    local v = (not ph) and (slot % 5) or nil
+                    decodeOk = decodeOk and d ~= nil and d.look == look and d.razor == (r == 1)
+                        and d.story == s and d.north == north and d.placeholder == ph
+                        and d.variant == v and d.group == g and KP.fenceSprite(g, north, v) == name
+                end
+                for slot = 12, 15 do
+                    decodeOk = decodeOk and KP.fence(KP.FENCE_TILESET .. "_" .. (g * 16 + slot)) == nil
+                end
+            end
+        end
+    end
+    check(decodeOk, "全部 32 組 × 12 有效槽與空槽 12-15 解碼及 fenceSprite 來回一致")
+    check(KP.fence(KP.FENCE_TILESET .. "_512") == nil and KP.fence("walls_exterior_wooden_01_24") == nil and KP.fence(nil) == nil,
+        "越界索引、非圍欄與 nil 回 nil")
+    check(KP.FENCE_HEALTH.A[1] == 500 and KP.FENCE_HEALTH.A[2] == 800 and KP.FENCE_HEALTH.B[1] == 700
+        and KP.FENCE_HEALTH.B[2] == 1000 and KP.FENCE_HEALTH.C[1] == 600 and KP.FENCE_HEALTH.D[2] == 900
+        and KP.FENCE_HEALTH.E[1] == 800 and KP.FENCE_HEALTH.E[2] == 1100 and KP.FENCE_HEALTH.ABlack[1] == 500,
+        "KP.FENCE_HEALTH 耐久表符合設計值")
+
+    -- 2. 變體純函式窮舉：長度 1-5、起點奇偶、L、T、十字、接 Knox Pass 車道片；每個柱節點恰好 1 根柱
+    local function verifyLayout(nSet, wSet, doorsN, doorsW)
+        local function hasN(x, y) return nSet[x .. "," .. y] == true or (doorsN and doorsN[x .. "," .. y] == true) end
+        local function hasW(x, y) return wSet[x .. "," .. y] == true or (doorsW and doorsW[x .. "," .. y] == true) end
+        -- 每根板變體配對與同向相鄰節點柱數統計
+        local nPosts, wPosts = {}, {}
+        local function addPost(tbl, px, py)
+            local k = px .. "," .. py
+            tbl[k] = (tbl[k] or 0) + 1
+        end
+        for k in pairs(nSet) do
+            local x, y = string.match(k, "^(-?%d+),(-?%d+)$")
+            x, y = tonumber(x), tonumber(y)
+            local v = F.variant(x, y, true, hasN, hasW)
+            local hasA = (v == 0 or v == 1 or v == 2)
+            local hasB = (v == 1 or v == 4)
+            if hasA then addPost(nPosts, x, y) end
+            if hasB then addPost(nPosts, x + 1, y) end
+            if v == 2 then
+                if not hasN(x + 1, y) then return false, "N 左半右鄰缺少:" .. k end
+                if nSet[(x + 1) .. "," .. y] then
+                    local nv = F.variant(x + 1, y, true, hasN, hasW)
+                    if nv ~= 3 and nv ~= 4 then return false, "N 左半未接右半:" .. k .. "->" .. nv end
+                end
+            elseif v == 3 or v == 4 then
+                if not hasN(x - 1, y) then return false, "N 右半左鄰缺少:" .. k end
+                if nSet[(x - 1) .. "," .. y] and F.variant(x - 1, y, true, hasN, hasW) ~= 2 then
+                    return false, "N 右半未接左半:" .. k
+                end
+            end
+        end
+        for k in pairs(wSet) do
+            local x, y = string.match(k, "^(-?%d+),(-?%d+)$")
+            x, y = tonumber(x), tonumber(y)
+            local v = F.variant(x, y, false, hasN, hasW)
+            local hasA = (v == 0 or v == 1 or v == 2)
+            local hasB = (v == 1 or v == 4)
+            if hasA then addPost(wPosts, x, y) end
+            if hasB then addPost(wPosts, x, y + 1) end
+            if v == 2 then
+                if not hasW(x, y + 1) then return false, "W 上半下鄰缺少:" .. k end
+                if wSet[x .. "," .. (y + 1)] then
+                    local nv = F.variant(x, y + 1, false, hasN, hasW)
+                    if nv ~= 3 and nv ~= 4 then return false, "W 上半未接下半:" .. k .. "->" .. nv end
+                end
+            elseif v == 3 or v == 4 then
+                if not hasW(x, y - 1) then return false, "W 下半上鄰缺少:" .. k end
+                if wSet[x .. "," .. (y - 1)] and F.variant(x, y - 1, false, hasN, hasW) ~= 2 then
+                    return false, "W 下半未接上半:" .. k
+                end
+            end
+        end
+        for _, tbl in ipairs({ nPosts, wPosts }) do
+            for pk, cnt in pairs(tbl) do
+                if cnt ~= 1 then return false, "柱子重疊或缺失:" .. pk .. "=" .. cnt end
+            end
+        end
+        -- 同向每個該有柱的格點（偶數、端點、交叉口、非接門側）都有恰好 1 根柱
+        for k in pairs(nSet) do
+            local x, y = string.match(k, "^(-?%d+),(-?%d+)$")
+            x, y = tonumber(x), tonumber(y)
+            local crossA = hasW(x, y) or hasW(x, y - 1)
+            local crossB = hasW(x + 1, y) or hasW(x + 1, y - 1)
+            local needA = (x % 2 == 0) or not hasN(x - 1, y) or crossA
+            local needB = (not hasN(x + 1, y)) and ((x + 1) % 2 == 0 or crossB or true)
+            if needA and nPosts[x .. "," .. y] ~= 1 then return false, "N a端缺柱:" .. k end
+            if not needA and nPosts[x .. "," .. y] ~= nil then return false, "N a端多柱:" .. k end
+            if needB and nPosts[(x + 1) .. "," .. y] ~= 1 then return false, "N b端缺柱:" .. k end
+        end
+        for k in pairs(wSet) do
+            local x, y = string.match(k, "^(-?%d+),(-?%d+)$")
+            x, y = tonumber(x), tonumber(y)
+            local crossA = hasN(x, y) or hasN(x - 1, y)
+            local crossB = hasN(x, y + 1) or hasN(x - 1, y + 1)
+            local needA = (y % 2 == 0) or not hasW(x, y - 1) or crossA
+            local needB = not hasW(x, y + 1)
+            if needA and wPosts[x .. "," .. y] ~= 1 then return false, "W a端缺柱:" .. k end
+            if not needA and wPosts[x .. "," .. y] ~= nil then return false, "W a端多柱:" .. k end
+            if needB and wPosts[x .. "," .. (y + 1)] ~= 1 then return false, "W b端缺柱:" .. k end
+        end
+        return true
+    end
+
+    local pureOk, pureMsg = true, nil
+    for _, x0 in ipairs({ 10, 11 }) do
+        for len = 1, 5 do
+            local ns, ws = {}, {}
+            for i = 0, len - 1 do ns[(x0 + i) .. ",20"] = true; ws["20," .. (x0 + i)] = true end
+            local ok1, m1 = verifyLayout(ns, {})
+            local ok2, m2 = verifyLayout({}, ws)
+            if not ok1 then pureOk, pureMsg = false, "N len=" .. len .. " x0=" .. x0 .. ":" .. tostring(m1); break end
+            if not ok2 then pureOk, pureMsg = false, "W len=" .. len .. " y0=" .. x0 .. ":" .. tostring(m2); break end
+        end
+    end
+    -- 4 種 L、4 種 T、十字（涵蓋偶／奇轉角點）
+    local shapes = {
+        { { "10,10", "11,10" }, { "10,10", "10,11" } },   -- L NW
+        { { "10,10", "11,10" }, { "12,10", "12,11" } },   -- L NE
+        { { "10,11", "11,11" }, { "10,9", "10,10" } },    -- L SW
+        { { "10,11", "11,11" }, { "12,9", "12,10" } },    -- L SE
+        { { "10,10", "11,10", "12,10" }, { "11,10", "11,11" } },   -- T 奇數交點南
+        { { "10,10", "11,10", "12,10" }, { "11,8", "11,9" } },     -- T 奇數交點北
+        { { "10,10", "11,10" }, { "11,9", "11,10", "11,11" } },    -- T W 貫穿
+        { { "10,10", "11,10", "12,10" }, { "11,9", "11,10", "11,11" } },   -- 十字（奇數）
+        { { "10,10", "11,10", "12,10", "13,10" }, { "12,9", "12,10", "12,11" } },   -- 十字（偶數）
+    }
+    for si, sh in ipairs(shapes) do
+        local ns, ws = {}, {}
+        for _, k in ipairs(sh[1]) do ns[k] = true end
+        for _, k in ipairs(sh[2]) do ws[k] = true end
+        local ok, m = verifyLayout(ns, ws)
+        if not ok then pureOk, pureMsg = false, "shape#" .. si .. ":" .. tostring(m); break end
+    end
+    -- 接 Knox Pass 車道片：奇數接偶數端不補柱（(100,20)N 接 (101,20)N 門 → x=100 應是 v0 無 b 柱；(101,20)N 接 (100,20)N 門 → x=101 應是 v4 無 a 柱）
+    local okDoorL = verifyLayout({ ["100,20"] = true }, {}, { ["101,20"] = true }, nil)
+    local okDoorR = verifyLayout({ ["101,20"] = true }, {}, { ["100,20"] = true }, nil)
+    local okDoorW = verifyLayout({}, { ["20,100"] = true }, nil, { ["20,101"] = true })
+    local okDoorCross = F.variant(100, 20, true,
+        function(x, y) return (x == 100 or x == 101) and y == 20 end,
+        function(x, y) return x == 101 and y == 20 end) == 0
+    check(pureOk, "變體純函式窮舉：長度 1-5、起點奇偶、4 種 L、T、十字全部無漏柱無重疊" .. (pureMsg and (" (" .. pureMsg .. ")") or ""))
+    check(okDoorL and okDoorR and okDoorW and okDoorCross
+        and F.variant(100, 20, true, function(x) return x == 100 or x == 101 end, function() return false end) == 2
+        and F.variant(101, 20, true, function(x) return x == 100 or x == 101 end, function() return false end) == 4,
+        "接 Knox Pass 車道片：門口不補柱（偶數格不畫 b 柱＝v2，有交會 W 牆＝v0，奇數格不畫 a 柱＝v4）")
+
+    -- 建造圍欄輔助：預設在格子先放地板，建 IsoThumpable（佔位 tile、預設給高 maxHealth 測試固定耐久覆蓋）並跑 F.onCreate
+    local function ensureFloor(x, y, z)
+        local sq = square(x, y, z or 0)
+        for _, o in ipairs(sq._objects) do
+            if o._flags and o._flags.solidfloor then return sq end
+        end
+        local fl = IsoObject.new(nil, nil, "floors_exterior_natural_01_8")
+        fl._flags = { solidfloor = true }
+        sq:AddTileObject(fl)
+        return sq
+    end
+    local function buildFence(group, north, x, y, z, opts)
+        opts = opts or {}
+        z = z or 0
+        local sq = ensureFloor(x, y, z)
+        local thump = makePiece("IsoThumpable", x, y, north, z)
+        thump._spriteObj = namedSprite(KP.fenceSprite(group, north, nil))
+        thump._maxHealth, thump._health = opts.rawHp or 9999, opts.rawHp or 9999
+        local f = KP.fence(thump)
+        local hp = KP.FENCE_HEALTH[f.look][f.story]
+        F.onCreate({ thumpable = thump, facing = north and "n" or "w" })
+        return thump, hp
+    end
+
+    -- 3. 建造換變體、固定耐久、索引調至地板正後方、getNorth log、自己不送 update 同步、鄰格送同步
+    local sq100 = ensureFloor(100, 100, 0)
+    local furniture = IsoObject.new(nil, nil, "furniture_seating_outdoor_01_16")
+    sq100:AddTileObject(furniture)
+    -- 故意先讓地板後有家具，建造圍欄後圍欄應被移到 index 1（地板後、家具前）
+    W.spriteTx, W.spriteTxLog = 0, {}
+    local logAt = #logLines + 1
+    local f100, hp100 = buildFence(0, true, 100, 100, 0)   -- A 1F 一般 N
+    check(KP.fence(f100).variant == 1 and KP.fence(f100).placeholder == false, "建造單格偶數圍欄：佔位換成變體 v1")
+    check(f100:getMaxHealth() == hp100 and f100:getHealth() == hp100 and hp100 == 500, "建造後覆蓋技能加成，固定耐久＝" .. hp100)
+    check(f100:getObjectIndex() == 1 and furniture:getObjectIndex() == 2, "物件索引調到地板正後方（家具之前）")
+    check(logHas("getNorth=true", logAt), "建造時印出 getNorth 值到 log 供原型實機確認")
+    check(W.spriteTx == 0, "新建片自己不呼叫 transmitUpdatedSpriteToClients")
+
+    -- 相鄰建 (101, 100) N 與 (102, 100) N
+    local f101 = buildFence(0, true, 101, 100, 0)
+    check(KP.fence(f100).variant == 2 and KP.fence(f101).variant == 4, "連蓋兩格 (100,101)：100 變 v2（左半）、101 變 v4（右半）")
+    check(W.spriteTx == 1 and W.spriteTxLog[1] == f100, "鄰格 (100) 換變體時送出 transmitUpdatedSpriteToClients，新建片 (101) 不送")
+    local f102 = buildFence(0, true, 102, 100, 0)
+    check(KP.fence(f100).variant == 2 and KP.fence(f101).variant == 3 and KP.fence(f102).variant == 1,
+        "連蓋三格 (100..102)：101 變 v3（無柱右半）、102 變 v1")
+    check(W.spriteTx == 2 and W.spriteTxLog[2] == f101, "只有鄰格 (101) 再次送出 sprite 同步")
+
+    -- 接 Knox Pass 車道片 vs 原版門
+    local kdoor = makePiece("IsoDoor", 103, 100, true, 0)
+    kdoor._spriteObj = namedSprite("MinidoracatKnoxPass_barrier_0")
+    F.refit(103, 100, 0, nil)
+    check(KP.fence(f102).variant == 2, "右鄰接上 Knox Pass 車道片：102 從 v1 變 v2（門口不補 b 柱）")
+    local vdoor = makePiece("IsoDoor", 105, 100, true, 0)
+    vdoor._spriteObj = namedSprite("fixtures_doors_01_0")
+    local f104 = buildFence(0, true, 104, 100, 0)
+    check(KP.fence(f104).variant == 1, "右鄰是原版門而非 Knox Pass 車道片：照常補柱（v1）")
+
+    -- 4. 移除中間格、端格與車道片：下一個 tick 重算補柱並送同步
+    W.spriteTx, W.spriteTxLog = 0, {}
+    kdoor._square:transmitRemoveItemFromSquare(kdoor, false)
+    step()
+    check(KP.fence(f102).variant == 1 and W.spriteTx == 1 and W.spriteTxLog[1] == f102,
+        "移除相鄰 Knox Pass 車道片：下一個 tick 端格 (102) 補回 b 柱並送同步")
+    W.spriteTx, W.spriteTxLog = 0, {}
+    f102._square:transmitRemoveItemFromSquare(f102, false)
+    step()
+    check(KP.fence(f101).variant == 4 and W.spriteTx == 1 and W.spriteTxLog[1] == f101,
+        "移除端格 (102)：下一個 tick (101) 從 v3 變 v4（補 b 柱）並送同步")
+    local r0 = buildFence(0, true, 200, 100, 0)
+    local r1 = buildFence(0, true, 201, 100, 0)
+    local r2 = buildFence(0, true, 202, 100, 0)
+    local r3 = buildFence(0, true, 203, 100, 0)
+    check(KP.fence(r0).variant == 2 and KP.fence(r1).variant == 3 and KP.fence(r2).variant == 2 and KP.fence(r3).variant == 4,
+        "（前置）四格 200..203 就位：v2, v3, v2, v4")
+    W.spriteTx, W.spriteTxLog = 0, {}
+    r2._square:transmitRemoveItemFromSquare(r2, false)
+    check(KP.fence(r1).variant == 3, "移除當下尚未重算（物件還在格上）")
+    step()
+    check(KP.fence(r1).variant == 4 and KP.fence(r3).variant == 1 and W.spriteTx == 2,
+        "移除中間格 (202)：下一個 tick 兩側 (201→v4, 203→v1) 都補柱並各送同步")
+
+    -- 5. 兩層樓圍欄放與收 upperwall（A 看得穿用 Trans 2/3；B 不透明用 0/1；一層樓不放）
+    local function upperAt(x, y, z)
+        local outList = {}
+        for _, o in ipairs(square(x, y, z)._objects) do
+            local n = KP.upperWall(o)
+            if n ~= nil then outList[#outList + 1] = n end
+        end
+        return outList
+    end
+    local a2n = buildFence(3, true, 300, 100, 0)    -- A 兩層樓刺網 N（group 3）
+    local a2w = buildFence(3, false, 300, 100, 0)   -- 同格 A 兩層樓刺網 W
+    local b2n = buildFence(5, true, 302, 100, 0)    -- B 兩層樓一般 N（group 5）
+    buildFence(0, true, 304, 100, 0)                -- A 一層樓一般 N（group 0）
+    local u300 = upperAt(300, 100, 1)
+    check(#u300 == 2 and ((u300[1] == 3 and u300[2] == 2) or (u300[1] == 2 and u300[2] == 3)),
+        "兩層樓看得穿款（A）N／W 同格：二樓放 Trans 版隱形牆（索引 3 與 2）")
+    local u302 = upperAt(302, 100, 1)
+    check(#u302 == 1 and u302[1] == 1, "兩層樓不透明款（B）N：二樓放不透明隱形牆（索引 1）")
+    check(#upperAt(304, 100, 1) == 0, "一層樓圍欄不放二樓隱形牆")
+    a2n._square:transmitRemoveItemFromSquare(a2n, false)
+    step()
+    u300 = upperAt(300, 100, 1)
+    check(#u300 == 1 and u300[1] == 2, "拆掉兩層樓 N 面圍欄：下一個 tick 只收 N 邊牆，同格 W 邊牆照留")
+    -- 載入補放（更新前或移除牆後載入兩層樓圍欄）
+    square(302, 100, 1)._objects = {}
+    loadSprite(b2n)
+    step()
+    u302 = upperAt(302, 100, 1)
+    check(#u302 == 1 and u302[1] == 1, "兩層樓圍欄載入（Barrier.lua pieces）：補放遺失的二樓隱形牆")
+    -- 玩家拆掉二樓自己的牆後自動補放
+    square(303, 100, 1):AddTileObject((function() local m = IsoObject.new(nil, nil, "walls_exterior_wooden_01_25"); m._flags = { cutN = true }; return m end)())
+    local b2n2 = buildFence(5, true, 303, 100, 0)
+    check(#upperAt(303, 100, 1) == 0, "二樓已有玩家自己的牆時不重複放")
+    local pwall = square(303, 100, 1)._objects[1]
+    square(303, 100, 1):transmitRemoveItemFromSquare(pwall, false)
+    step()
+    check(#upperAt(303, 100, 1) == 1 and upperAt(303, 100, 1)[1] == 1, "二樓玩家的牆被拆後下一個 tick 補放隱形牆")
+    b2n2._square:transmitRemoveItemFromSquare(b2n2, false)
+    step()
+
+    -- 6. 沙盒「圍欄不會被破壞」（FenceIndestructible）
+    local sb = SandboxVars.MinidoracatKnoxPass
+    local BIG = F.SHIELD_HP
+    local fz = buildFence(0, true, 400, 100, 0)   -- A 1F (500)
+    check(fz:isThumpable() == true and fz:getHealth() == 500 and fz._modData.KnoxPassHp == nil,
+        "沙盒預設關：isThumpable=true、耐久 500、無 modData")
+    fz:setHealth(321)
+    sb.FenceIndestructible = true
+    fire("EveryOneMinute")
+    check(fz:isThumpable() == false and fz:getHealth() == BIG and fz._modData.KnoxPassHp == 321,
+        "遊戲中開啟沙盒：EveryOneMinute 後 isThumpable=false、health 墊到 10 億、記下原本 321")
+    local fzNew = buildFence(7, true, 402, 100, 0)   -- B 2F (1000)
+    check(fzNew:isThumpable() == false and fzNew:getHealth() == BIG and fzNew._modData.KnoxPassHp == 1000,
+        "沙盒開著時新建圍欄：當下就設 isThumpable=false 與墊高耐久")
+    fzNew._modData.KnoxPassHp = nil   -- 模擬記錄遺失時應退回設計耐久 1000（而非建構預設 maxHealth）
+    fzNew._maxHealth = 500
+    sb.FenceIndestructible = false
+    fire("EveryOneMinute")
+    check(fz:isThumpable() == true and fz:getHealth() == 321 and fz._modData.KnoxPassHp == nil,
+        "關閉沙盒：isThumpable=true、還原成墊之前的 321、清掉 KnoxPassHp")
+    check(fzNew:isThumpable() == true and fzNew:getHealth() == 1000,
+        "關閉沙盒且遺失記錄：退回 KP.FENCE_HEALTH 設計耐久 1000")
+    -- 載入時（priority 7）套用並納入追蹤表
+    local fzLoad = makePiece("IsoThumpable", 404, 100, true, 0)
+    fzLoad._spriteObj = namedSprite(KP.fenceSprite(0, true, 1))
+    fzLoad._health, fzLoad._maxHealth = 410, 500
+    sb.FenceIndestructible = true
+    fire("EveryOneMinute")
+    loadSprite(fzLoad)
+    check(fzLoad:isThumpable() == false and fzLoad:getHealth() == BIG and fzLoad._modData.KnoxPassHp == 410,
+        "載入圍欄（OnLoadWithSprite priority 7）：沙盒開著即刻套用")
+    sb.FenceIndestructible = false
+    fire("EveryOneMinute")
+    check(fzLoad:isThumpable() == true and fzLoad:getHealth() == 410, "載入的圍欄也有進追蹤表：切換沙盒跟上")
+
+    -- 7. 安全屋驗證（Barrier.onIsValid）：他人安全屋內回 false
+    local outsider = newPlayer("outsider", 500, 100)
+    local houseOwner = newPlayer("houseOwner", 500, 100)
+    local admin = newPlayer("admin", 500, 100, { caps = { CanGoInsideSafehouses = true } })
+    local shSq = square(500, 100, 0)
+    local freeSq = square(501, 100, 0)
+    W.houses = { { owner = "houseOwner", members = {} } }
+    W.houseAt[shSq] = W.houses[1]
+    local ti = { getSpriteName = function() return KP.fenceSprite(0, true, nil) end }
+    ISBuildIsoEntity.player = outsider
+    check(ISBuildIsoEntity:isValidPerSquare(shSq, ti) == false, "非成員在他人安全屋內蓋圍欄：B.onIsValid 回 false")
+    check(ISBuildIsoEntity:isValidPerSquare(freeSq, ti) == true, "安全屋外格：B.onIsValid 回 true")
+    ISBuildIsoEntity.player = houseOwner
+    check(ISBuildIsoEntity:isValidPerSquare(shSq, ti) == true, "安全屋擁有者自己格：B.onIsValid 回 true")
+    ISBuildIsoEntity.player = admin
+    check(ISBuildIsoEntity:isValidPerSquare(shSq, ti) == true, "管理員豁免：B.onIsValid 回 true")
+    ISBuildIsoEntity.player = nil
+    W.houseAt[shSq] = nil
+    clean(from, "圍欄（server）")
+
+    -- 8. MP 客戶端：載入與收到新建同步都要設 setIsThumpable(not on)，且不動 health
+    freshWorld("client")
+    local cFrom = #logLines + 1
+    SandboxVars.MinidoracatKnoxPass.FenceIndestructible = true
+    local cf1 = makePiece("IsoThumpable", 100, 100, true, 0)
+    cf1._spriteObj = namedSprite(KP.fenceSprite(0, true, 1))
+    cf1._health = 500
+    loadSprite(cf1)
+    check(cf1:isThumpable() == false and cf1:getHealth() == 500, "MP 客戶端載入：設 isThumpable=false 且不動 health")
+    local cf2 = makePiece("IsoThumpable", 101, 100, true, 0)
+    cf2._spriteObj = namedSprite(KP.fenceSprite(0, true, 1))
+    cf2._health = 500
+    fire("OnObjectAdded", cf2)
+    check(cf2:isThumpable() == false and cf2:getHealth() == 500, "MP 客戶端 OnObjectAdded：設 isThumpable=false 且不動 health")
+    SandboxVars.MinidoracatKnoxPass.FenceIndestructible = false
+    fire("EveryOneMinute")
+    check(cf1:isThumpable() == true and cf2:isThumpable() == true, "MP 客戶端遊戲中切換沙盒：兩個物件都改回 isThumpable=true")
+    clean(cFrom, "圍欄（client）")
+
+    -- 9. SP：建造、變體、二樓牆、沙盒全部正常，不送網路封包
+    freshWorld("sp")
+    local sFrom = #logLines + 1
+    local spSq = square(200, 200, 0)
+    local spFl = IsoObject.new(nil, nil, "floors_exterior_natural_01_8")
+    spFl._flags = { solidfloor = true }
+    spSq:AddTileObject(spFl)
+    local spFence = makePiece("IsoThumpable", 200, 200, true, 0)
+    spFence._spriteObj = namedSprite(KP.fenceSprite(3, true, nil))
+    KP.Fence.onCreate({ thumpable = spFence, facing = "n" })
+    SandboxVars.MinidoracatKnoxPass.FenceIndestructible = true
+    fire("EveryOneMinute")
+    check(KP.fence(spFence).variant == 1 and #square(200, 200, 1)._objects == 1
+        and spFence:isThumpable() == false and spFence:getHealth() == KP.Fence.SHIELD_HP
+        and W.spriteTx == 0 and W.thumpSyncs == 0,
+        "SP：建造變體、二樓牆與沙盒皆正常，且沒有網路傳送")
+    clean(sFrom, "圍欄（sp）")
+end
+
 -- 清單直接放進 for：主程式的 local 已到 Lua 的 200 個上限
 for _, t in ipairs({
     scenarioParts, scenarioDock, scenarioDetection, scenarioAutoClose, scenarioLocks, scenarioCommands,
@@ -8579,6 +8968,7 @@ for _, t in ipairs({
     scenarioFlash,
     scenarioDismantle,
     scenarioBattery, scenarioModDataTrust,
+    scenarioFence,
 }) do t() end
 
 out("")

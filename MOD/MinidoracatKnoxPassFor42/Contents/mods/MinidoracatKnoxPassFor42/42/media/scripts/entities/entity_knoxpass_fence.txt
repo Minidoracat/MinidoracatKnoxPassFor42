@@ -1,0 +1,243 @@
+module Base
+{
+    xuiSkin default
+    {
+        entity ES_MinidoracatKnoxPassFence1_A
+        {
+            LuaWindowClass = ISEntityWindow,
+            DisplayName = IGUI_KnoxPass_Fence1_A,
+            Icon = media/ui/MinidoracatKnoxPass/fence1_a.png,
+        }
+
+        entity ES_MinidoracatKnoxPassFence1_AR
+        {
+            LuaWindowClass = ISEntityWindow,
+            DisplayName = IGUI_KnoxPass_Fence1_AR,
+            Icon = media/ui/MinidoracatKnoxPass/fence1_ar.png,
+        }
+
+        entity ES_MinidoracatKnoxPassFence2_AR
+        {
+            LuaWindowClass = ISEntityWindow,
+            DisplayName = IGUI_KnoxPass_Fence2_AR,
+            Icon = media/ui/MinidoracatKnoxPass/fence2_ar.png,
+        }
+
+        entity ES_MinidoracatKnoxPassFence1_B
+        {
+            LuaWindowClass = ISEntityWindow,
+            DisplayName = IGUI_KnoxPass_Fence1_B,
+            Icon = media/ui/MinidoracatKnoxPass/fence1_b.png,
+        }
+    }
+
+    entity MinidoracatKnoxPassFence1_A
+    {
+        component UiConfig
+        {
+            xuiSkin = default,
+            entityStyle = ES_MinidoracatKnoxPassFence1_A,
+            uiEnabled = false,
+        }
+
+        component SpriteConfig
+        {
+            health = 500,
+            skillBaseHealth = 0,
+            dontNeedFrame = true,
+            breakSound = BreakBarricadeMetal,
+            OnCreate = MinidoracatKnoxPass.Fence.onCreate,
+            OnIsValid = MinidoracatKnoxPass.Barrier.onIsValid,
+
+            face W
+            {
+                layer
+                {
+                    row = MinidoracatKnoxPass_fence_11,
+                }
+            }
+
+            face N
+            {
+                layer
+                {
+                    row = MinidoracatKnoxPass_fence_10,
+                }
+            }
+        }
+
+        component CraftRecipe
+        {
+            timedAction = BuildWallMetal,
+            time = 200,
+            category = Welding,
+            SkillRequired = MetalWelding:3,
+            xpAward = MetalWelding:20,
+            inputs
+            {
+                item 2 [Base.BlowTorch] flags[DontRecordInput],
+                item 2 [Base.WeldingRods] flags[DontRecordInput],
+                item 2 [Base.MetalPipe],
+                item 2 [Base.Wire],
+            }
+        }
+    }
+
+    entity MinidoracatKnoxPassFence1_AR
+    {
+        component UiConfig
+        {
+            xuiSkin = default,
+            entityStyle = ES_MinidoracatKnoxPassFence1_AR,
+            uiEnabled = false,
+        }
+
+        component SpriteConfig
+        {
+            health = 500,
+            skillBaseHealth = 0,
+            dontNeedFrame = true,
+            breakSound = BreakBarricadeMetal,
+            OnCreate = MinidoracatKnoxPass.Fence.onCreate,
+            OnIsValid = MinidoracatKnoxPass.Barrier.onIsValid,
+
+            face W
+            {
+                layer
+                {
+                    row = MinidoracatKnoxPass_fence_43,
+                }
+            }
+
+            face N
+            {
+                layer
+                {
+                    row = MinidoracatKnoxPass_fence_42,
+                }
+            }
+        }
+
+        component CraftRecipe
+        {
+            timedAction = BuildWallMetal,
+            time = 200,
+            category = Welding,
+            SkillRequired = MetalWelding:3,
+            xpAward = MetalWelding:20,
+            inputs
+            {
+                item 2 [Base.BlowTorch] flags[DontRecordInput],
+                item 2 [Base.WeldingRods] flags[DontRecordInput],
+                item 2 [Base.MetalPipe],
+                item 3 [Base.Wire],
+                item 2 [Base.BarbedWire],
+            }
+        }
+    }
+
+    entity MinidoracatKnoxPassFence2_AR
+    {
+        component UiConfig
+        {
+            xuiSkin = default,
+            entityStyle = ES_MinidoracatKnoxPassFence2_AR,
+            uiEnabled = false,
+        }
+
+        component SpriteConfig
+        {
+            health = 800,
+            skillBaseHealth = 0,
+            dontNeedFrame = true,
+            breakSound = BreakBarricadeMetal,
+            OnCreate = MinidoracatKnoxPass.Fence.onCreate,
+            OnIsValid = MinidoracatKnoxPass.Barrier.onIsValid,
+
+            face W
+            {
+                layer
+                {
+                    row = MinidoracatKnoxPass_fence_59,
+                }
+            }
+
+            face N
+            {
+                layer
+                {
+                    row = MinidoracatKnoxPass_fence_58,
+                }
+            }
+        }
+
+        component CraftRecipe
+        {
+            timedAction = BuildWallMetal,
+            time = 400,
+            category = Welding,
+            SkillRequired = MetalWelding:4,
+            xpAward = MetalWelding:40,
+            inputs
+            {
+                item 4 [Base.BlowTorch] flags[DontRecordInput],
+                item 4 [Base.WeldingRods] flags[DontRecordInput],
+                item 4 [Base.MetalPipe],
+                item 6 [Base.Wire],
+                item 4 [Base.BarbedWire],
+            }
+        }
+    }
+
+    entity MinidoracatKnoxPassFence1_B
+    {
+        component UiConfig
+        {
+            xuiSkin = default,
+            entityStyle = ES_MinidoracatKnoxPassFence1_B,
+            uiEnabled = false,
+        }
+
+        component SpriteConfig
+        {
+            health = 700,
+            skillBaseHealth = 0,
+            dontNeedFrame = true,
+            breakSound = BreakBarricadeMetal,
+            OnCreate = MinidoracatKnoxPass.Fence.onCreate,
+            OnIsValid = MinidoracatKnoxPass.Barrier.onIsValid,
+
+            face W
+            {
+                layer
+                {
+                    row = MinidoracatKnoxPass_fence_75,
+                }
+            }
+
+            face N
+            {
+                layer
+                {
+                    row = MinidoracatKnoxPass_fence_74,
+                }
+            }
+        }
+
+        component CraftRecipe
+        {
+            timedAction = BuildWallMetal,
+            time = 200,
+            category = Welding,
+            SkillRequired = MetalWelding:4,
+            xpAward = MetalWelding:20,
+            inputs
+            {
+                item 2 [Base.BlowTorch] flags[DontRecordInput],
+                item 2 [Base.WeldingRods] flags[DontRecordInput],
+                item 2 [Base.MetalPipe],
+                item 2 [Base.SheetMetal],
+            }
+        }
+    }
+}

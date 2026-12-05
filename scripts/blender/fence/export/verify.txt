@@ -1,0 +1,26 @@
+== MinidoracatKnoxPass_fence1_A_v0.glb: 57536 bytes, verts=248, tris=124, bbox=([-0.61, 0.46, 0.0], [0.42, 0.68, 2.29])
+== MinidoracatKnoxPass_fence1_A_v1.glb: 60900 bytes, verts=344, tris=172, bbox=([-0.61, 0.46, 0.0], [0.61, 0.68, 2.29])
+== MinidoracatKnoxPass_fence1_A_v2.glb: 57176 bytes, verts=238, tris=120, bbox=([-0.61, 0.46, 0.0], [0.5, 0.68, 2.29])
+== MinidoracatKnoxPass_fence1_A_v3.glb: 53836 bytes, verts=142, tris=72, bbox=([-0.5, 0.53, 0.04], [0.42, 0.61, 2.15])
+== MinidoracatKnoxPass_fence1_A_v4.glb: 57176 bytes, verts=238, tris=120, bbox=([-0.5, 0.46, 0.0], [0.61, 0.68, 2.29])
+== MinidoracatKnoxPass_fence1_AR_v0.glb: 82948 bytes, verts=980, tris=454, bbox=([-0.61, 0.347, 0.0], [0.507, 0.793, 2.639])
+== MinidoracatKnoxPass_fence1_AR_v1.glb: 87992 bytes, verts=1124, tris=526, bbox=([-0.61, 0.347, 0.0], [0.61, 0.793, 2.639])
+== MinidoracatKnoxPass_fence1_AR_v2.glb: 82604 bytes, verts=970, tris=450, bbox=([-0.61, 0.347, 0.0], [0.507, 0.793, 2.639])
+== MinidoracatKnoxPass_fence1_AR_v3.glb: 77580 bytes, verts=826, tris=378, bbox=([-0.507, 0.356, 0.04], [0.507, 0.783, 2.639])
+== MinidoracatKnoxPass_fence1_AR_v4.glb: 82604 bytes, verts=970, tris=450, bbox=([-0.507, 0.347, 0.0], [0.61, 0.793, 2.639])
+== MinidoracatKnoxPass_fence2_AR_v0.glb: 85892 bytes, verts=1064, tris=496, bbox=([-0.61, 0.347, 0.0], [0.507, 0.793, 4.939])
+== MinidoracatKnoxPass_fence2_AR_v1.glb: 92052 bytes, verts=1240, tris=584, bbox=([-0.61, 0.347, 0.0], [0.61, 0.793, 4.939])
+== MinidoracatKnoxPass_fence2_AR_v2.glb: 85408 bytes, verts=1050, tris=490, bbox=([-0.61, 0.347, 0.0], [0.507, 0.793, 4.939])
+== MinidoracatKnoxPass_fence2_AR_v3.glb: 79260 bytes, verts=874, tris=402, bbox=([-0.507, 0.356, 0.04], [0.507, 0.783, 4.939])
+== MinidoracatKnoxPass_fence2_AR_v4.glb: 85408 bytes, verts=1050, tris=490, bbox=([-0.507, 0.347, 0.0], [0.61, 0.793, 4.939])
+== MinidoracatKnoxPass_fence1_B_v0.glb: 13792 bytes, verts=284, tris=142, bbox=([-0.61, 0.46, 0.0], [0.42, 0.68, 2.29])
+== MinidoracatKnoxPass_fence1_B_v1.glb: 17156 bytes, verts=380, tris=190, bbox=([-0.61, 0.46, 0.0], [0.61, 0.68, 2.29])
+== MinidoracatKnoxPass_fence1_B_v2.glb: 12936 bytes, verts=260, tris=130, bbox=([-0.61, 0.46, 0.0], [0.5, 0.68, 2.29])
+== MinidoracatKnoxPass_fence1_B_v3.glb: 9592 bytes, verts=164, tris=82, bbox=([-0.5, 0.52, 0.04], [0.42, 0.62, 2.15])
+== MinidoracatKnoxPass_fence1_B_v4.glb: 12936 bytes, verts=260, tris=130, bbox=([-0.5, 0.46, 0.0], [0.61, 0.68, 2.29])
+
+razor triangle deltas (A1R - A1) for v0..v4: [330, 354, 330, 306, 330]
+
+summary: 20 glbs, total 1194784 bytes (1166.8 KB), avg 59739 bytes (58.3 KB), extrapolated 140 glbs = 7.98 MB
+
+ALL OK

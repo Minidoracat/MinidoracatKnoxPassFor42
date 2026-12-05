@@ -97,6 +97,7 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pzfmt  # noqa: E402
+import build_fences as FN  # noqa: E402
 import build_model_gates as MG  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
@@ -291,6 +292,7 @@ def sprite_models() -> str:
             f"        name = {TILESET},\n\n" + body + "    }\n\n    tileset\n    {\n"
             f"        name = {READER_TILESET},\n\n" + tiles + "    }\n\n    tileset\n    {\n"
             f"        name = {FAST_TILESET},\n\n" + fast + "    }\n"
+            + "".join("\n" + t for t in FN.sprite_model_tilesets())
             + "".join("\n" + t for t in MG.sprite_model_tilesets()) + "}\n")
 
 
@@ -570,6 +572,7 @@ def sprite_sources() -> dict[str, tuple[str, ...] | str]:
     src |= {f"{READER_TILESET}_{i}": (f"reader/reader_{v}.png",) for i, (_, v) in READER_TILES.items()}
     src |= {f"{ROLLDOOR_TILESET}_{i}": sprite for i, (sprite, _) in rolldoor_layout().items()}
     src |= {f"{ts}_{i}": rels for ts, t in MG.layout().items() for i, (rels, _) in t.items()}
+    src |= {f"{ts}_{i}": rels for ts, t in FN.layout().items() for i, (rels, _) in t.items()}
     return src
 
 
@@ -586,11 +589,14 @@ def tileset(name: str, number: int, props: dict[int, dict], count: int | None = 
 
 def tilesets() -> list[dict]:
     mg = MG.layout()
+    fn = FN.layout()
     return [tileset(TILESET, 1, {i: p for i, (_, p) in layout().items()}),
             tileset(READER_TILESET, 2, dict.fromkeys(range(max(READER_TILES) + 1), {})),
             tileset(ROLLDOOR_TILESET, 3, {i: p for i, (_, p) in rolldoor_layout().items()}),
             *(tileset(name, number, {i: p for i, (_, p) in mg[name].items()}, count)
-              for name, number, count in MG.tileset_specs())]
+              for name, number, count in MG.tileset_specs()),
+            *(tileset(name, number, {i: p for i, (_, p) in fn[name].items()}, count)
+              for name, number, count in FN.tileset_specs())]
 
 
 def fit_icon(img: Image.Image, size: int) -> Image.Image:
@@ -643,9 +649,10 @@ def build() -> None:
     ENTITY_SCRIPT.write_text(entity_script(), encoding="ascii", newline="\n")
     ROLLDOOR_SCRIPT.write_text(rolldoor_script(), encoding="ascii", newline="\n")
     MG.write()
+    FN.write()
     # meshes (media/models_X, .fbx -> .glb -> .x lookup: FileTask_AbstractLoadModel.java:89-110), model textures and
     # the r4 build-menu icons (rendered by the Blender deliverables)
-    for src_path, dst in assets() + MG.assets():
+    for src_path, dst in assets() + MG.assets() + FN.assets():
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(src_path, dst)
     # build-menu icons (xuiSkin Icon = file path, 64 px) and the kit's item icon (Icon = X -> textures/Item_X.png,
@@ -659,7 +666,7 @@ def build() -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
         icon.save(path, optimize=True)
     print(f"wrote {len(src)} sprites ({len(keys)} cells, {len(sheets)} pages), tiledef {TILEDEF} {FILE_NUMBER}, "
-          f"spriteModels, model + entity scripts, {len(assets() + MG.assets())} assets, {len(icons)} icons; "
+          f"spriteModels, model + entity scripts, {len(assets() + MG.assets() + FN.assets())} assets, {len(icons)} icons; "
           f"mod.info needs: pack={PACK} / tiledef={TILEDEF} {FILE_NUMBER}")
 
 
@@ -787,7 +794,7 @@ def check() -> None:
     per_page = [sum(1 for pg, _ in rects.values() if pg == i) for i in range(len(pages))]
     assert per_page[:-1] == [PAGE_CELLS] * (len(pages) - 1) and 0 < per_page[-1] <= PAGE_CELLS, per_page
     assert all(s.width == 8 * CELL_W and s.height == CELL_H * -(-n // 8) for s, n in zip(sheets, per_page))
-    mgl = MG.layout()   # model gates: every layout index (the reader pillar and stow host tiles have no properties)
+    mgl = MG.layout() | FN.layout()   # model gates + fences: every layout index (reader pillar, stow host, fences)
     for ts in tsets:   # pack sprites = tiledef indices that are meant to have 2D (readers: the coloured variants)
         want = (set(READER_TILES) if ts["name"] == READER_TILESET else set(mgl[ts["name"]])
                 if ts["name"] in mgl else {i for i, p in enumerate(ts["tiles"]) if p})
@@ -884,6 +891,7 @@ def check() -> None:
     info = (OUT / "42" / "mod.info").read_text(encoding="utf-8").splitlines()
     assert f"pack={PACK}" in info and f"tiledef={TILEDEF} {FILE_NUMBER}" in info, "mod.info lacks pack=/tiledef="
     r4 = MG.check({t["name"]: t for t in tsets}, sm_all, set(names))
+    fn = FN.check({t["name"]: t for t in tsets}, sm_all, set(names), events)
     # the two-story roll door recipe (and so its dismantle refund, Core.lua KP.ROLL2F_REFUND) is the one-story one x2
     assert MG.ROLL_ONE_STORY == {w: (t, *rest) for w, (t, _xp, *rest) in ROLLDOOR_RECIPE.items()}, "ROLL_ONE_STORY != ROLLDOOR_RECIPE"
     # painted styles: the paint cans their recipes take exist in vanilla (a wrong ID = a recipe nobody can craft)
@@ -894,7 +902,7 @@ def check() -> None:
     print(f"OK: pack {len(names)} sprites / {len(rects)} cells ({len(pages)} pages), tiledef "
           + " + ".join(f"{t['name']} {len(t['tiles'])}" for t in tsets)
           + f" tiles, spriteModels {sm_all.count('tile' + chr(10))} tiles, entities 16 + {rd_sprites} sprites, "
-          f"{r4}, assets, icons and mod.info match")
+          f"{r4}, {fn}, assets, icons and mod.info match")
 
 
 if __name__ == "__main__":

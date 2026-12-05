@@ -1,0 +1,910 @@
+{
+ "planeY": 0.57,
+ "tileset": "MinidoracatKnoxPass_fence",
+ "tilesetNumber": 99,
+ "stride": 16,
+ "models": {
+  "MinidoracatKnoxPass_fence1_A_v0": {
+   "name": "MinidoracatKnoxPass_fence1_A_v0",
+   "mesh": "IsoObject/MinidoracatKnoxPass_fence1_A_v0",
+   "texture": "IsoObject/MinidoracatKnoxPass_slide_A",
+   "src": "scripts/blender/fence/export/MinidoracatKnoxPass_fence1_A_v0.glb",
+   "ship": "models_X/IsoObject/MinidoracatKnoxPass_fence1_A_v0.glb"
+  },
+  "MinidoracatKnoxPass_fence1_A_v1": {
+   "name": "MinidoracatKnoxPass_fence1_A_v1",
+   "mesh": "IsoObject/MinidoracatKnoxPass_fence1_A_v1",
+   "texture": "IsoObject/MinidoracatKnoxPass_slide_A",
+   "src": "scripts/blender/fence/export/MinidoracatKnoxPass_fence1_A_v1.glb",
+   "ship": "models_X/IsoObject/MinidoracatKnoxPass_fence1_A_v1.glb"
+  },
+  "MinidoracatKnoxPass_fence1_A_v2": {
+   "name": "MinidoracatKnoxPass_fence1_A_v2",
+   "mesh": "IsoObject/MinidoracatKnoxPass_fence1_A_v2",
+   "texture": "IsoObject/MinidoracatKnoxPass_slide_A",
+   "src": "scripts/blender/fence/export/MinidoracatKnoxPass_fence1_A_v2.glb",
+   "ship": "models_X/IsoObject/MinidoracatKnoxPass_fence1_A_v2.glb"
+  },
+  "MinidoracatKnoxPass_fence1_A_v3": {
+   "name": "MinidoracatKnoxPass_fence1_A_v3",
+   "mesh": "IsoObject/MinidoracatKnoxPass_fence1_A_v3",
+   "texture": "IsoObject/MinidoracatKnoxPass_slide_A",
+   "src": "scripts/blender/fence/export/MinidoracatKnoxPass_fence1_A_v3.glb",
+   "ship": "models_X/IsoObject/MinidoracatKnoxPass_fence1_A_v3.glb"
+  },
+  "MinidoracatKnoxPass_fence1_A_v4": {
+   "name": "MinidoracatKnoxPass_fence1_A_v4",
+   "mesh": "IsoObject/MinidoracatKnoxPass_fence1_A_v4",
+   "texture": "IsoObject/MinidoracatKnoxPass_slide_A",
+   "src": "scripts/blender/fence/export/MinidoracatKnoxPass_fence1_A_v4.glb",
+   "ship": "models_X/IsoObject/MinidoracatKnoxPass_fence1_A_v4.glb"
+  },
+  "MinidoracatKnoxPass_fence1_AR_v0": {
+   "name": "MinidoracatKnoxPass_fence1_AR_v0",
+   "mesh": "IsoObject/MinidoracatKnoxPass_fence1_AR_v0",
+   "texture": "IsoObject/MinidoracatKnoxPass_slide_A",
+   "src": "scripts/blender/fence/export/MinidoracatKnoxPass_fence1_AR_v0.glb",
+   "ship": "models_X/IsoObject/MinidoracatKnoxPass_fence1_AR_v0.glb"
+  },
+  "MinidoracatKnoxPass_fence1_AR_v1": {
+   "name": "MinidoracatKnoxPass_fence1_AR_v1",
+   "mesh": "IsoObject/MinidoracatKnoxPass_fence1_AR_v1",
+   "texture": "IsoObject/MinidoracatKnoxPass_slide_A",
+   "src": "scripts/blender/fence/export/MinidoracatKnoxPass_fence1_AR_v1.glb",
+   "ship": "models_X/IsoObject/MinidoracatKnoxPass_fence1_AR_v1.glb"
+  },
+  "MinidoracatKnoxPass_fence1_AR_v2": {
+   "name": "MinidoracatKnoxPass_fence1_AR_v2",
+   "mesh": "IsoObject/MinidoracatKnoxPass_fence1_AR_v2",
+   "texture": "IsoObject/MinidoracatKnoxPass_slide_A",
+   "src": "scripts/blender/fence/export/MinidoracatKnoxPass_fence1_AR_v2.glb",
+   "ship": "models_X/IsoObject/MinidoracatKnoxPass_fence1_AR_v2.glb"
+  },
+  "MinidoracatKnoxPass_fence1_AR_v3": {
+   "name": "MinidoracatKnoxPass_fence1_AR_v3",
+   "mesh": "IsoObject/MinidoracatKnoxPass_fence1_AR_v3",
+   "texture": "IsoObject/MinidoracatKnoxPass_slide_A",
+   "src": "scripts/blender/fence/export/MinidoracatKnoxPass_fence1_AR_v3.glb",
+   "ship": "models_X/IsoObject/MinidoracatKnoxPass_fence1_AR_v3.glb"
+  },
+  "MinidoracatKnoxPass_fence1_AR_v4": {
+   "name": "MinidoracatKnoxPass_fence1_AR_v4",
+   "mesh": "IsoObject/MinidoracatKnoxPass_fence1_AR_v4",
+   "texture": "IsoObject/MinidoracatKnoxPass_slide_A",
+   "src": "scripts/blender/fence/export/MinidoracatKnoxPass_fence1_AR_v4.glb",
+   "ship": "models_X/IsoObject/MinidoracatKnoxPass_fence1_AR_v4.glb"
+  },
+  "MinidoracatKnoxPass_fence2_AR_v0": {
+   "name": "MinidoracatKnoxPass_fence2_AR_v0",
+   "mesh": "IsoObject/MinidoracatKnoxPass_fence2_AR_v0",
+   "texture": "IsoObject/MinidoracatKnoxPass_slide_A",
+   "src": "scripts/blender/fence/export/MinidoracatKnoxPass_fence2_AR_v0.glb",
+   "ship": "models_X/IsoObject/MinidoracatKnoxPass_fence2_AR_v0.glb"
+  },
+  "MinidoracatKnoxPass_fence2_AR_v1": {
+   "name": "MinidoracatKnoxPass_fence2_AR_v1",
+   "mesh": "IsoObject/MinidoracatKnoxPass_fence2_AR_v1",
+   "texture": "IsoObject/MinidoracatKnoxPass_slide_A",
+   "src": "scripts/blender/fence/export/MinidoracatKnoxPass_fence2_AR_v1.glb",
+   "ship": "models_X/IsoObject/MinidoracatKnoxPass_fence2_AR_v1.glb"
+  },
+  "MinidoracatKnoxPass_fence2_AR_v2": {
+   "name": "MinidoracatKnoxPass_fence2_AR_v2",
+   "mesh": "IsoObject/MinidoracatKnoxPass_fence2_AR_v2",
+   "texture": "IsoObject/MinidoracatKnoxPass_slide_A",
+   "src": "scripts/blender/fence/export/MinidoracatKnoxPass_fence2_AR_v2.glb",
+   "ship": "models_X/IsoObject/MinidoracatKnoxPass_fence2_AR_v2.glb"
+  },
+  "MinidoracatKnoxPass_fence2_AR_v3": {
+   "name": "MinidoracatKnoxPass_fence2_AR_v3",
+   "mesh": "IsoObject/MinidoracatKnoxPass_fence2_AR_v3",
+   "texture": "IsoObject/MinidoracatKnoxPass_slide_A",
+   "src": "scripts/blender/fence/export/MinidoracatKnoxPass_fence2_AR_v3.glb",
+   "ship": "models_X/IsoObject/MinidoracatKnoxPass_fence2_AR_v3.glb"
+  },
+  "MinidoracatKnoxPass_fence2_AR_v4": {
+   "name": "MinidoracatKnoxPass_fence2_AR_v4",
+   "mesh": "IsoObject/MinidoracatKnoxPass_fence2_AR_v4",
+   "texture": "IsoObject/MinidoracatKnoxPass_slide_A",
+   "src": "scripts/blender/fence/export/MinidoracatKnoxPass_fence2_AR_v4.glb",
+   "ship": "models_X/IsoObject/MinidoracatKnoxPass_fence2_AR_v4.glb"
+  },
+  "MinidoracatKnoxPass_fence1_B_v0": {
+   "name": "MinidoracatKnoxPass_fence1_B_v0",
+   "mesh": "IsoObject/MinidoracatKnoxPass_fence1_B_v0",
+   "texture": "IsoObject/MinidoracatKnoxPass_slide_B",
+   "src": "scripts/blender/fence/export/MinidoracatKnoxPass_fence1_B_v0.glb",
+   "ship": "models_X/IsoObject/MinidoracatKnoxPass_fence1_B_v0.glb"
+  },
+  "MinidoracatKnoxPass_fence1_B_v1": {
+   "name": "MinidoracatKnoxPass_fence1_B_v1",
+   "mesh": "IsoObject/MinidoracatKnoxPass_fence1_B_v1",
+   "texture": "IsoObject/MinidoracatKnoxPass_slide_B",
+   "src": "scripts/blender/fence/export/MinidoracatKnoxPass_fence1_B_v1.glb",
+   "ship": "models_X/IsoObject/MinidoracatKnoxPass_fence1_B_v1.glb"
+  },
+  "MinidoracatKnoxPass_fence1_B_v2": {
+   "name": "MinidoracatKnoxPass_fence1_B_v2",
+   "mesh": "IsoObject/MinidoracatKnoxPass_fence1_B_v2",
+   "texture": "IsoObject/MinidoracatKnoxPass_slide_B",
+   "src": "scripts/blender/fence/export/MinidoracatKnoxPass_fence1_B_v2.glb",
+   "ship": "models_X/IsoObject/MinidoracatKnoxPass_fence1_B_v2.glb"
+  },
+  "MinidoracatKnoxPass_fence1_B_v3": {
+   "name": "MinidoracatKnoxPass_fence1_B_v3",
+   "mesh": "IsoObject/MinidoracatKnoxPass_fence1_B_v3",
+   "texture": "IsoObject/MinidoracatKnoxPass_slide_B",
+   "src": "scripts/blender/fence/export/MinidoracatKnoxPass_fence1_B_v3.glb",
+   "ship": "models_X/IsoObject/MinidoracatKnoxPass_fence1_B_v3.glb"
+  },
+  "MinidoracatKnoxPass_fence1_B_v4": {
+   "name": "MinidoracatKnoxPass_fence1_B_v4",
+   "mesh": "IsoObject/MinidoracatKnoxPass_fence1_B_v4",
+   "texture": "IsoObject/MinidoracatKnoxPass_slide_B",
+   "src": "scripts/blender/fence/export/MinidoracatKnoxPass_fence1_B_v4.glb",
+   "ship": "models_X/IsoObject/MinidoracatKnoxPass_fence1_B_v4.glb"
+  }
+ },
+ "groups": [
+  {
+   "look": "A",
+   "story": 1,
+   "razor": false,
+   "group": 0,
+   "tag": "A1",
+   "seeThrough": true,
+   "health": 500,
+   "entity": "MinidoracatKnoxPassFence1_A",
+   "displayKey": "IGUI_KnoxPass_Fence1_A",
+   "icon": "scripts/blender/fence/icons/fence1_a.png",
+   "iconShip": "ui/MinidoracatKnoxPass/fence1_a.png",
+   "texture": "IsoObject/MinidoracatKnoxPass_slide_A",
+   "variants": {
+    "N": {
+     "0": {
+      "slot": 0,
+      "model": "MinidoracatKnoxPass_fence1_A_v0",
+      "texture": null,
+      "translate": [
+       -0.07,
+       0.0,
+       0.0
+      ],
+      "rotate": [
+       0.0,
+       180.0,
+       0.0
+      ],
+      "cell": "scripts/blender/fence/cells/A1/N/v1.png"
+     },
+     "1": {
+      "slot": 1,
+      "model": "MinidoracatKnoxPass_fence1_A_v1",
+      "texture": null,
+      "translate": [
+       -0.07,
+       0.0,
+       0.0
+      ],
+      "rotate": [
+       0.0,
+       180.0,
+       0.0
+      ],
+      "cell": "scripts/blender/fence/cells/A1/N/v1.png"
+     },
+     "2": {
+      "slot": 2,
+      "model": "MinidoracatKnoxPass_fence1_A_v2",
+      "texture": null,
+      "translate": [
+       -0.07,
+       0.0,
+       0.0
+      ],
+      "rotate": [
+       0.0,
+       180.0,
+       0.0
+      ],
+      "cell": "scripts/blender/fence/cells/A1/N/v1.png"
+     },
+     "3": {
+      "slot": 3,
+      "model": "MinidoracatKnoxPass_fence1_A_v3",
+      "texture": null,
+      "translate": [
+       -0.07,
+       0.0,
+       0.0
+      ],
+      "rotate": [
+       0.0,
+       180.0,
+       0.0
+      ],
+      "cell": "scripts/blender/fence/cells/A1/N/v1.png"
+     },
+     "4": {
+      "slot": 4,
+      "model": "MinidoracatKnoxPass_fence1_A_v4",
+      "texture": null,
+      "translate": [
+       -0.07,
+       0.0,
+       0.0
+      ],
+      "rotate": [
+       0.0,
+       180.0,
+       0.0
+      ],
+      "cell": "scripts/blender/fence/cells/A1/N/v1.png"
+     }
+    },
+    "W": {
+     "0": {
+      "slot": 5,
+      "model": "MinidoracatKnoxPass_fence1_A_v0",
+      "texture": null,
+      "translate": [
+       -1.14,
+       0.0,
+       -0.07
+      ],
+      "rotate": [
+       0.0,
+       90.0,
+       0.0
+      ],
+      "cell": "scripts/blender/fence/cells/A1/W/v1.png"
+     },
+     "1": {
+      "slot": 6,
+      "model": "MinidoracatKnoxPass_fence1_A_v1",
+      "texture": null,
+      "translate": [
+       -1.14,
+       0.0,
+       -0.07
+      ],
+      "rotate": [
+       0.0,
+       90.0,
+       0.0
+      ],
+      "cell": "scripts/blender/fence/cells/A1/W/v1.png"
+     },
+     "2": {
+      "slot": 7,
+      "model": "MinidoracatKnoxPass_fence1_A_v2",
+      "texture": null,
+      "translate": [
+       -1.14,
+       0.0,
+       -0.07
+      ],
+      "rotate": [
+       0.0,
+       90.0,
+       0.0
+      ],
+      "cell": "scripts/blender/fence/cells/A1/W/v1.png"
+     },
+     "3": {
+      "slot": 8,
+      "model": "MinidoracatKnoxPass_fence1_A_v3",
+      "texture": null,
+      "translate": [
+       -1.14,
+       0.0,
+       -0.07
+      ],
+      "rotate": [
+       0.0,
+       90.0,
+       0.0
+      ],
+      "cell": "scripts/blender/fence/cells/A1/W/v1.png"
+     },
+     "4": {
+      "slot": 9,
+      "model": "MinidoracatKnoxPass_fence1_A_v4",
+      "texture": null,
+      "translate": [
+       -1.14,
+       0.0,
+       -0.07
+      ],
+      "rotate": [
+       0.0,
+       90.0,
+       0.0
+      ],
+      "cell": "scripts/blender/fence/cells/A1/W/v1.png"
+     }
+    }
+   },
+   "placeholders": {
+    "N": {
+     "slot": 10,
+     "cell": "scripts/blender/fence/cells/A1/N/v1.png"
+    },
+    "W": {
+     "slot": 11,
+     "cell": "scripts/blender/fence/cells/A1/W/v1.png"
+    }
+   }
+  },
+  {
+   "look": "A",
+   "story": 1,
+   "razor": true,
+   "group": 2,
+   "tag": "A1R",
+   "seeThrough": true,
+   "health": 500,
+   "entity": "MinidoracatKnoxPassFence1_AR",
+   "displayKey": "IGUI_KnoxPass_Fence1_AR",
+   "icon": "scripts/blender/fence/icons/fence1_ar.png",
+   "iconShip": "ui/MinidoracatKnoxPass/fence1_ar.png",
+   "texture": "IsoObject/MinidoracatKnoxPass_slide_A",
+   "variants": {
+    "N": {
+     "0": {
+      "slot": 0,
+      "model": "MinidoracatKnoxPass_fence1_AR_v0",
+      "texture": null,
+      "translate": [
+       -0.07,
+       0.0,
+       0.0
+      ],
+      "rotate": [
+       0.0,
+       180.0,
+       0.0
+      ],
+      "cell": "scripts/blender/fence/cells/A1R/N/v1.png"
+     },
+     "1": {
+      "slot": 1,
+      "model": "MinidoracatKnoxPass_fence1_AR_v1",
+      "texture": null,
+      "translate": [
+       -0.07,
+       0.0,
+       0.0
+      ],
+      "rotate": [
+       0.0,
+       180.0,
+       0.0
+      ],
+      "cell": "scripts/blender/fence/cells/A1R/N/v1.png"
+     },
+     "2": {
+      "slot": 2,
+      "model": "MinidoracatKnoxPass_fence1_AR_v2",
+      "texture": null,
+      "translate": [
+       -0.07,
+       0.0,
+       0.0
+      ],
+      "rotate": [
+       0.0,
+       180.0,
+       0.0
+      ],
+      "cell": "scripts/blender/fence/cells/A1R/N/v1.png"
+     },
+     "3": {
+      "slot": 3,
+      "model": "MinidoracatKnoxPass_fence1_AR_v3",
+      "texture": null,
+      "translate": [
+       -0.07,
+       0.0,
+       0.0
+      ],
+      "rotate": [
+       0.0,
+       180.0,
+       0.0
+      ],
+      "cell": "scripts/blender/fence/cells/A1R/N/v1.png"
+     },
+     "4": {
+      "slot": 4,
+      "model": "MinidoracatKnoxPass_fence1_AR_v4",
+      "texture": null,
+      "translate": [
+       -0.07,
+       0.0,
+       0.0
+      ],
+      "rotate": [
+       0.0,
+       180.0,
+       0.0
+      ],
+      "cell": "scripts/blender/fence/cells/A1R/N/v1.png"
+     }
+    },
+    "W": {
+     "0": {
+      "slot": 5,
+      "model": "MinidoracatKnoxPass_fence1_AR_v0",
+      "texture": null,
+      "translate": [
+       -1.14,
+       0.0,
+       -0.07
+      ],
+      "rotate": [
+       0.0,
+       90.0,
+       0.0
+      ],
+      "cell": "scripts/blender/fence/cells/A1R/W/v1.png"
+     },
+     "1": {
+      "slot": 6,
+      "model": "MinidoracatKnoxPass_fence1_AR_v1",
+      "texture": null,
+      "translate": [
+       -1.14,
+       0.0,
+       -0.07
+      ],
+      "rotate": [
+       0.0,
+       90.0,
+       0.0
+      ],
+      "cell": "scripts/blender/fence/cells/A1R/W/v1.png"
+     },
+     "2": {
+      "slot": 7,
+      "model": "MinidoracatKnoxPass_fence1_AR_v2",
+      "texture": null,
+      "translate": [
+       -1.14,
+       0.0,
+       -0.07
+      ],
+      "rotate": [
+       0.0,
+       90.0,
+       0.0
+      ],
+      "cell": "scripts/blender/fence/cells/A1R/W/v1.png"
+     },
+     "3": {
+      "slot": 8,
+      "model": "MinidoracatKnoxPass_fence1_AR_v3",
+      "texture": null,
+      "translate": [
+       -1.14,
+       0.0,
+       -0.07
+      ],
+      "rotate": [
+       0.0,
+       90.0,
+       0.0
+      ],
+      "cell": "scripts/blender/fence/cells/A1R/W/v1.png"
+     },
+     "4": {
+      "slot": 9,
+      "model": "MinidoracatKnoxPass_fence1_AR_v4",
+      "texture": null,
+      "translate": [
+       -1.14,
+       0.0,
+       -0.07
+      ],
+      "rotate": [
+       0.0,
+       90.0,
+       0.0
+      ],
+      "cell": "scripts/blender/fence/cells/A1R/W/v1.png"
+     }
+    }
+   },
+   "placeholders": {
+    "N": {
+     "slot": 10,
+     "cell": "scripts/blender/fence/cells/A1R/N/v1.png"
+    },
+    "W": {
+     "slot": 11,
+     "cell": "scripts/blender/fence/cells/A1R/W/v1.png"
+    }
+   }
+  },
+  {
+   "look": "A",
+   "story": 2,
+   "razor": true,
+   "group": 3,
+   "tag": "A2R",
+   "seeThrough": true,
+   "health": 800,
+   "entity": "MinidoracatKnoxPassFence2_AR",
+   "displayKey": "IGUI_KnoxPass_Fence2_AR",
+   "icon": "scripts/blender/fence/icons/fence2_ar.png",
+   "iconShip": "ui/MinidoracatKnoxPass/fence2_ar.png",
+   "texture": "IsoObject/MinidoracatKnoxPass_slide_A",
+   "variants": {
+    "N": {
+     "0": {
+      "slot": 0,
+      "model": "MinidoracatKnoxPass_fence2_AR_v0",
+      "texture": null,
+      "translate": [
+       -0.07,
+       0.0,
+       0.0
+      ],
+      "rotate": [
+       0.0,
+       180.0,
+       0.0
+      ],
+      "cell": "scripts/blender/fence/cells/A2R/N/v1.png"
+     },
+     "1": {
+      "slot": 1,
+      "model": "MinidoracatKnoxPass_fence2_AR_v1",
+      "texture": null,
+      "translate": [
+       -0.07,
+       0.0,
+       0.0
+      ],
+      "rotate": [
+       0.0,
+       180.0,
+       0.0
+      ],
+      "cell": "scripts/blender/fence/cells/A2R/N/v1.png"
+     },
+     "2": {
+      "slot": 2,
+      "model": "MinidoracatKnoxPass_fence2_AR_v2",
+      "texture": null,
+      "translate": [
+       -0.07,
+       0.0,
+       0.0
+      ],
+      "rotate": [
+       0.0,
+       180.0,
+       0.0
+      ],
+      "cell": "scripts/blender/fence/cells/A2R/N/v1.png"
+     },
+     "3": {
+      "slot": 3,
+      "model": "MinidoracatKnoxPass_fence2_AR_v3",
+      "texture": null,
+      "translate": [
+       -0.07,
+       0.0,
+       0.0
+      ],
+      "rotate": [
+       0.0,
+       180.0,
+       0.0
+      ],
+      "cell": "scripts/blender/fence/cells/A2R/N/v1.png"
+     },
+     "4": {
+      "slot": 4,
+      "model": "MinidoracatKnoxPass_fence2_AR_v4",
+      "texture": null,
+      "translate": [
+       -0.07,
+       0.0,
+       0.0
+      ],
+      "rotate": [
+       0.0,
+       180.0,
+       0.0
+      ],
+      "cell": "scripts/blender/fence/cells/A2R/N/v1.png"
+     }
+    },
+    "W": {
+     "0": {
+      "slot": 5,
+      "model": "MinidoracatKnoxPass_fence2_AR_v0",
+      "texture": null,
+      "translate": [
+       -1.14,
+       0.0,
+       -0.07
+      ],
+      "rotate": [
+       0.0,
+       90.0,
+       0.0
+      ],
+      "cell": "scripts/blender/fence/cells/A2R/W/v1.png"
+     },
+     "1": {
+      "slot": 6,
+      "model": "MinidoracatKnoxPass_fence2_AR_v1",
+      "texture": null,
+      "translate": [
+       -1.14,
+       0.0,
+       -0.07
+      ],
+      "rotate": [
+       0.0,
+       90.0,
+       0.0
+      ],
+      "cell": "scripts/blender/fence/cells/A2R/W/v1.png"
+     },
+     "2": {
+      "slot": 7,
+      "model": "MinidoracatKnoxPass_fence2_AR_v2",
+      "texture": null,
+      "translate": [
+       -1.14,
+       0.0,
+       -0.07
+      ],
+      "rotate": [
+       0.0,
+       90.0,
+       0.0
+      ],
+      "cell": "scripts/blender/fence/cells/A2R/W/v1.png"
+     },
+     "3": {
+      "slot": 8,
+      "model": "MinidoracatKnoxPass_fence2_AR_v3",
+      "texture": null,
+      "translate": [
+       -1.14,
+       0.0,
+       -0.07
+      ],
+      "rotate": [
+       0.0,
+       90.0,
+       0.0
+      ],
+      "cell": "scripts/blender/fence/cells/A2R/W/v1.png"
+     },
+     "4": {
+      "slot": 9,
+      "model": "MinidoracatKnoxPass_fence2_AR_v4",
+      "texture": null,
+      "translate": [
+       -1.14,
+       0.0,
+       -0.07
+      ],
+      "rotate": [
+       0.0,
+       90.0,
+       0.0
+      ],
+      "cell": "scripts/blender/fence/cells/A2R/W/v1.png"
+     }
+    }
+   },
+   "placeholders": {
+    "N": {
+     "slot": 10,
+     "cell": "scripts/blender/fence/cells/A2R/N/v1.png"
+    },
+    "W": {
+     "slot": 11,
+     "cell": "scripts/blender/fence/cells/A2R/W/v1.png"
+    }
+   }
+  },
+  {
+   "look": "B",
+   "story": 1,
+   "razor": false,
+   "group": 4,
+   "tag": "B1",
+   "seeThrough": false,
+   "health": 700,
+   "entity": "MinidoracatKnoxPassFence1_B",
+   "displayKey": "IGUI_KnoxPass_Fence1_B",
+   "icon": "scripts/blender/fence/icons/fence1_b.png",
+   "iconShip": "ui/MinidoracatKnoxPass/fence1_b.png",
+   "texture": "IsoObject/MinidoracatKnoxPass_slide_B",
+   "variants": {
+    "N": {
+     "0": {
+      "slot": 0,
+      "model": "MinidoracatKnoxPass_fence1_B_v0",
+      "texture": null,
+      "translate": [
+       -0.07,
+       0.0,
+       0.0
+      ],
+      "rotate": [
+       0.0,
+       180.0,
+       0.0
+      ],
+      "cell": "scripts/blender/fence/cells/B1/N/v0.png"
+     },
+     "1": {
+      "slot": 1,
+      "model": "MinidoracatKnoxPass_fence1_B_v1",
+      "texture": null,
+      "translate": [
+       -0.07,
+       0.0,
+       0.0
+      ],
+      "rotate": [
+       0.0,
+       180.0,
+       0.0
+      ],
+      "cell": "scripts/blender/fence/cells/B1/N/v1.png"
+     },
+     "2": {
+      "slot": 2,
+      "model": "MinidoracatKnoxPass_fence1_B_v2",
+      "texture": null,
+      "translate": [
+       -0.07,
+       0.0,
+       0.0
+      ],
+      "rotate": [
+       0.0,
+       180.0,
+       0.0
+      ],
+      "cell": "scripts/blender/fence/cells/B1/N/v2.png"
+     },
+     "3": {
+      "slot": 3,
+      "model": "MinidoracatKnoxPass_fence1_B_v3",
+      "texture": null,
+      "translate": [
+       -0.07,
+       0.0,
+       0.0
+      ],
+      "rotate": [
+       0.0,
+       180.0,
+       0.0
+      ],
+      "cell": "scripts/blender/fence/cells/B1/N/v3.png"
+     },
+     "4": {
+      "slot": 4,
+      "model": "MinidoracatKnoxPass_fence1_B_v4",
+      "texture": null,
+      "translate": [
+       -0.07,
+       0.0,
+       0.0
+      ],
+      "rotate": [
+       0.0,
+       180.0,
+       0.0
+      ],
+      "cell": "scripts/blender/fence/cells/B1/N/v4.png"
+     }
+    },
+    "W": {
+     "0": {
+      "slot": 5,
+      "model": "MinidoracatKnoxPass_fence1_B_v0",
+      "texture": null,
+      "translate": [
+       -1.14,
+       0.0,
+       -0.07
+      ],
+      "rotate": [
+       0.0,
+       90.0,
+       0.0
+      ],
+      "cell": "scripts/blender/fence/cells/B1/W/v0.png"
+     },
+     "1": {
+      "slot": 6,
+      "model": "MinidoracatKnoxPass_fence1_B_v1",
+      "texture": null,
+      "translate": [
+       -1.14,
+       0.0,
+       -0.07
+      ],
+      "rotate": [
+       0.0,
+       90.0,
+       0.0
+      ],
+      "cell": "scripts/blender/fence/cells/B1/W/v1.png"
+     },
+     "2": {
+      "slot": 7,
+      "model": "MinidoracatKnoxPass_fence1_B_v2",
+      "texture": null,
+      "translate": [
+       -1.14,
+       0.0,
+       -0.07
+      ],
+      "rotate": [
+       0.0,
+       90.0,
+       0.0
+      ],
+      "cell": "scripts/blender/fence/cells/B1/W/v2.png"
+     },
+     "3": {
+      "slot": 8,
+      "model": "MinidoracatKnoxPass_fence1_B_v3",
+      "texture": null,
+      "translate": [
+       -1.14,
+       0.0,
+       -0.07
+      ],
+      "rotate": [
+       0.0,
+       90.0,
+       0.0
+      ],
+      "cell": "scripts/blender/fence/cells/B1/W/v3.png"
+     },
+     "4": {
+      "slot": 9,
+      "model": "MinidoracatKnoxPass_fence1_B_v4",
+      "texture": null,
+      "translate": [
+       -1.14,
+       0.0,
+       -0.07
+      ],
+      "rotate": [
+       0.0,
+       90.0,
+       0.0
+      ],
+      "cell": "scripts/blender/fence/cells/B1/W/v4.png"
+     }
+    }
+   },
+   "placeholders": {
+    "N": {
+     "slot": 10,
+     "cell": "scripts/blender/fence/cells/B1/N/v1.png"
+    },
+    "W": {
+     "slot": 11,
+     "cell": "scripts/blender/fence/cells/B1/W/v1.png"
+    }
+   }
+  }
+ ]
+}

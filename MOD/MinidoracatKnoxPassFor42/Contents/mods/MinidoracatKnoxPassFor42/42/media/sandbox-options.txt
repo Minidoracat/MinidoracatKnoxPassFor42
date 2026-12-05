@@ -45,6 +45,9 @@ option MinidoracatKnoxPass.OutsideSafehouse
 option MinidoracatKnoxPass.Indestructible
 {type = boolean, default = false, page = MinidoracatKnoxPass, translation = MinidoracatKnoxPassIndestructible,}
 
+option MinidoracatKnoxPass.FenceIndestructible
+{type = boolean, default = false, page = MinidoracatKnoxPass, translation = MinidoracatKnoxPassFenceIndestructible,}
+
 option MinidoracatKnoxPass.WatchSensing
 {type = boolean, default = true, page = MinidoracatKnoxPass, translation = MinidoracatKnoxPassWatchSensing,}
 

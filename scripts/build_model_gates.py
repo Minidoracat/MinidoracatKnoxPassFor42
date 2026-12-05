@@ -763,6 +763,8 @@ def check(tsets: dict[str, dict], sm_text: str, pack_names: set[str]) -> str:
     specs = tileset_specs()
     nums = {n: no for n, no, _ in specs}
     assert nums == NUMBERS | {PILLAR_TILESET: PILLAR_NUMBER, UPPER_TILESET: UPPER_NUMBER} and len(set(nums.values())) == len(nums)
+    all_nums = {n: t["number"] for n, t in tsets.items()}
+    assert set(all_nums.values()) == set(range(1, 100)) and len(all_nums) == 99, sorted(all_nums.values())
     shipped = {"MinidoracatKnoxPass_barrier2": 4, PILLAR_TILESET: 13, UPPER_TILESET: 14,
                **{f"MinidoracatKnoxPass_roll2f_{s}": 5 + i for i, s in enumerate(("industry", "green", "white"))},
                **{f"MinidoracatKnoxPass_gate_{lk.lower()}": 8 + i for i, lk in enumerate(GATE_LOOKS)}}

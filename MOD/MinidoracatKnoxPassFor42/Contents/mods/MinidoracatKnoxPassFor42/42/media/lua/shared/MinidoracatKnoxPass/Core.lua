@@ -217,6 +217,50 @@ function KP.upperWall(obj)
     return name and tonumber(string.match(name, "^" .. KP.UPPER_WALL_TILESET .. "_(%d)$")) or nil
 end
 
+-- 圍欄（scripts/build_fences.py 產生；32 組＝8 外觀×2 帶刺×2 樓層，組＝外觀序×4＋帶刺×2＋(樓層−1)；
+-- 索引＝組×16＋槽；槽 0-4 N 面變體 v0-v4、5-9 W 面變體 v0-v4、10 N 佔位、11 W 佔位、12-15 空）
+KP.FENCE_TILESET = "MinidoracatKnoxPass_fence"
+KP.FENCE_LOOKS = { "A", "B", "C", "D", "E", "F", "G", "ABlack" }
+KP.FENCE_SEE_THROUGH = { A = true, C = true, F = true, G = true, ABlack = true }
+KP.FENCE_HEALTH = {
+    A = { [1] = 500, [2] = 800 },
+    B = { [1] = 700, [2] = 1000 },
+    C = { [1] = 600, [2] = 900 },
+    D = { [1] = 600, [2] = 900 },
+    E = { [1] = 800, [2] = 1100 },
+    F = { [1] = 500, [2] = 800 },
+    G = { [1] = 500, [2] = 800 },
+    ABlack = { [1] = 500, [2] = 800 },
+}
+
+-- 物件或 sprite 名稱是不是圍欄：不是回 nil；是回 { look, razor, story, north, variant, placeholder, group }
+function KP.fence(objOrName)
+    local name = objOrName
+    if type(name) ~= "string" then
+        local spr = objOrName and objOrName.getSprite and objOrName:getSprite()
+        name = spr and spr:getName()
+    end
+    local n = name and string.match(name, "^" .. KP.FENCE_TILESET .. "_(%d+)$")
+    local idx = n and tonumber(n)
+    if not idx then return nil end
+    local group = math.floor(idx / 16)
+    local slot = idx % 16
+    local look = KP.FENCE_LOOKS[math.floor(group / 4) + 1]
+    if not look or slot > 11 then return nil end
+    local rem = group % 4
+    local razor = rem >= 2
+    local story = (rem % 2) + 1
+    if slot <= 9 then
+        return { look = look, razor = razor, story = story, north = slot < 5, variant = slot % 5, placeholder = false, group = group }
+    end
+    return { look = look, razor = razor, story = story, north = slot == 10, variant = nil, placeholder = true, group = group }
+end
+
+function KP.fenceSprite(group, north, variant)
+    local slot = variant ~= nil and ((north and 0 or 5) + variant) or (north and 10 or 11)
+    return KP.FENCE_TILESET .. "_" .. (group * 16 + slot)
+end
+
 -- sprite 名稱是哪一扇模型門的哪一格：{ def, tileset, index0（區塊起點）, slot, width, face, fi（方向序，0 起） }；不是模型門回 nil
 function KP.modelGateOf(name)
     local ts, n = nil, nil
@@ -376,7 +420,7 @@ end
 local DEFAULTS = {
     ReadRange = 8, ReadRangeMin = 2, ReadRangeMax = 30, LeadSeconds = 2.0, AutoDriveAhead = 150,
     CloseDelay = 2, CloseDelayMin = 0, CloseDelayMax = 30, RequirePower = true,
-    TagDrainPercent = 100, BatteryDrainPercent = 100, AllowCraft = true, SpawnLoot = true, OutsideSafehouse = 1, Indestructible = false,
+    TagDrainPercent = 100, BatteryDrainPercent = 100, AllowCraft = true, SpawnLoot = true, OutsideSafehouse = 1, Indestructible = false, FenceIndestructible = false,
     WatchSensing = true, WatchRange = 3,
 }
 
