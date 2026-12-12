@@ -332,13 +332,16 @@ end
 -- 車道 tile 的 DoorWallN／W（關著時車輛的 WallN／WallW 物理形狀 IsoChunk.java:2070-2090、AutoDrive 的 closedDoor）
 -- 不寫在 .tiles：從 .tiles 載入會連帶設 sprite.cutN／cutW（IsoWorld.java:940-953），車道變成 cutaway 的外牆，
 -- 玩家在閘線附近時車庫門只畫 2D sprite、不畫 3D 臂（IsoGridSquare.java:1304-1305、2286-2294、2377-2379），
--- 開著與動畫中的臂整支看不到（barrier-mp 2026-10-05 實踩）。這裡只補旗標與鍵，不設 cutN／cutW
+-- 開著與動畫中的臂整支看不到（barrier-mp 2026-10-05 實踩）。這裡只補旗標與鍵，不設 cutN／cutW。
+-- NeverCutaway：B42 的 FBO 不看 cut 旗標、任何車庫門鏈都算牆（FBORenderCutaways.java:1259,1303），門線貼著建築的房間時
+-- 照樣被切；帶這個旗標的物件被切時改走一般門的路，畫 0.4 半透明模型（FBORenderCell.java:2577-2580；issue #4）
 local function doorWall(name, edge)
     local spr = getSprite(name)
     if not spr then return end
     local props = spr:getProperties()
     props:set(IsoFlagType["DoorWall" .. edge])
     props:set("DoorWall" .. edge, "", false)
+    props:set(IsoFlagType.NeverCutaway)
 end
 Events.OnLoadedTileDefinitions.Add(function()
     for _, base in ipairs({ 0, 8, KP.BARRIER_MIRROR, KP.BARRIER_MIRROR + 8 }) do   -- N／W 與轉 180° 的 S／E，關與開
