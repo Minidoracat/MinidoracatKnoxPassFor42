@@ -7,7 +7,7 @@
 [*] Buildable gates and fences moved to "Knox Pass Gates" (203) and "Knox Pass Fences" (32) in the build menu; gate names now put width and opening side first.
 [*] Removing a reader or dismantling a gate now asks for confirmation with the registration count and aborts if registrations change before completion.
 [*] Reordered the gate right-click menu (Open/Close and Manage first, Remove/Dismantle last), renamed the lock to "Knox Pass Lock", and color-coded notifications with result titles.
-[*] Fixes: blocks registering a swapped tag, shows messages when you can't reach a gate, stops counting trailers/wrecks as untagged cars, and corrects the tag charging description.
+[*] Fixes: blocks registering a swapped tag, shows messages when you can't reach a gate, stops counting trailers/wrecks as untagged cars, keeps gates next to buildings from vanishing (now see-through), and corrects the tag charging description.
 [/list]
 
 [h3]✨ 新增[/h3]
@@ -35,5 +35,6 @@
 [*] [b]換盒不再誤登記[/b]：選取車輛到按下登記之間，車上的感應盒若被換掉，不再登記到新盒，會提示重新整理後再登記。
 [*] [b]走不到門邊或條件不足會提示[/b]：裝拆讀頭、裝取電瓶、重新上色或拆除大門時，走不到門邊、門不在或缺少工具不再沒反應，改提示原因；管理視窗「拆下讀頭」按鈕缺螺絲起子時會停用並提示。
 [*] [b]附近頁不再把拖車與殘骸算成沒裝感應盒[/b]：只計算裝得了感應盒、且車心在 15 格內的車，腳踏車、拖車與殘骸不再計入。
+[*] [b]大門靠著建築時不再整扇消失[/b]：走到建築旁或站在房間裡時，遊戲會切開擋住角色的牆；貼著房間的兩層樓捲門、兩層樓大門、閘門與滑動門以前會跟著整扇不見（門其實關著），現在改成和原版車庫門一樣畫成半透明。
 [*] [b]更正感應盒充電說明[/b]：物品說明與沙盒提示改為正確條件：裝在車上、車用電瓶高於 10%，且有人坐駕駛座、引擎運轉或打開維修面板時會充電（只有乘客不算）。
 [/list]
