@@ -468,5 +468,5 @@
     "IGUI_KnoxPass_MapNamesWorld": "세계 지도에 대문 종류 표시",
     "IGUI_KnoxPass_RoadText": "차단기 노면의 KNOX PASS 글자",
     "IGUI_KnoxPass_RoadText_tooltip": "차단기와 이중 차단기의 노면에는 KNOX PASS가 그려져 있어 차량을 막는 문이라는 것을 알 수 있습니다. 체크를 해제하면 내 화면에서만 글자가 사라집니다. 흰색 정지선은 그대로 남습니다.",
-    "IGUI_KnoxPass_WhatsNew": "새 기능: 대문과 같은 디자인의 울타리(8종). 건설 메뉴에서 '울타리' 검색. 면도날 철조망 버전은 아무도 못 넘습니다."
+    "IGUI_KnoxPass_WhatsNew": "대문과 울타리가 건설 메뉴 'Knox Pass 대문/울타리' 분류로 이동했습니다. 관리 창이 4개 탭으로 개편되어 공동 관리자는 '권한'에 통합됩니다."
 }

@@ -24,7 +24,7 @@ do
         and ui.CAPABILITIES and ui.CAPABILITIES.whatsNew and ui.WhatsNew then
         ui.WhatsNew.register({
             modId = "MinidoracatKnoxPassFor42",
-            since = "0.14.0",
+            since = "0.15.0",
             name = "ContextMenu_KnoxPass",
             text = "IGUI_KnoxPass_WhatsNew",
         })
