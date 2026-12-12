@@ -459,7 +459,7 @@
     "IGUI_KnoxPass_Indoor": "Conta como interior (mesmo aberto)",
     "IGUI_KnoxPass_IndoorFramed": "Conta como interior (portas com batente já contam)",
     "IGUI_KnoxPass_IndoorTip": "Este portão sempre conta como parede, mesmo aberto. Com as paredes e o telhado prontos, o cômodo conta como interior.",
-    "IGUI_KnoxPass_IndoorTipCut": "Este portão sempre conta como parede, mesmo aberto. Com as paredes e o telhado prontos, o cômodo conta como interior. Quando o portão tapa o seu personagem, ele é recortado como uma parede.",
+    "IGUI_KnoxPass_IndoorTipCut": "Este portão sempre conta como parede, mesmo aberto. Com as paredes e o telhado prontos, o cômodo conta como interior. Quando o portão tapa o seu personagem, ele fica semitransparente.",
     "IGUI_KnoxPass_DurabilityTip": "Um administrador do servidor pode tornar um portão indestrutível (zumbis e armas não o quebram): este portão nesta janela, ou todos os portões em \"Opções do Sandbox\".",
     "IGUI_KnoxPass_Why_AdminOnly": "Só um administrador do servidor pode mudar Indestrutível.",
     "IGUI_KnoxPass_MapSection": "Knox Pass",

@@ -459,7 +459,7 @@
     "IGUI_KnoxPass_Indoor": "실내로 인정 (열려 있어도)",
     "IGUI_KnoxPass_IndoorFramed": "실내로 인정 (문틀 있는 문은 원래 인정)",
     "IGUI_KnoxPass_IndoorTip": "이 대문은 열려 있어도 항상 벽으로 칩니다. 벽과 지붕을 다 지으면 방이 실내로 인정됩니다.",
-    "IGUI_KnoxPass_IndoorTipCut": "이 대문은 열려 있어도 항상 벽으로 칩니다. 벽과 지붕을 다 지으면 방이 실내로 인정됩니다. 대문이 캐릭터를 가릴 때는 벽처럼 잘려 보입니다.",
+    "IGUI_KnoxPass_IndoorTipCut": "이 대문은 열려 있어도 항상 벽으로 칩니다. 벽과 지붕을 다 지으면 방이 실내로 인정됩니다. 대문이 캐릭터를 가릴 때는 반투명하게 보입니다.",
     "IGUI_KnoxPass_DurabilityTip": "서버 관리자는 대문을 부서지지 않게 할 수 있습니다(좀비와 무기로 부술 수 없음). 이 창에서 이 대문만, 또는 \"샌드박스 설정\"에서 모든 대문에 적용합니다.",
     "IGUI_KnoxPass_Why_AdminOnly": "\"부서지지 않음\"은 서버 관리자만 바꿀 수 있습니다.",
     "IGUI_KnoxPass_MapSection": "Knox Pass",
