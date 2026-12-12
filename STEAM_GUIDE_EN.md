@@ -13,7 +13,7 @@ Knox Pass lets you drive home without getting out: put a tag in the car and a re
 [*] [b]Get them[/b]: a Vehicle Tag and a Gate Reader, crafted or looted (see "Getting them").
 [*] [b]Install the tag[/b]: open the vehicle mechanics panel and install the tag under "Knox Pass"; you need the car key or an unlocked door.
 [*] [b]Install the reader[/b]: with the reader and a screwdriver, right-click the gate → Knox Pass → "Install Knox Pass reader".
-[*] [b]Register the car[/b]: park next to the gate, right-click → Knox Pass → "Manage reader", check the car on the "Nearby" tab and press "Register".
+[*] [b]Register the car[/b]: park next to the gate, right-click → Knox Pass → "Manage reader", click the car's row on the "Nearby" tab and press "Register".
 [/olist]
 === 🧰 Vehicle Tag
 {{img:07-mechanics-tag-en.jpg}}
@@ -24,7 +24,7 @@ Knox Pass lets you drive home without getting out: put a tag in the car and a re
 [/list]
 [h3]Battery[/h3]
 [list]
-[*] [b]Built-in battery[/b]: recharges slowly while installed in a car whose engine is running and whose battery is above 10%.
+[*] [b]Built-in battery[/b]: recharges slowly while installed when the car battery is above 10% and someone is in the driver's seat, the engine is running, or the mechanics panel is open.
 [*] [b]Drain[/b]: each gate opening uses a little charge.
 [*] [b]Empty[/b]: an empty tag opens nothing.
 [/list]
@@ -45,39 +45,41 @@ Knox Pass lets you drive home without getting out: put a tag in the car and a re
 [*] [b]Where it fits[/b]: map doors, fence gates, double doors, garage doors, player-built doors and gates, and Knox Pass's own roll-up garage doors, two-story roll-up doors and gates, and sliding gates (see "Build your own gates").
 [*] [b]Installing[/b]: right-click the gate with the reader and a screwdriver. Whoever installs it owns it. The server can limit readers to your own safehouse (see "Server settings").
 [*] [b]Where it shows[/b]: on the gate post; on the face of the pillar for two-story gates and sliding gates (the post the leaf closes against), and on top of the cabinet for single and double boom barriers. It doesn't block people or cars.
-[*] [b]Removing[/b]: the owner or an admin takes the reader back with a screwdriver; co-managers can't. If Knox Pass has the gate open, it closes it and restores the original lock; clear a blocked doorway first.
+[*] [b]Removing[/b]: the owner or an admin with a screwdriver can remove the reader from the gate's right-click menu or the "Access" tab of the management window; a confirmation dialog appears first showing how many registrations will be cleared along with co-managers and settings. If Knox Pass has the gate open, it closes it and restores the original lock; clear a blocked doorway first. Co-managers can't remove it.
 [/list]
 [h3]Management window[/h3]
 {{img:05-manage-window-en.jpg}}
 [list]
 [*] [b]Who can open it[/b]: the owner, co-managers and server admins. For anyone else the window closes right away and says why.
-[*] [b]It shows[/b]:
+[*] [b]Layout[/b]:
 [list]
-[*] gate type, owner, power, durability, lock, counts as indoors
-[*] durability: how much the weakest part of the gate has left, out of its full value; the gate breaks open when that part breaks. It says "Indestructible" when that is on. For regular players, hovering over this row tells how an admin can turn it on. The number is from when you opened the window; reopen it to update
-[*] this gate's read range, close delay, opening trigger, speed, sharing and co-managers
-[*] "Registered" tab: registered cars and watch modules (charge, last pass), most recent pass first; 64 entries at most, cars and modules together
-[*] "Nearby" tab: unregistered cars with a tag and people wearing a sensor module within 15 tiles, nearest first
+[*] Top status bar: line 1 shows gate type, open/closed state, Knox Pass Lock status and an "Open Gate" / "Close Gate" button on the right; line 2 shows power, durability and your role (owner, co-manager or server admin)
+[*] Durability: how much the weakest part of the gate has left, out of its full value; the gate breaks open when that part breaks. It says "Indestructible" when that is on. For regular players, hovering over durability tells how an admin can turn it on. The number is from when you opened the window; reopen it to update
+[*] "Nearby" tab: unregistered cars with a tag and people wearing a sensor module within 15 tiles, nearest first, with a "Refresh" button. When empty, it explains why (cars within 15 tiles have no tag, everything nearby is already registered, or nothing is within 15 tiles). If nothing is registered yet and something nearby can be registered, the window opens on this tab automatically
+[*] "Registered" tab: registered cars and watch modules (charge, last triggered), most recently triggered first; 64 entries at most, cars and modules together
+[*] "Gate Settings" tab: read range, close delay, opening trigger, watch module approach opening, speed, counts as indoors, and "Indestructible" (admins only)
+[*] "Access" tab: Knox Pass Lock, opening on foot sharing, co-managers (multiplayer), and "Remove reader" at the bottom (owner and admins only, not on built-in readers)
 [/list]
 [*] [b]Read range[/b]: while the window is open, an amber circle on the ground shows this gate's read range (the range for a car standing still; faster cars open it sooner).
-[*] [b]Several at once[/b]: each car has a checkbox; click a car to check it, or "Select all" for the whole tab. "Register (N)" or "Unregister (N)" handles them in one go; unregistering asks first.
+[*] [b]Several at once[/b]: click anywhere on a row to select it (marked with a side bar and a checkmark on the right), or press "Select all" for the whole tab. The footer shows how many are selected and how many more can be registered; "Register (N)" or "Unregister (N)" handles them in one go, and unregistering asks first.
 [/list]
 {{img:15-range-circle-en.jpg}}
+=== 🧰 Per-gate settings and co-managers
 [h3]Per-gate settings[/h3]
 [list]
-[*] [b]Read range and close delay[/b]: the owner, a co-manager or an admin picks them from two dropdowns in the window, limited to what the server allows (2–30 tiles and 0–30 seconds by default).
+[*] [b]Read range and close delay[/b]: the owner, a co-manager or an admin picks them from two dropdowns on the "Gate Settings" tab, limited to what the server allows (2–30 tiles and 0–30 seconds by default; min and max options are labeled in the dropdown).
 [*] [b]Server default[/b]: follows the sandbox setting.
 [*] [b]If the server narrows the limits[/b]: gates that were set follow the new limits and keep their value.
 [*] [b]Opens on[/b]: [b]Approach[/b] by default. With [b]Headlight flash[/b], a registered car first flashes its headlights at the gate (toggle them twice within 1.5 seconds: press the headlight key twice, F by default, or click the dashboard light button twice), then the gate opens if the car gets within the read range in the next 5 seconds. No extra key to learn, and unlike the horn it doesn't draw zombies. Cars on AutoDrive still get the gate opened for them. When you drive toward such a gate yourself, a one-time hint tells you to flash your headlights. The keyboard only toggles the headlights when "Toggle Vehicle Headlights" and "Equip/Turn On/Off Light Source" share the same key (that's how vanilla works; both are F by default); if you changed only one of them, the hint points you to the dashboard button instead.
 [*] [b]Speed[/b]: boom and double boom barriers, two-story roll-up doors and gates, and sliding gates can be set to [b]Normal (4 s)[/b] or [b]Fast (2.5 s)[/b] under "Speed", and every player sees the same speed.
-[*] [b]Fixed speed[/b]: one-story roll-up doors and vanilla doors; the dropdown says "Not adjustable".
-[*] [b]Share with[/b]: pick [b]Faction[/b], [b]Safehouse[/b] or [b]Faction + safehouse[/b] to let teammates open and close this gate on foot without a tag (see "Opening and closing on foot"). Not shared by default.
-[*] [b]Counts as indoors[/b]: on garage-style gates (vanilla garage doors, and the roll-up doors, barriers and gates Knox Pass builds), the owner, a co-manager or an admin can tick "Counts as indoors (even when open)". Off by default. Ticked, the gate always counts as a wall, even when open: a ground floor walled in by a barrier or two-story door counts as indoors once the walls and roof are finished, and cars and people still get through the open gate. On boom barriers, double boom barriers, two-story roll-up doors, two-story gates and sliding gates, the gate is also cut away like a wall when it blocks your view of your character. Fence gates and other doors can't be ticked; doors in frames already count as wall.
-[*] [b]Indestructible[/b]: only a server admin's window has this switch; ticked, neither zombies nor weapons can break the gate. Everyone else sees whether it is on in the "Durability" row. When the server turns it on for every gate in the sandbox, the box is ticked and grayed out.
+[*] [b]Fixed speed[/b]: one-story roll-up doors and vanilla doors hide the speed dropdown and show a note on the "Gate Settings" tab saying the gate's speed can't be changed.
+[*] [b]Share with[/b]: under "Opening on foot" on the "Access" tab, pick [b]Faction[/b], [b]Safehouse[/b] or [b]Faction or safehouse[/b] to let teammates open and close this gate on foot without a tag (see "Opening and closing on foot"). Not shared by default.
+[*] [b]Counts as indoors[/b]: on garage-style gates (vanilla garage doors, and the roll-up doors, barriers and gates Knox Pass builds), the owner, a co-manager or an admin can tick "Counts as indoors (even when open)" on the "Gate Settings" tab. Off by default. Ticked, the gate always counts as a wall, even when open: a ground floor walled in by a barrier or two-story door counts as indoors once the walls and roof are finished, and cars and people still get through the open gate. On boom barriers, double boom barriers, two-story roll-up doors, two-story gates and sliding gates, the gate is also cut away like a wall when it blocks your view of your character. Fence gates and other doors show a note saying they can't count as indoors; doors in frames show "Counts as indoors (doors in frames already do)".
+[*] [b]Indestructible[/b]: only a server admin's window has this switch at the bottom of the "Gate Settings" tab; ticked, neither zombies nor weapons can break the gate. Everyone else sees whether it is on in the status bar at the top. When the server turns it on for every gate in the sandbox, the box is ticked and grayed out.
 [/list]
 [h3]Co-managers[/h3]
 [list]
-[*] [b]Open the list[/b]: press the button on the "Co-managers" row of the management window.
+[*] [b]Where to find it[/b]: open the "Access" tab in the management window and scroll to "Co-managers" (built right into the window, no separate button or popup).
 [*] [b]Adding someone[/b]: type a player account in the search box, pick them from the dropdown and press "Add"; up to 8 people. Pressing "Add" without picking someone from the dropdown turns the box red and tells you to pick first.
 [*] [b]Who you can find[/b]: online players show up after typing part of the account; offline players need the full account (same upper/lower case); an account that has never been online on this server can't be added, so wait until they log in once.
 [*] [b]Your faction[/b]: turn on "Members of faction "…"" and everyone in the owner's faction counts as a co-manager; people who join later count too, and leaving the faction ends it.
@@ -86,13 +88,13 @@ Knox Pass lets you drive home without getting out: put a tag in the car and a re
 [*] [b]What they can't[/b]: remove the reader or change the co-manager list; only the owner and server admins can.
 [*] Works in multiplayer only.
 [/list]
-[h3]Power and car batteries[/h3]
+=== 🧰 Power and car batteries
 [list]
 [*] [b]Normal power[/b]: while the server keeps "Gate readers need power" on (default), a gate only opens with grid power or inside the range of a running generator.
 [*] [b]With neither[/b]: put a car battery in the reader. Carry a vanilla car battery, right-click the gate → Knox Pass → "Install car battery"; no tool needed. If you carry several, the one with the most charge goes in.
 [*] [b]Who can install or remove it[/b]: the owner, co-managers and server admins.
 [*] [b]Drain[/b]: each opening uses 0.5% of a full charge, so a full battery opens the gate about 200 times; a closed gate uses nothing. Grid power and generators come first and leave the battery untouched.
-[*] [b]Checking the charge[/b]: the "Power" row of the management window shows the charge and how many openings are left. When there isn't enough for one opening, the gate stays shut and tells you it has no power.
+[*] [b]Checking the charge[/b]: "Power" in the status bar at the top of the management window shows the charge and how many openings are left. When there isn't enough for one opening, the gate stays shut and tells you it has no power.
 [*] [b]Recharging[/b]: the battery does not recharge in the reader. Right-click → Knox Pass → "Remove car battery", then charge it in a car or with the vanilla battery charger and put it back.
 [*] [b]It never vanishes[/b]: removing the reader gives the battery to whoever removes it; dismantling the whole gate or having it broken drops the battery on the ground at the gate.
 [/list]
@@ -128,7 +130,7 @@ Knox Pass lets you drive home without getting out: put a tag in the car and a re
 === 🧰 Boom barrier
 {{img:02-barrier-opens-en.jpg}}
 [list]
-[*] [b]Building[/b]: craft a "Knox Pass Boom Barrier Kit" and place it on the road from the build menu.
+[*] [b]Building[/b]: craft a "Knox Pass Boom Barrier Kit" and place it on the road from the "Knox Pass Gates" category in the build menu (searching still works).
 [*] [b]Size[/b]: 4 tiles, 1 for the cabinet and 3 for the lane.
 [*] [b]Direction[/b]: rotate it while building to face any of four directions, with the cabinet at either end of the lane.
 [*] [b]Built-in reader[/b]: whoever builds it owns it, and registration, the lock, power and the management window all work like a gate. The reader can't be removed on its own.
@@ -142,15 +144,16 @@ Knox Pass lets you drive home without getting out: put a tag in the car and a re
 [/list]
 [h3]Removing and damage[/h3]
 [list]
-[*] [b]Dismantling[/b]: the owner or a server admin with a screwdriver right-clicks the barrier → Knox Pass → "Dismantle the whole barrier"; they walk to the cabinet, remove the whole barrier and get the kit back. Co-managers can't.
+[*] [b]Dismantling[/b]: the owner or a server admin with a screwdriver right-clicks the barrier → Knox Pass → "Dismantle the whole barrier". After confirming in the dialog (which shows how many registrations will be cleared), they walk to the cabinet, remove the whole barrier and get the kit back. Co-managers can't.
 [*] [b]Damage[/b]: if the cabinet or the lane gets broken, or the cabinet is hit with a sledgehammer, the whole barrier is destroyed with no refund.
 [*] [b]Durability[/b]: new barriers have 1000 on the cabinet and lane; barriers built before this update keep their old durability.
 [/list]
 === 🧰 Build your own gates
 {{img:12-roll-doors-en.jpg}}
+All buildable gates (203 entries: boom barriers, double boom barriers, roll-up garage doors, two-story roll-up doors, two-story gates and sliding gates) are grouped under the [b]Knox Pass Gates[/b] category in the build menu (searching still works). Names put the gate type, width and opening side first, with the look in parentheses, e.g. "Roll-up Garage Door, 3 wide (Industrial White)" or "Two-Story Sliding Gate, 6 wide, opens left (Black Chain-link)".
 [h3]Roll-up garage doors[/h3]
 [list]
-[*] [b]Find it[/b]: search the build menu for "Roll-up Garage Door".
+[*] [b]Find it[/b]: under the "Knox Pass Gates" category in the build menu (searching for "Roll-up Garage Door" still works), named e.g. "Roll-up Garage Door, 3 wide (Industrial White)".
 [*] [b]Styles[/b]: vanilla look in Industrial White, Green and White, each 3, 4, 6 or 9 tiles wide (6 fits two cars side by side, 9 fits three).
 [*] [b]Needs[/b]: Welding 3 plus a welding torch, welding rods, steel sheets, iron pipes and door hinges; wider doors take more.
 [*] [b]Reader[/b]: none built in; install one like on any gate.
@@ -200,7 +203,7 @@ One leaf slides along the fence line and stows to one side, so nothing swings ou
 [tr][td]Wooden Planks[/td][td]Carpentry 4 / 5[/td][td]Hammer, planks, nails, metal bars[/td][/tr]
 [/table]
 [list]
-[*] [b]Finding them[/b]: search the build menu for "Sliding Gate".
+[*] [b]Finding them[/b]: under the "Knox Pass Gates" category in the build menu (searching for "Sliding Gate" still works), named e.g. "Two-Story Sliding Gate, 6 wide, opens left (Black Chain-link)".
 [*] [b]Amounts[/b]: two stories take twice the one-story materials, and 6 wide takes twice what 3 or 4 wide does.
 [*] [b]Opens left or right[/b]: every look has two build entries, "opens left" and "opens right". The placement preview also shows the row the leaf stows into; if it points the wrong way, rotate, or pick the other entry.
 [*] [b]Leave a clear row[/b]: the stow row is as long as the gate, and you can't build while furniture, crates, trees or other solid objects stand on those tiles. Once built, you can still walk there and build a fence along it.
@@ -216,7 +219,7 @@ One leaf slides along the fence line and stows to one side, so nothing swings ou
 [/table]
 [list]
 [*] [b]Two-story ones[/b]: 500 more.
-[*] [b]Dismantling[/b]: right-click a double boom barrier, two-story roll-up door, two-story gate or sliding gate → Knox Pass → "Dismantle the whole barrier" or "Dismantle the whole gate". You walk to the nearer end (cabinet or post; on a two-story roll-up door, the piece you clicked) and remove the whole thing; each building material comes back as 1 up to its original amount, and a reader you installed comes back too, all on the ground. One-story roll-up doors use the vanilla "Disassemble".
+[*] [b]Dismantling[/b]: right-click a double boom barrier, two-story roll-up door, two-story gate or sliding gate → Knox Pass → "Dismantle the whole barrier" or "Dismantle the whole gate". A confirmation dialog appears first (showing how many registrations will be cleared if a reader is installed); once confirmed, you walk to the nearer end (cabinet or post; on a two-story roll-up door, the piece you clicked) and remove the whole thing. Each building material comes back as 1 up to its original amount, and a reader you installed comes back too, all on the ground. One-story roll-up doors use the vanilla "Disassemble".
 [*] [b]Tools for dismantling[/b]: a screwdriver for barriers; a claw hammer for Ranch Wood, Medieval Oak and Wooden Planks sliding gates; a welding torch with fuel plus a welder mask for Chain-link, Steel Plate and Iron Bars gates, the other sliding gate looks and two-story roll-up doors (it uses one unit of fuel).
 [*] [b]Who can dismantle[/b]: on a gate with a reader, only the owner and server admins, not co-managers; a gate without a reader, anyone. Either way, a gate that reaches into someone else's safehouse can't be dismantled. A sledgehammer on a cabinet or post still removes the whole thing the vanilla way, with no refund.
 [*] [b]Damage[/b]: if any door piece gets broken, the whole thing is destroyed with no refund.
@@ -237,7 +240,7 @@ Fences that match the gates, built one tile at a time and removable one tile at 
 [tr][td]Medieval Oak[/td][td]Carpentry 4 / 5[/td][td]Hammer, planks, nails, iron bands, stones[/td][td]800 / 1100[/td][/tr]
 [/table]
 [list]
-[*] [b]Where[/b]: search the build menu for "Fence".
+[*] [b]Where[/b]: under the "Knox Pass Fences" category in the build menu (32 entries; searching for "Fence" still works).
 [*] [b]Razor wire versions[/b]: take 2 extra barbed wire and 1 extra wire per tile (double for two stories), same durability.
 [*] [b]Posts[/b]: one every two tiles, plus posts added by themselves at ends, corners, T junctions, where a fence meets a gate and where it meets a different fence; remove a tile and its neighbors get their posts back.
 [*] [b]Climbing[/b]: players can climb a plain one-story fence, zombies can't; nobody climbs razor-wire or two-story fences, and two-story fences block the second floor too. Tested: Project A-Life NPCs can't climb them either (plain one-story fences included). Where a razor-wire or two-story fence meets a plain one at a corner on the same tile, the plain fence on that tile can't be climbed either.
@@ -267,8 +270,8 @@ Fences that match the gates, built one tile at a time and removable one tile at 
 [h3]Warning before you reach it[/h3]
 {{img:03-barrier-warning-en.jpg}}
 [list]
-[*] When you drive toward a Knox Pass gate or barrier that won't open for you, you get a message above your head and in the top-right corner about 20 tiles before it, so you don't drive straight into it.
-[*] [b]Reasons it gives[/b]: no tag installed, the tag isn't registered at that gate, an empty tag, an unpowered reader.
+[*] When you drive toward a Knox Pass gate or barrier that won't open for you, a notification appears above your head and in the top-right corner about 20 tiles before it so you don't drive straight into it. Notifications use the result as their title and color-code the border (gray for general notices, orange for prompts like flashing headlights, red for blocked or missing items).
+[*] [b]Reasons it gives[/b]: no tag installed, the tag isn't registered at that gate, an empty tag, an unpowered reader, or needing a headlight flash first.
 [/list]
 [h3]With Minidoracat AutoDrive[/h3]
 {{img:04-autodrive-through-gate-en.jpg}}
@@ -281,7 +284,7 @@ Fences that match the gates, built one tile at a time and removable one tile at 
 {{img:06-gate-menu-en.jpg}}
 [h3]Gate lock[/h3]
 [list]
-[*] [b]Turning it on[/b]: the owner, a co-manager or an admin can turn on "Lock (only Knox Pass opens it)" in the right-click menu or the window. When the server doesn't allow locking outside safehouses, the option is grayed out for gates outside one and says why; a gate that is already locked can still have its lock turned off.
+[*] [b]Turning it on[/b]: the owner, a co-manager or an admin can choose "Enable Knox Pass Lock" / "Disable Knox Pass Lock" in the right-click menu, or toggle "Knox Pass Lock" on the "Access" tab of the management window (with a note underneath that the gate's original key still opens it). When the server doesn't allow locking outside safehouses, the option is grayed out for gates outside one and says why; a gate that is already locked can still have its lock turned off.
 [*] [b]Once locked[/b]: it can't be opened bare-handed, and zombies that open doors can't open it either.
 [*] [b]Crowbars[/b]: a gate with a reader has no "Force" option and can't be forced open, locked or not, by anyone, owners and admins included. To force your own door, remove the reader first; boom barriers have a built-in reader that can't come off, so always open them with Knox Pass.
 [*] [b]Opening and closing[/b]: boom barriers, garage roll-up doors, two-story gates and garage doors stay locked while open, so without the key use "Close with Knox Pass" to shut them; other gates are unlocked to open and locked again once closed.
@@ -296,7 +299,7 @@ Fences that match the gates, built one tile at a time and removable one tile at 
 [list]
 [*] [b]Open with Knox Pass[/b]: right-click → Knox Pass → "Open with Knox Pass".
 [*] [b]Who can use it[/b]: the owner, co-managers, admins, teammates the owner shares the gate with, anyone carrying a registered, charged tag, and anyone wearing a registered watch sensor module.
-[*] [b]Sharing with teammates[/b]: once the owner picks a faction or safehouse under "Share with" in the management window, the leader and members of the owner's faction, or anyone in a safehouse with the owner, can use it; it stops when the owner leaves that faction or safehouse. Teammates can only open and close the gate; they can't register cars or change settings. Multiplayer only.
+[*] [b]Sharing with teammates[/b]: once the owner picks a faction or safehouse under "Share with" on the "Access" tab of the management window, the leader and members of the owner's faction, or anyone in a safehouse with the owner, can use it; it stops when the owner leaves that faction or safehouse. Teammates can only open and close the gate; they can't register cars or change settings. Multiplayer only.
 [*] [b]At least 5 seconds[/b]: a gate opened on foot stays open at least 5 seconds, so you can walk through even with a very short close delay.
 [*] [b]Close with Knox Pass[/b]: while the gate stands open (for example after someone opened it with the original key), right-click → Knox Pass → "Close with Knox Pass"; it closes and locks again. The same people who can open it on foot can use it.
 [/list]
@@ -305,14 +308,14 @@ Needs [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3816406671]Min
 [list]
 [*] [b]Crafting[/b]: "Craft Knox Pass Sensor Module (for the Map Watch)"; see "Getting them".
 [*] [b]Into the watch[/b]: it goes in a standard slot of the Map Watch and adds 10% power use.
-[*] [b]Registering[/b]: with the wearer within 15 tiles of the gate, check "Watch module (name)" on the "Nearby" tab of the management window and press "Register".
+[*] [b]Registering[/b]: with the wearer within 15 tiles of the gate, click "Watch module (name)" on the "Nearby" tab of the management window and press "Register".
 [*] [b]Walk up and it opens[/b]: walk toward the gate wearing a registered module and it opens within 3 tiles; after you pass it closes with the gate's close delay. Standing still or walking along the gate doesn't open it.
 [*] [b]Driving counts too[/b]: if the driver wears a registered module, the gate opens for any car.
 [*] [b]Right-click knows it[/b]: "Open with Knox Pass" and "Close with Knox Pass" accept the module you wear.
 [*] [b]When it does nothing[/b]: the watch isn't worn, has no power, or the module's slot is disabled.
 [*] [b]When the gate can't open[/b]: if the reader has no power or the doorway is blocked, a note above your head and at the top right says why, once per gate every 30 seconds.
-[*] [b]Registered list[/b]: shows who is wearing it; when nobody is, who passed last and when. It never shows where the module is.
-[*] [b]Per gate[/b]: turn off "Registered watch modules open it on approach" in the management window and walking no longer opens that gate; driving and right-click still accept the module.
+[*] [b]Registered list[/b]: shows who is wearing it; when nobody is, who last triggered the gate and when. It never shows where the module is.
+[*] [b]Per gate[/b]: turn off "Registered watch modules open it on approach" on the "Gate Settings" tab of the management window and walking no longer opens that gate; driving and right-click still accept the module.
 [/list]
 [h3]Map markers[/h3]
 [list]
@@ -332,7 +335,7 @@ All crafted with a screwdriver:
 [list]
 [*] [b]Looted color[/b]: random.
 [*] [b]Craft in color[/b]: add one use of paint and a paintbrush to craft a tag or reader in that color (see "Shell colors and repainting").
-[*] [b]Gates you build[/b]: roll-up garage doors, two-story roll-up doors, two-story gates, sliding gates and double boom barriers all come from the build menu; see "Build your own gates" for materials and skills.
+[*] [b]Gates and fences you build[/b]: boom barriers, double boom barriers, roll-up garage doors, two-story roll-up doors, two-story gates and sliding gates are under "Knox Pass Gates" in the build menu, and fences are under "Knox Pass Fences"; see the previous two chapters for materials and skills.
 [*] [b]Sensor module[/b]: the recipe only shows in the crafting list with the Map Watch installed, and not when the server turns off "Registered watch modules open gates on approach".
 [*] [b]Crafting turned off[/b]: when the sandbox option "Allow crafting Knox Pass items" is off, no Knox Pass recipe shows in the crafting list.
 [/list]
@@ -379,7 +382,7 @@ Sandbox page "Minidoracat Knox Pass":
 [*] [b]No barricading[/b]: the door pieces of the barriers, roll-up doors, two-story gates and sliding gates you build are garage doors, which the game doesn't let you barricade.
 [*] [b]Does your house count as indoors[/b]: green and white roll-up doors and vanilla garage doors count as wall when closed and as a gap when open (that's how the vanilla door pieces work); the industrial white roll-up door counts as wall even when open, and so does any gate with "Counts as indoors" ticked in the management window. On a gate with a reader, the game's indoor check catches up within about 5 seconds however it was opened or closed: by Knox Pass, by right-click or by a zombie. Doors without a reader work as in vanilla, so after a right-click open or close the check may stay as it was.
 [*] [b]Barriers, sliding gates and two-story doors aren't walls on the ground floor by default[/b]: boom barriers, double boom barriers, two-story roll-up doors, two-story gates and sliding gates don't count as wall even when closed, so a ground floor walled in by one isn't indoors; to make it indoors, tick "Counts as indoors" in the management window, or use a one-story roll-up door. Upstairs, the upper half of a two-story roll-up door, gate or sliding gate is an invisible wall: you can't walk through it, and a second-floor room closed in by it counts as indoors. The wall doesn't stop vehicles, so trucks taller than one floor still drive through the open door. Where you already built your own wall on that line upstairs, your wall stays in use; take it down and the invisible wall fills the gap. Like any vanilla wall, your own wall stops trucks that are too tall.
-[*] [b]Parked cars don't charge[/b]: a parked car with nobody in it and the engine off doesn't recharge its tag.
+[*] [b]Parked cars don't charge[/b]: a parked car with nobody in the driver's seat, the engine off and the mechanics panel closed doesn't recharge its tag (a passenger alone doesn't recharge it either).
 [*] [b]Parallel roads[/b]: when a self-driving car passes along another road heading almost straight at the gate (for example a parallel road a few dozen tiles away), the gate may open early and close again a few seconds later.
 [*] [b]Map must be loaded[/b]: the server can only open a gate once it has loaded that part of the map (roughly 60–130 tiles ahead of the car).
 [*] [b]With AutoDrive[/b]:
@@ -428,12 +431,12 @@ Check that:
 [h3]My teammate can't open the management window?[/h3]
 [list]
 [*] Only the owner, co-managers and server admins can; sharing with a faction or safehouse only covers opening and closing on foot.
-[*] To manage the gate together, add them under "Co-managers", or hand it to your faction or safehouse there.
+[*] To manage the gate together, open the "Access" tab in the management window and add them under "Co-managers", or hand it to your faction or safehouse there.
 [/list]
 [h3]A co-manager right-clicks the gate and sees no Knox Pass?[/h3]
 [list]
 [*] When the gate is inside a safehouse, the base game doesn't let anyone outside that safehouse right-click things in it, so no mod options show up.
-[*] Add them to the safehouse the gate is in; you can then also hand that safehouse over under "Co-managers".
+[*] Add them to the safehouse the gate is in; you can then also hand that safehouse over under "Co-managers" on the "Access" tab.
 [/list]
 [h3]Can't find a teammate's account?[/h3]
 [list]
@@ -454,7 +457,7 @@ Check that:
 [*] [b]Don't delete the save's WorldDictionary file[/b]: items in the save are stored by its ID numbers, so every item in the world would stop matching.
 [*] [b]Single-player worlds can drop it[/b]; before removing:
 [list]
-[*] Turn off "Lock (only Knox Pass opens it)" on every locked gate, or take its reader back; otherwise the gate stays locked after removal and can only be broken down unless someone has its original key. Take the reader back from gates set to Indestructible too, so they get their normal durability back; otherwise they stay unbreakable after removal. Untick "Counts as indoors" or take the reader back as well; otherwise a vanilla garage door may keep counting as wall while open after removal.
+[*] Turn off "Knox Pass Lock" on every locked gate, or take its reader back; otherwise the gate stays locked after removal and can only be broken down unless someone has its original key. Take the reader back from gates set to Indestructible too, so they get their normal durability back; otherwise they stay unbreakable after removal. Untick "Counts as indoors" or take the reader back as well; otherwise a vanilla garage door may keep counting as wall while open after removal.
 [*] Also dismantle Knox Pass barriers, roll-up doors and gates, as they may not display or work after removal. Fences simply disappear after removal: they can't be seen and no longer block anyone; dismantle them first if you want the materials back.
 [*] Take sensor modules out of Map Watches too; after removal they can't be taken out and keep the slot taken.
 [*] Tags in cars and all other Knox Pass items disappear.

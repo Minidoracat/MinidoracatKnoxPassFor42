@@ -187,7 +187,7 @@ function L.touchModule(rec, serial, player)
     if m then m.by, m.last = player:getUsername(), getGameTime():getWorldAgeHours() end
 end
 
--- 這扇門登記了幾項（車與模組合計，上限 Server.lua MAX_PASSES）
+-- 這扇門登記了幾項（車與模組合計，上限 Server.lua MAX_TAGS）
 function L.passCount(rec)
     local n = 0
     for _ in pairs(rec.tags) do n = n + 1 end

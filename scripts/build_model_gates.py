@@ -380,13 +380,13 @@ def recipe(kind: Kind, variant, width: int) -> tuple[dict, list[str]]:
 def _recipe(kind: Kind, variant, width: int) -> tuple[dict, list[str]]:
     if kind.key == "barrier2":
         n = {6: 1, 9: 1.5}[width]
-        return ({"timedAction": "BuildWoodenStructureMedium", "time": {6: 250, 9: 350}[width], "category": "Furniture",
+        return ({"timedAction": "BuildWoodenStructureMedium", "time": {6: 250, 9: 350}[width], "category": "KnoxPassGates",
                  "Tags": "Furniture"},
                 [SCREWDRIVER, _item(1, "MinidoracatKnoxPass.BoomBarrierKit"), _item(round(4 * n), "Base.MetalPipe"),
                  _item(round(2 * n), "Base.SheetMetal"), _item(2, "Base.Wire")])
     if kind.key == "roll2f":
         time, torch, rods, sheet, pipe, hinge = ROLL_ONE_STORY[width]
-        return ({"timedAction": "BuildWallMetal", "time": time * 3 // 2, "category": "Welding",
+        return ({"timedAction": "BuildWallMetal", "time": time * 3 // 2, "category": "KnoxPassGates",
                  "SkillRequired": "MetalWelding:4", "xpAward": f"MetalWelding:{time * 3 // 20}"},
                 [_item(torch * 2, "Base.BlowTorch", True), _item(rods * 2, "Base.WeldingRods", True),
                  _item(sheet * 2, "Base.SheetMetal"), _item(pipe * 2, "Base.MetalPipe"), _item(hinge * 2, "Base.Hinge")])
@@ -394,13 +394,13 @@ def _recipe(kind: Kind, variant, width: int) -> tuple[dict, list[str]]:
         look, s, half = variant[:-1], max(1, round(width / 3)), kind.story == 1
         n = lambda q: q * s // (2 if half else 1)  # noqa: E731
         if look == "D":
-            return ({"timedAction": "BuildWallHammer", "time": n(450), "category": "Carpentry",
+            return ({"timedAction": "BuildWallHammer", "time": n(450), "category": "KnoxPassGates",
                      "SkillRequired": f"Woodwork:{4 if half else 5}", "xpAward": f"Woodwork:{n(450) // 10}"},
                     [HAMMER, _item(n(12), "Base.Plank"), _item(n(16), "Base.Nails"), _item(n(2), "Base.MetalBar")])
         wire = [_item(n(4), "Base.Wire")]
         extra = {"A": wire, "B": [_item(n(4), "Base.SheetMetal")], "C": [], "F": wire,
                  "G": wire + [_item(n(2), "Base.BarbedWire")]}[look]
-        return ({"timedAction": "BuildWallMetal", "time": n(450), "category": "Welding",
+        return ({"timedAction": "BuildWallMetal", "time": n(450), "category": "KnoxPassGates",
                  "SkillRequired": f"MetalWelding:{4 if half else 5}", "xpAward": f"MetalWelding:{n(450) // 10}"},
                 [_item(n(10), "Base.BlowTorch", True), _item(n(10), "Base.WeldingRods", True),
                  _item(n(12 if look in "CF" else 8), "Base.MetalPipe"), _item(n(2), "Base.MetalBar")] + extra)
@@ -409,15 +409,15 @@ def _recipe(kind: Kind, variant, width: int) -> tuple[dict, list[str]]:
     xp = time // 10
     if variant in ("A", "B", "C"):
         extra = {"A": [_item(4 * s, "Base.Wire")], "B": [_item(4 * s, "Base.SheetMetal")], "C": []}[variant]
-        return ({"timedAction": "BuildWallMetal", "time": time, "category": "Welding",
+        return ({"timedAction": "BuildWallMetal", "time": time, "category": "KnoxPassGates",
                  "SkillRequired": "MetalWelding:5", "xpAward": f"MetalWelding:{xp}"},
                 [_item(10 * s, "Base.BlowTorch", True), _item(10 * s, "Base.WeldingRods", True),
                  _item((12 if variant == "C" else 8) * s, "Base.MetalPipe"), _item(2 * s, "Base.Hinge")] + extra)
     if variant == "D":
-        return ({"timedAction": "BuildWallHammer", "time": time, "category": "Carpentry",
+        return ({"timedAction": "BuildWallHammer", "time": time, "category": "KnoxPassGates",
                  "SkillRequired": "Woodwork:5", "xpAward": f"Woodwork:{xp}"},
                 [HAMMER, _item(12 * s, "Base.Plank"), _item(16 * s, "Base.Nails"), _item(2 * s, "Base.Hinge")])
-    return ({"timedAction": "BuildWallHammer", "time": time, "category": "Carpentry",
+    return ({"timedAction": "BuildWallHammer", "time": time, "category": "KnoxPassGates",
              "SkillRequired": "Woodwork:5;MetalWelding:2", "xpAward": f"Woodwork:{xp};MetalWelding:{5 * s * 2}"},
             [HAMMER, _item(2 * s, "Base.BlowTorch", True), _item(2 * s, "Base.WeldingRods", True),
              _item(16 * s, "Base.Plank"), _item(16 * s, "Base.Nails"), _item(2 * s, "Base.Hinge"),
@@ -436,37 +436,37 @@ def display_key(kind: Kind, variant, width: int) -> str:
 # for the recipe names). language -> (sentence, one / two story, stows left / right, looks in SLIDE_NAME_LOOKS order)
 TRANSLATE = MEDIA / "lua" / "shared" / "Translate"
 SLIDE_NAME_LOOKS = ("A", "B", "C", "D", "F", "G", "ABlack")
-_ES = ("Portón corredizo de {story} ({look}, {width} de ancho, abre a la {side})", ("un piso", "dos pisos"),
+_ES = ("Portón corredizo de {story}, {width} de ancho, abre a la {side} ({look})", ("un piso", "dos pisos"),
        ("izquierda", "derecha"), ("malla metálica", "chapa de acero", "barrotes de hierro", "tablones de madera",
                                   "amarillo industrial", "malla con alambre de púas", "malla metálica negra"))
-_PT = ("Portão de Correr de {story} ({look}, {width} de largura, abre para a {side})", ("Um Andar", "Dois Andares"),
+_PT = ("Portão de Correr de {story}, {width} de largura, abre para a {side} ({look})", ("Um Andar", "Dois Andares"),
        ("esquerda", "direita"), ("Tela de Arame", "Chapa de Aço", "Barras de Ferro", "Tábuas de Madeira",
                                  "Amarelo Industrial", "Tela com Arame Farpado", "Tela de Arame Preta"))
 SLIDE_NAMES = {
     "AR": _ES, "ES": _ES, "ES_CL": _ES, "ES_MX": _ES, "PT": _PT, "PTBR": _PT,
-    "CH": ("{story}滑動大門（{look}，{width} 格寬，往{side}收）", ("一層樓", "兩層樓"), ("左", "右"),
+    "CH": ("{story}滑動大門 {width} 格寬，往{side}收（{look}）", ("一層樓", "兩層樓"), ("左", "右"),
            ("鐵網", "鋼板", "鐵欄杆", "木板", "工業黃", "帶刺鐵絲網", "黑色鐵網")),
-    "CN": ("{story}滑动大门（{look}，{width} 格宽，往{side}收）", ("一层楼", "两层楼"), ("左", "右"),
+    "CN": ("{story}滑动大门 {width} 格宽，往{side}收（{look}）", ("一层楼", "两层楼"), ("左", "右"),
            ("铁网", "钢板", "铁栏杆", "木板", "工业黄", "带刺铁丝网", "黑色铁网")),
-    "DE": ("{story} Schiebetor ({look}, {width} breit, öffnet nach {side})", ("Einstöckiges", "Zweistöckiges"),
+    "DE": ("{story} Schiebetor, {width} breit, öffnet nach {side} ({look})", ("Einstöckiges", "Zweistöckiges"),
            ("links", "rechts"), ("Maschendraht", "Stahlblech", "Eisenstäbe", "Holzbretter", "Industriegelb",
                                  "Maschendraht mit Stacheldraht", "Maschendraht in Schwarz")),
-    "EN": ("{story} Sliding Gate ({look}, {width} wide, opens {side})", ("One-Story", "Two-Story"), ("left", "right"),
+    "EN": ("{story} Sliding Gate, {width} wide, opens {side} ({look})", ("One-Story", "Two-Story"), ("left", "right"),
            ("Chain-link", "Steel Plate", "Iron Bars", "Wooden Planks", "Industrial Yellow", "Barbed Wire", "Black Chain-link")),
-    "FR": ("Portail coulissant (hauteur {story}, {look}, largeur {width}, ouverture à {side})", ("1 étage", "2 étages"),
+    "FR": ("Portail coulissant {story}, largeur {width}, ouverture à {side} ({look})", ("1 étage", "2 étages"),
            ("gauche", "droite"), ("grillage", "tôle d'acier", "barreaux de fer", "planches de bois", "jaune industriel",
                                   "grillage barbelé", "grillage noir")),
-    "JP": ("{story}スライドゲート（{look}・{width} マス幅・{side}開き）", ("1 階建て", "2 階建て"), ("左", "右"),
+    "JP": ("{story}スライドゲート {width} マス幅・{side}開き（{look}）", ("1 階建て", "2 階建て"), ("左", "右"),
            ("金網", "鋼板", "鉄柵", "木の板", "工業用イエロー", "有刺鉄線", "ブラックの金網")),
-    "KO": ("{story} 높이의 미닫이 대문 ({look}, 폭 {width}, {side}으로 열림)", ("1층", "2층"), ("왼쪽", "오른쪽"),
+    "KO": ("{story} 높이의 미닫이 대문, 폭 {width}, {side}으로 열림 ({look})", ("1층", "2층"), ("왼쪽", "오른쪽"),
            ("철망", "강철판", "쇠창살", "나무 판자", "산업용 노란색", "가시철조망", "검은색 철망")),
-    "PL": ("{story} brama przesuwna ({look}, szer. {width}, otwiera się w {side})", ("Parterowa", "Piętrowa"),
+    "PL": ("{story} brama przesuwna, szer. {width}, otwiera się w {side} ({look})", ("Parterowa", "Piętrowa"),
            ("lewo", "prawo"), ("siatka", "blacha stalowa", "żelazne pręty", "deski", "żółć przemysłowa",
                                "siatka z drutem kolczastym", "czarna siatka")),
-    "RU": ("{story} откатные ворота ({look}, ширина {width}, открываются {side})", ("Одноэтажные", "Двухэтажные"),
+    "RU": ("{story} откатные ворота, ширина {width}, открываются {side} ({look})", ("Одноэтажные", "Двухэтажные"),
            ("влево", "вправо"), ("сетка-рабица", "стальной лист", "железные прутья", "доски", "промышленные жёлтые",
                                  "сетка с колючей проволокой", "чёрная сетка-рабица")),
-    "TR": ("{story} Sürgülü Kapı ({look}, {width} kare genişliğinde, {side} açılır)", ("Tek Katlı", "İki Katlı"),
+    "TR": ("{story} Sürgülü Kapı, {width} kare genişliğinde, {side} açılır ({look})", ("Tek Katlı", "İki Katlı"),
            ("sola", "sağa"), ("Tel Örgü", "Çelik Levha", "Demir Parmaklık", "Ahşap Kalas", "Endüstriyel Sarı",
                               "Dikenli Tel", "Siyah Tel Örgü")),
 }

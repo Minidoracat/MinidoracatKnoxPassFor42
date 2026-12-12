@@ -154,7 +154,7 @@ function KP.onPartCreate(_, part)
 end
 
 -- 充電。引擎只在 server／SP、而且車有人駕駛、引擎運轉或維修面板開著時呼叫零件 update
--- （VehicleParts.java:370-409、BaseVehicle.java:3540-3544），停著沒人的車不充電。
+-- （VehicleParts.java:370-409、BaseVehicle.java:3540-3544；只有乘客不算），停著、沒人駕駛、也沒開維修面板的車不充電。
 -- stream-in 後第一次呼叫會帶整段離線時間，單次最多算 5 分鐘
 function KP.onPartUpdate(vehicle, part, elapsedMinutes)
     if isClient() then return end

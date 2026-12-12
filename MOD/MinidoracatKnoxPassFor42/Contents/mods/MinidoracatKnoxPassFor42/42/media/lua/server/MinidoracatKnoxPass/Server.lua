@@ -1,6 +1,6 @@
 -- 伺服器指令：client 只送意圖（sendClientCommand），這裡重查一切再改世界。
--- 指令：install、uninstall、dismantle、register、unregister、lock、settings、managers、findPlayers、open、close、query、recolor、
--- recolorReader、battery。回覆：state（只給能管理這扇門的人）、players（共同管理者候選）、result。
+-- 指令：install、uninstall、dismantle、register、unregister、lock、settings、managers、findPlayers、open、close、query、summary、
+-- recolor、recolorReader、battery。回覆：state（只給能管理這扇門的人）、summary（拆除確認用的登記數）、players（共同管理者候選）、result。
 -- SP 的 sendServerCommand 是 no-op（LuaManager.java:8888-8906），回覆直接交給 client 的接收函式（家族 VM 同做法）。
 if isClient() then return end
 require "MinidoracatKnoxPass/Core"
@@ -31,10 +31,19 @@ local function reply(player, command, payload)
     end
 end
 
-local function result(player, command, ok, why, key)
-    reply(player, "result", { cmd = command, ok = ok, why = why, key = key })
+local function result(player, command, ok, ...)
+    local why, key, extra = ...
+    local payload = { cmd = command, ok = ok, why = why, key = key }
+    if type(extra) == "table" then
+        for k, v in pairs(extra) do payload[k] = v end
+    end
+    reply(player, "result", payload)
 end
 KP.reply = reply   -- Sensor.lua 推送已授權大門也走這裡
+
+-- 失敗回覆帶回的 key／seq：key 限字串、seq 限整數，不接表
+local function keyOf(args) return type(args.key) == "string" and args.key or nil end
+local function seqOf(args) return KP.isInt(args.seq) and args.seq or nil end
 
 -- 原版零件安裝／拆下完成時由伺服器呼叫（vehicle_knoxpass_parts.txt 的 complete；ISInstallVehiclePart.lua:95-98、
 -- ISUninstallVehiclePart.lua:65-67）：感應盒換車，它登記的每一扇門立刻改記新車；拆下來記成未裝在車上（script 留空）。
@@ -342,23 +351,29 @@ local function buildState(player, key, rec)
         state.indoorCut = KP.gateKind(anchor) ~= nil
     end
     local now = getGameTime():getWorldAgeHours()
-    local near = {}
+    local near, nearNoTag = {}, 0
     state.nearby = {}
     for _, v in ipairs(nearbyVehicles(rec)) do
-        local tag = KP.vehicleTag(v)
-        if tag then
-            local id = tag:getID()
-            local charge = math.floor(KP.charge(tag) * 100 + 0.5)
-            near[id] = charge
-            -- 感應盒可以換車（登記跟著物品 ID 走）：登記清單顯示最後一次看到它時的車，在這裡看到就跟著改
-            if rec.tags[id] then rec.tags[id].script = v:getScriptName() end
-            state.nearby[#state.nearby + 1] = {
-                vid = v:getId(), serial = KP.serial(id), script = v:getScriptName(), charge = charge,
-                dist = gateDist(v, rec),
-                registered = rec.tags[id] ~= nil,
-            }
+        -- 只算車心真的在 REGISTER_RANGE 內的車（和 registerOne 同條件），避免車頭壓到邊界卻登記不到
+        if nearForRegister(v, rec) then
+            local tag, part = KP.vehicleTag(v)
+            if tag then
+                local id = tag:getID()
+                local charge = math.floor(KP.charge(tag) * 100 + 0.5)
+                near[id] = charge
+                -- 感應盒可以換車（登記跟著物品 ID 走）：登記清單顯示最後一次看到它時的車，在這裡看到就跟著改
+                if rec.tags[id] then rec.tags[id].script = v:getScriptName() end
+                state.nearby[#state.nearby + 1] = {
+                    vid = v:getId(), tag = id, serial = KP.serial(id), script = v:getScriptName(), charge = charge,
+                    dist = gateDist(v, rec),
+                    registered = rec.tags[id] ~= nil,
+                }
+            elseif part then   -- 只算裝得了感應盒的車：自行車、拖車、殘骸沒有零件槽（Parts.lua 跳過沒電瓶的車型）
+                nearNoTag = nearNoTag + 1
+            end
         end
     end
+    state.nearNoTag = nearNoTag
     state.tags = {}
     for id, info in pairs(rec.tags) do
         state.tags[#state.tags + 1] = {
@@ -367,7 +382,8 @@ local function buildState(player, key, rec)
         }
     end
     -- 手錶模組：正戴著它的線上玩家只給名字，不給位置；沒人戴時寫上次是誰、何時從這扇門通過。
-    -- 附近＝15 格內戴著模組、這扇門還沒登記的人（active＝錶有電、槽位有效，現在就能用）
+    -- 附近＝15 格內戴著模組、這扇門還沒登記的人（active＝錶有電、槽位有效，現在就能用）；
+    -- 附近已登記的只回彙總數字 nearDoneMods（附近頁空狀態用，不洩漏穿戴者名字或位置）
     local wearing = wearers()
     state.mods = {}
     for s, info in pairs(rec.mods or {}) do
@@ -375,13 +391,19 @@ local function buildState(player, key, rec)
         state.mods[#state.mods + 1] = { id = s, serial = KP.serial(s), wearer = p and p:getUsername() or nil,
             lastBy = info.by, lastHours = info.last and (now - info.last) or nil }
     end
+    local nearDoneMods = 0
     state.nearMods = {}
     for s, p in pairs(wearing) do
-        if not (rec.mods and rec.mods[s]) and nearForRegister(p, rec) then
-            state.nearMods[#state.nearMods + 1] = { id = s, serial = KP.serial(s), name = p:getUsername(),
-                dist = gateDist(p, rec), active = KP.watchSerial(p) == s }
+        if nearForRegister(p, rec) then
+            if rec.mods and rec.mods[s] then
+                nearDoneMods = nearDoneMods + 1
+            else
+                state.nearMods[#state.nearMods + 1] = { id = s, serial = KP.serial(s), name = p:getUsername(),
+                    dist = gateDist(p, rec), active = KP.watchSerial(p) == s }
+            end
         end
     end
+    state.nearDoneMods = nearDoneMods
     return state
 end
 
@@ -453,6 +475,11 @@ function H.uninstall(player, args)
     end
     if rec.builtin then return result(player, cmd, false, "BuiltIn", args.key) end
     if not KP.screwdriverOf(player) then return result(player, cmd, false, "NeedScrewdriver", args.key) end
+    -- 確認框核對：帶 expect 時須等於目前帳本登記總數，避免確認期間有人增減登記造成誤清
+    if args.expect ~= nil then
+        if not KP.isInt(args.expect) or args.expect < 0 then return result(player, cmd, false, "BadArgs", args.key) end
+        if L.passCount(rec) ~= args.expect then return result(player, cmd, false, "PassesChanged", args.key) end
+    end
     local adapter, anchor = S.find(rec)
     if adapter == nil then return result(player, cmd, false, "NotLoaded", args.key) end   -- 門不見了（false）照舊拆
     if adapter then
@@ -530,6 +557,13 @@ function H.dismantle(player, args)
     end
     local tool, why = KP.dismantleTool(player, target)
     if not tool then return result(player, cmd, false, why, key) end
+    -- 確認框核對：bare＝true（無讀頭確認框）但現在有帳本紀錄時中止回 PassesChanged；帶 expect 時須等於目前登記數；舊呼叫兩者皆不帶，照舊
+    if args.bare ~= nil and type(args.bare) ~= "boolean" then return result(player, cmd, false, "BadArgs", key) end
+    if args.bare == true and rec ~= nil then return result(player, cmd, false, "PassesChanged", key) end
+    if args.expect ~= nil then
+        if not KP.isInt(args.expect) or args.expect < 0 then return result(player, cmd, false, "BadArgs", key) end
+        if (rec and L.passCount(rec) or 0) ~= args.expect then return result(player, cmd, false, "PassesChanged", key) end
+    end
     if tool:getFullType() == "Base.BlowTorch" then tool:UseAndSync() end
     local drops = {}
     for fullType, v in pairs(materials or {}) do
@@ -564,13 +598,15 @@ local function idsOf(ids, valid)
     return batchOf(ids, valid)
 end
 
--- 登記一台：回傳 true（added＝這次新加）或 false, 原因。count＝這扇門目前登記了幾項
-local function registerOne(key, rec, vid, count)
+-- 登記一台：回傳 true（added＝這次新加）或 false, 原因。count＝這扇門目前登記了幾項；
+-- want（選用）＝客戶端勾選當下看到的感應盒 ID，與車上現物不同回 TagChanged
+local function registerOne(key, rec, vid, count, want)
     local v = getVehicleById(vid)
     if not v or not nearForRegister(v, rec) then return false, "VehicleTooFar" end
     local tag = KP.vehicleTag(v)
     if not tag then return false, "NoTag" end
     local id = tag:getID()
+    if want and id ~= want then return false, "TagChanged" end
     if rec.tags[id] then return true end   -- 已登記的再登記一次算成功，不受上限影響
     if count >= MAX_TAGS then return false, "TooMany" end
     L.addTag(key, rec, id, { serial = KP.serial(id), script = v:getScriptName(), at = getGameTime():getWorldAgeHours() })
@@ -587,15 +623,18 @@ local function registerModule(key, rec, serial, wearing, count)
     return true, nil, true
 end
 
--- 整批登記（vehicleIds 車、modIds 手錶模組序號，至少一項）：一個指令處理整批，頻率限制只算一次、state 只回一次。
--- 逐項檢查距離、感應盒與上限（車與模組合計），回覆帶 done＝成功幾項、failed＝沒成功幾項、why＝第一個沒成功的原因
+-- 整批登記（vehicleIds 車、tagIds 選用平行陣列核對車上感應盒 ID、modIds 手錶模組序號，至少一項）：
+-- 一個指令處理整批，頻率限制只算一次、state 只回一次。逐項檢查距離、感應盒（有送 tagIds 時核對現物）與上限
+-- （車與模組合計），回覆帶 done＝成功幾項、failed＝沒成功幾項、why＝第一個沒成功的原因
 function H.register(player, args)
     local cmd = "register"
     local rec, why = gateFor(player, args)
-    if not rec then return result(player, cmd, false, why) end
+    if not rec then return result(player, cmd, false, why, keyOf(args)) end
     if not canManage(player, rec) then return result(player, cmd, false, "NotOwner", args.key) end
     local vids, mids = idsOf(args.vehicleIds, vehicleIdOk), idsOf(args.modIds, serialOk)
-    if not (vids and mids) or #vids + #mids == 0 or #vids + #mids > MAX_BATCH then
+    local tids = args.tagIds ~= nil and batchOf(args.tagIds, KP.isInt) or nil
+    if not (vids and mids) or #vids + #mids == 0 or #vids + #mids > MAX_BATCH
+        or (args.tagIds ~= nil and (not tids or #tids ~= #vids)) then
         return result(player, cmd, false, "BadArgs", args.key)
     end
     local count = L.passCount(rec)
@@ -608,10 +647,10 @@ function H.register(player, args)
             failed, first = failed + 1, first or reason
         end
     end
-    for i = 1, #vids do tally(registerOne(args.key, rec, vids[i], count)) end
+    for i = 1, #vids do tally(registerOne(args.key, rec, vids[i], count, tids and tids[i])) end
     local wearing = #mids > 0 and wearers() or nil
     for i = 1, #mids do tally(registerModule(args.key, rec, mids[i], wearing, count)) end
-    reply(player, "result", { cmd = cmd, ok = done > 0, why = first, key = args.key, done = done, failed = failed })
+    reply(player, "result", { cmd = cmd, ok = done > 0, why = first, key = args.key, done = done, failed = failed, trigger = rec.trigger })
     KP.sendState(player, args.key)
 end
 
@@ -619,7 +658,7 @@ end
 function H.unregister(player, args)
     local cmd = "unregister"
     local rec, why = gateFor(player, args)
-    if not rec then return result(player, cmd, false, why) end
+    if not rec then return result(player, cmd, false, why, keyOf(args)) end
     if not canManage(player, rec) then return result(player, cmd, false, "NotOwner", args.key) end
     local tids, mids = idsOf(args.tagIds, KP.isInt), idsOf(args.modIds, serialOk)
     if not (tids and mids) or #tids + #mids == 0 or #tids + #mids > MAX_BATCH then
@@ -645,7 +684,7 @@ end
 function H.lock(player, args)
     local cmd = "lock"
     local rec, why = gateFor(player, args)
-    if not rec then return result(player, cmd, false, why) end
+    if not rec then return result(player, cmd, false, why, keyOf(args)) end
     if not canManage(player, rec) then return result(player, cmd, false, "NotOwner", args.key) end
     local adapter, anchor = S.find(rec)
     if adapter == nil then return result(player, cmd, false, "NotLoaded", args.key) end
@@ -856,14 +895,29 @@ function H.close(player, args)
 end
 
 -- 查詢失敗也帶 key：管理視窗據此顯示原因並重讀（Window.lua Win.onResult）
-local function keyOf(args) return type(args.key) == "string" and args.key or nil end
-
 function H.query(player, args)
     local rec, why = gateFor(player, args)
     if not rec then return result(player, "query", false, why, keyOf(args)) end
     -- 沒有管理權：只回 NotOwner，不送這扇門的任何設定（管理視窗收到就關掉，Window.lua Win.onResult）
     if not canManage(player, rec) then return result(player, "query", false, "NotOwner", args.key) end
     KP.sendState(player, args.key)
+end
+
+-- 拆除確認框用的登記總數（右鍵「拆下讀頭」「拆除整座」與管理視窗「拆下讀頭」時送出，Client.lua C.confirmRemove）：
+-- 不查距離：玩家可能在遠處對大門按右鍵，角色走過去之前確認框就要寫出會清除幾項登記；
+-- 只回傳總數、不給明細，不把數字寫進錨點 modData（避免公開給非擁有者）。
+-- 只給能拆的人（擁有者與管理員，同 H.uninstall／H.dismantle），共同管理者與其他人一律回 OwnerOnly。
+-- 成功與失敗都原樣帶回客戶端的 seq，讓客戶端配對最新一次點擊
+function H.summary(player, args)
+    local cmd = "summary"
+    local key = keyOf(args)
+    local seq = seqOf(args)
+    local extra = seq and { seq = seq } or nil
+    if not key then return result(player, cmd, false, "BadArgs", nil, extra) end
+    local rec = L.get(key)
+    if not rec then return result(player, cmd, false, "NoReader", key, extra) end
+    if not ownerOrAdmin(player, rec) then return result(player, cmd, false, "OwnerOnly", key, extra) end
+    reply(player, "summary", { key = key, passes = L.passCount(rec), seq = seq })
 end
 
 -- 讀頭的汽車電瓶（使用者 2026-11-12）：itemId＝身上那顆電瓶的物品 ID＝裝上，沒帶＝取下。能管理這扇門的人、站在門邊、
@@ -1030,11 +1084,13 @@ local function onClientCommand(module, command, player, args)
     if module ~= KP.MODULE then return end
     local handler = H[command]
     if not handler or not player or type(args) ~= "table" then return end
-    if limited(player) then return result(player, command, false, "RateLimited", keyOf(args)) end
+    local seq = command == "summary" and seqOf(args) or nil
+    local extra = seq and { seq = seq } or nil
+    if limited(player) then return result(player, command, false, "RateLimited", keyOf(args), extra) end
     local ok, err = pcall(handler, player, args)
     if not ok then
         KP.log("command " .. tostring(command) .. " failed: " .. tostring(err))
-        result(player, command, false, "Error", keyOf(args))
+        result(player, command, false, "Error", keyOf(args), extra)
     end
 end
 

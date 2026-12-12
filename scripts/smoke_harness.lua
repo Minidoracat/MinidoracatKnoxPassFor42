@@ -79,6 +79,7 @@ function isClient() return MODE == "client" end
 function getDebug() return false end
 function writeLog(_, text) logLines[#logLines + 1] = text end
 function getText(key) return key end
+function getTextOrNull() return nil end
 
 local handlers = {}
 Events = setmetatable({}, {
@@ -2393,12 +2394,19 @@ local function scenarioCommands()
     _, st = cmd(owner, "query", { key = key })
     check(st and st.ownerOrAdmin == true and type(st.tags) == "table" and st.manager == nil, "擁有者查詢拿到完整狀態")
 
-    -- 距離
+    -- 距離（同時驗 C1／C2：H.lock 與 H.register 的 gateFor 失敗帶回 key）
     owner._y = 104.5
     check(cmd(owner, "query", { key = key }).why == "TooFar", "擁有者離門太遠回 TooFar")
+    local rRegFar = cmd(owner, "register", { key = key, vehicleIds = { 1 } })
+    check(rRegFar.why == "TooFar" and rRegFar.key == key, "H.register gateFor 失敗（TooFar）帶回 args.key")
     owner._y, owner._z = 102.5, 1
-    check(cmd(owner, "lock", { key = key, on = true }).why == "TooFar", "不同樓層回 TooFar")
+    local rLockFar = cmd(owner, "lock", { key = key, on = true })
+    check(rLockFar.why == "TooFar" and rLockFar.key == key, "H.lock gateFor 失敗（TooFar）帶回 args.key")
     owner._z = 0
+    local rRegMiss = cmd(owner, "register", { key = "999,999,0N", vehicleIds = { 1 } })
+    check(rRegMiss.why == "NoReader" and rRegMiss.key == "999,999,0N", "H.register NoReader 帶回 args.key")
+    local rLockMiss = cmd(owner, "lock", { key = "999,999,0N", on = true })
+    check(rLockMiss.why == "NoReader" and rLockMiss.key == "999,999,0N", "H.lock NoReader 帶回 args.key")
 
     -- 登記：一個指令整批（Server.lua H.register），逐台檢查距離、感應盒與上限；回覆帶成功／沒成功台數與第一個原因。
     -- 擁有者接著連送十幾個指令：先讓頻率限制（10 秒 20 個）開新視窗，免得後面的步行開門被 RateLimited 擋掉
@@ -2407,10 +2415,98 @@ local function scenarioCommands()
     local vNear = makeVehicle(cx, cy + 10, { tag = 0.5 })
     local vFar = makeVehicle(cx, cy + 20, { tag = 0.5 })
     local vBare = makeVehicle(cx + 3, cy + 5)
+    local vNoSlot = makeVehicle(cx + 4, cy + 5)   -- 拖車、殘骸：車型沒有感應盒零件槽
+    vNoSlot._parts.KnoxPassTag = nil
     local function reg(p, ids) return cmd(p, "register", { key = key, vehicleIds = ids }) end
     res, st = reg(owner, { vNear:getId() })
     check(res.ok == true and res.done == 1 and res.failed == 0 and r.tags[vNear._parts.KnoxPassTag._item:getID()] ~= nil
         and st and st.maxTags == 64, "登記 15 格內裝著感應盒的車（state 帶上限 64）")
+    do   -- state.nearby[].tag、state.nearNoTag 與 register.tagIds 核對（換盒防呆）
+        local wantNearTag = vNear._parts.KnoxPassTag._item:getID()
+        local foundNear = nil
+        for _, row in ipairs(st and st.nearby or {}) do
+            if row.vid == vNear:getId() then foundNear = row end
+        end
+        check(foundNear ~= nil and foundNear.tag == wantNearTag and foundNear.id == nil,
+            "state.nearby 列帶 tag＝感應盒物品 ID（且不叫 id）")
+        check(st and st.nearNoTag == 2,
+            "state.nearNoTag＝15 格內有零件槽但沒裝感應盒的車數（v0 與 vBare 共 2 台；沒有零件槽的 vNoSlot 不算）")
+        for i, v in ipairs(W.vehicles) do
+            if v == vNoSlot then table.remove(W.vehicles, i) break end
+        end
+
+        nowMs = nowMs + 10001
+        local vTagOk = makeVehicle(cx + 2, cy + 6, { tag = 0.5 })
+        local okTagId = vTagOk._parts.KnoxPassTag._item:getID()
+        local rOk = cmd(owner, "register", { key = key, vehicleIds = { vTagOk:getId() }, tagIds = { okTagId } })
+        check(rOk.ok == true and rOk.done == 1 and rOk.failed == 0 and r.tags[okTagId] ~= nil,
+            "帶正確 tagIds 成功登記")
+        KP.Ledger.removeTag(key, r, okTagId)
+
+        -- 換盒被拒：記下原本盒 ID，換進另一顆後送舊 ID，要回 TagChanged 且新盒不在帳本
+        local vSwap = makeVehicle(cx - 2, cy + 6, { tag = 0.5 })
+        local vAlt = makeVehicle(cx - 2, cy + 25, { tag = 0.5 })
+        local oldId = vSwap._parts.KnoxPassTag._item:getID()
+        vSwap._parts.KnoxPassTag._item = vAlt._parts.KnoxPassTag._item
+        vAlt._parts.KnoxPassTag._item = nil
+        local newId = vSwap._parts.KnoxPassTag._item:getID()
+        local rSwap = cmd(owner, "register", { key = key, vehicleIds = { vSwap:getId() }, tagIds = { oldId } })
+        check(rSwap.ok == false and rSwap.done == 0 and rSwap.failed == 1 and rSwap.why == "TagChanged"
+            and r.tags[newId] == nil and r.tags[oldId] == nil,
+            "換盒後送舊 tagIds 回 TagChanged，新舊感應盒皆不入帳本")
+
+        -- A8：車頭壓在 15 格邊界內、車心在 15.5 格外（不計入 nearby 也不計入 nearNoTag）
+        local bx, by = math.floor(cx), math.floor(cy) + 15
+        local vNoseTag = makeVehicle(cx, cy + 17, { tag = 0.5 })
+        vNoseTag._cover = { [bx .. "," .. by .. ",0"] = true }
+        local vNoseBare = makeVehicle(cx + 1, cy + 17)
+        vNoseBare._cover = { [(bx + 1) .. "," .. by .. ",0"] = true }
+        local _, stEdge = cmd(owner, "query", { key = key })
+        local noseListed = false
+        for _, row in ipairs(stEdge and stEdge.nearby or {}) do
+            if row.vid == vNoseTag:getId() then noseListed = true end
+        end
+        check(not noseListed and stEdge and stEdge.nearNoTag == 2,
+            "A8：車頭壓在 15 格內、車心在外的車不列進 nearby 也不計入 nearNoTag")
+        vNoseTag._cover, vNoseBare._cover = nil, nil
+        moveCar(vNoseTag, cx, cy + 40)
+        moveCar(vNoseBare, cx + 1, cy + 40)
+
+        -- D1：兩台車同批，第一台換過盒、第二台沒換：只有第二台入帳、第一台新舊兩顆都不入帳
+        local vKeep = makeVehicle(cx + 4, cy + 6, { tag = 0.5 })
+        local keepId = vKeep._parts.KnoxPassTag._item:getID()
+        local rBatch = cmd(owner, "register", {
+            key = key,
+            vehicleIds = { vSwap:getId(), vKeep:getId() },
+            tagIds = { oldId, keepId },
+        })
+        check(rBatch.ok == true and rBatch.done == 1 and rBatch.failed == 1 and rBatch.why == "TagChanged"
+            and r.tags[keepId] ~= nil and r.tags[newId] == nil and r.tags[oldId] == nil,
+            "D1 兩台同批：第一台換盒拒收（新舊皆不入帳）、第二台正常入帳、done/failed/why 正確")
+        check(rBatch.trigger == nil, "B2 一般門登記回覆 trigger 為 nil")
+        KP.Ledger.removeTag(key, r, keepId)
+        -- B2：閃燈門登記回覆帶 trigger == "flash"
+        r.trigger = "flash"
+        local rFlash = cmd(owner, "register", { key = key, vehicleIds = { vKeep:getId() }, tagIds = { keepId } })
+        check(rFlash.ok == true and rFlash.done == 1 and rFlash.trigger == "flash",
+            "B2 閃燈門登記回覆帶 trigger == 'flash'")
+        KP.Ledger.removeTag(key, r, keepId)
+        r.trigger = nil
+        moveCar(vKeep, cx + 4, cy + 40)
+
+        -- tagIds 參數邊界
+        check(cmd(owner, "register", { key = key, vehicleIds = { vNear:getId(), vTagOk:getId() }, tagIds = { wantNearTag } }).why == "BadArgs",
+            "tagIds 長度與 vehicleIds 不符回 BadArgs")
+        check(cmd(owner, "register", { key = key, vehicleIds = { vNear:getId() }, tagIds = { tostring(wantNearTag) } }).why == "BadArgs",
+            "tagIds 含字串回 BadArgs")
+        check(cmd(owner, "register", { key = key, vehicleIds = { vNear:getId() }, tagIds = { 1.5 } }).why == "BadArgs",
+            "tagIds 含非整數回 BadArgs")
+        check(cmd(owner, "register", { key = key, vehicleIds = { vNear:getId() }, tagIds = {} }).why == "BadArgs",
+            "tagIds 空表回 BadArgs")
+        moveCar(vTagOk, cx + 2, cy + 40)
+        moveCar(vSwap, cx - 2, cy + 40)
+        nowMs = nowMs + 10001
+    end
     res = reg(owner, { vFar:getId(), vBare:getId() })
     check(res.ok == false and res.done == 0 and res.failed == 2 and res.why == "VehicleTooFar",
         "整批都沒登記：ok＝false，why＝第一台的原因（車太遠在前）")
@@ -3387,11 +3483,11 @@ local function buildBarrier(x, y, face, builder)
     return made
 end
 local function present(o) return o._square ~= nil end
--- 右鍵 Knox Pass「拆除整座」（Server.lua H.dismantle）：玩家站到 obj 那格（at＝false 時站在原地）送指令，送完站回原位
-local function dismantle(player, obj, at)
+-- 右鍵 Knox Pass「拆除整座」（Server.lua H.dismantle）：玩家站到 obj 那格（at＝false 時站在原地）送指令，送完站回原位；選用 expect＝確認框登記數
+local function dismantle(player, obj, at, expect, bare)
     local x, y, sq = player._x, player._y, obj._square
     if at ~= false then player._x, player._y = sq._x + 0.5, sq._y + 0.5 end
-    local res = cmd(player, "dismantle", { x = sq._x, y = sq._y, z = sq._z, index = obj:getObjectIndex() })
+    local res = cmd(player, "dismantle", { x = sq._x, y = sq._y, z = sq._z, index = obj:getObjectIndex(), expect = expect, bare = bare })
     player._x, player._y = x, y
     return res
 end
@@ -3699,7 +3795,9 @@ local function scenarioDriveWarn()
     local pairL, pairR = gate(200), gate(202)   -- 並排、都沒登記：一次開過去只該跳一則
     assert(loadfile(MEDIA .. "/client/MinidoracatKnoxPass/DriveWarn.lua"))()
     local said = {}
-    KP.Client = { say = function(_, text, bad, halo) said[#said + 1] = { text = text, bad = bad, halo = halo } end }
+    KP.Client = { sayWhy = function(_, why, title, haloKey)
+        said[#said + 1] = { why = why, title = title, halo = haloKey }
+    end }
     local realGetText = getText
     getText = function(key, arg)
         if arg then return key .. "|" .. arg end
@@ -3739,8 +3837,8 @@ local function scenarioDriveWarn()
     check(cnt == 1, "不會開的門：一次接近只提示一次（" .. cnt .. " 次）")
     check(at ~= nil and at > 17 and at <= 21, "約 20 格前提示（" .. tostring(at) .. "）")
     local s = said[#said]
-    check(s and s.text == "IGUI_KnoxPass_AheadWarn|why:IGUI_KnoxPass_Why_NotRegistered" and s.bad == true and s.halo == true,
-        "提示文字帶原因（whyText），Toast＋頭上：" .. tostring(s and s.text))
+    check(s and s.why == "NotRegistered" and s.halo == "IGUI_KnoxPass_AheadWarn" and s.title == "IGUI_KnoxPass_AheadTitle",
+        "提示走 sayWhy（why=NotRegistered、AheadTitle、AheadWarn halo）：" .. tostring(s and s.why))
     runMs(3000)
     check(#said == 1, "停在門前不重複提示")
     moveCar(v, 110.5, 145.5)                    -- 開到 30 格外（往南，門在後方）
@@ -5889,17 +5987,24 @@ local function scenarioDismantle()
         and torch:getCurrentUses() == 9 and between("Base.MetalPipe", 1, 4),
         "沒裝讀頭：誰都能拆（焊槍＋面罩），整座移除、焊槍扣一格、退 1..4")
 
-    -- 4. 牧場木門要鎚子
+    -- 4. 牧場木門要鎚子（並測 E3：沒有讀頭時帶 bare=true 照拆）
     local gd = buildModelGate("MinidoracatKnoxPass_gate_d", 0, 6, "N", true, 500, 100, owner)
     step()
     check(dismantle(stranger, gd.B).why == "NeedHammer", "木門帶著焊槍也不行：NeedHammer")
     stranger._inv:AddItem("Base.Hammer")
     check(dismantle(stranger, gd.B).ok == true and not present(gd.A) and torch:getCurrentUses() == 9, "帶鎚子拆木門：不扣焊槍")
+    local gdBare = buildModelGate("MinidoracatKnoxPass_gate_d", 0, 6, "N", true, 520, 100, owner)
+    step()
+    check(dismantle(stranger, gdBare.B, true, nil, true).ok == true and not present(gdBare.A),
+        "E3 H.dismantle：沒有讀頭時帶 bare=true 照拆")
 
     -- 5. 兩層樓捲門（裝了讀頭）：點任一片整條鏈移除、門柱讀頭與帳本一起清，照 KP.ROLL2F_REFUND[4] 每項 1..10
     W.dropped = {}
     local rf = buildModelGate("MinidoracatKnoxPass_roll2f_green", 2, 4, "N", false, 300, 100, owner)
     step()
+    -- E3：先查 summary 回 NoReader，之後裝上讀頭並登記，bare=true 拆除須回 PassesChanged 且帳本與門保留
+    local preKey = KP.Gates.key(rf.lanes[1])
+    check(cmd(owner, "summary", { key = preKey }).why == "NoReader", "E3（前置）裝讀頭前 summary 回 NoReader")
     owner._x, owner._y = 302.5, 101.5
     local res = cmd(owner, "install", { x = 302, y = 100, z = 0, index = rf.lanes[3]:getObjectIndex(),
         itemId = owner._inv:AddItem(READER):getID() })
@@ -5912,9 +6017,40 @@ local function scenarioDismantle()
     check(dismantle(owner, rf.lanes[3]).why == "Safehouse" and present(rf.lanes[2]) and KP.Ledger.get(rkey) ~= nil,
         "裝了讀頭也照查：擁有者拆跨進別人安全屋的捲門 → Safehouse（裝讀頭只查點到的那一格）")
     W.safehouse[rf.lanes[2]:getSquare()] = nil
-    check(dismantle(owner, rf.lanes[3]).ok == true and not present(rf.lanes[1]) and not present(rf.lanes[2])
+    -- A4／E3／E11：expect 與 bare 核對（非擁有者與共同管理者先回 OwnerOnly 不洩漏登記數；不符時中止、不扣焊槍、帳本保留；相符時照拆）
+    local rfRec = KP.Ledger.get(rkey)
+    KP.Ledger.addTag(rkey, rfRec, 991001, { serial = "a" })
+    rfRec.co = { comgr = true }
+    comgr._inv:AddItem("Base.BlowTorch")
+    comgr._inv:AddItem("Base.WeldingMask")
+    local comgrTorch = comgr._inv:getFirstTypeRecurse("Base.BlowTorch")
+    local comgrTorchUses = comgrTorch:getCurrentUses()
+    local strangerTorchUses = torch:getCurrentUses()
+    check(dismantle(comgr, rf.lanes[3], true, 999).why == "OwnerOnly"
+        and dismantle(comgr, rf.lanes[3], true, 1).why == "OwnerOnly"
+        and dismantle(comgr, rf.lanes[3], true, nil, true).why == "OwnerOnly"
+        and comgrTorch:getCurrentUses() == comgrTorchUses,
+        "E11 H.dismantle：共同管理者帶 expect／bare 仍回 OwnerOnly，不回 PassesChanged 洩漏登記數")
+    check(dismantle(stranger, rf.lanes[3], true, 999).why == "OwnerOnly"
+        and dismantle(stranger, rf.lanes[3], true, 1).why == "OwnerOnly"
+        and dismantle(stranger, rf.lanes[3], true, nil, true).why == "OwnerOnly"
+        and torch:getCurrentUses() == strangerTorchUses and present(rf.lanes[1]) and KP.Ledger.get(rkey) ~= nil,
+        "E11 H.dismantle：非擁有者帶 expect／bare 仍回 OwnerOnly，不回 PassesChanged 洩漏登記數")
+    local rfTorch = owner._inv:getFirstTypeRecurse("Base.BlowTorch")
+    local rfTorchUses = rfTorch:getCurrentUses()
+    check(dismantle(owner, rf.lanes[3], true, nil, "yes").why == "BadArgs" and KP.Ledger.get(rkey) ~= nil,
+        "E3 H.dismantle：bare 非布林回 BadArgs、帳本保留")
+    check(dismantle(owner, rf.lanes[3], true, nil, true).why == "PassesChanged"
+        and present(rf.lanes[1]) and KP.Ledger.get(rkey) ~= nil and rfTorch:getCurrentUses() == rfTorchUses and noDrops(),
+        "E3 H.dismantle：summary 回 NoReader 後裝讀頭並登記，bare=true 拆除回 PassesChanged、門與帳本保留、焊槍不扣")
+    check(dismantle(owner, rf.lanes[3], true, -1).why == "BadArgs" and KP.Ledger.get(rkey) ~= nil,
+        "A4 H.dismantle：expect 為負數回 BadArgs、帳本保留")
+    check(dismantle(owner, rf.lanes[3], true, 0).why == "PassesChanged"
+        and present(rf.lanes[1]) and KP.Ledger.get(rkey) ~= nil and rfTorch:getCurrentUses() == rfTorchUses and noDrops(),
+        "A4 H.dismantle：expect 不符回 PassesChanged、門與帳本保留、焊槍不扣")
+    check(dismantle(owner, rf.lanes[3], true, 1).ok == true and not present(rf.lanes[1]) and not present(rf.lanes[2])
         and not present(rf.lanes[4]) and KP.Ledger.get(rkey) == nil and readersIn(298, 98, 306, 102) == 0
-        and W.dropSq == square(302, 100, 0), "擁有者拆兩層樓捲門第 3 片：整條鏈移除、讀頭模型與帳本一起清、退料落在那一片")
+        and W.dropSq == square(302, 100, 0), "擁有者拆兩層樓捲門第 3 片（expect 相符）：整條鏈移除、讀頭模型與帳本一起清、退料落在那一片")
     check(between("Base.SheetMetal", 1, 10) and between("Base.MetalPipe", 1, 10) and between("Base.Hinge", 1, 10)
         and W.dropped[KIT] == nil and W.dropped[READER] == 1,
         "兩層樓捲門照表退料：金屬片、鐵管、門鉸鏈各 1..10，另外裝上去的讀頭退回 1 個")
@@ -6752,10 +6888,16 @@ local function scenarioWatchDrive()
     local _, st = cmd(g.owner, "query", { key = g.key })
     local nm = st.nearMods[1]
     check(#st.nearMods == 1 and nm.id == 555 and nm.name == "drv" and nm.active == true and nm.dist == 12
-        and nm.serial == KP.serial(555), "附近：15 格內戴著、還沒登記的模組（序號、戴的人、距離、能不能用）")
+        and nm.serial == KP.serial(555) and st.nearDoneMods == 0,
+        "附近：15 格內戴著、還沒登記的模組（序號、戴的人、距離、能不能用；nearDoneMods=0）")
     res, st = cmd(g.owner, "register", { key = g.key, modIds = { 555 } })
     check(res.ok and res.done == 1 and rec(g).mods[555] ~= nil and #st.nearMods == 0 and #st.mods == 1
-        and st.mods[1].wearer == "drv" and st.mods[1].lastHours == nil, "登記後：已登記列出模組與正戴著的人，附近不再列")
+        and st.mods[1].wearer == "drv" and st.mods[1].lastHours == nil and st.nearDoneMods == 1,
+        "登記後：已登記列出模組與正戴著的人，附近不再列，nearDoneMods=1（A7）")
+    moveCar(v, g.cx, g.cy + 30)
+    local _, stFarMod = cmd(g.owner, "query", { key = g.key })
+    check(stFarMod and stFarMod.nearDoneMods == 0, "A7：戴著已登記模組的人離開 15 格後 nearDoneMods=0")
+    moveCar(v, g.cx, g.cy + 12)
     check(KP.Ledger.gatesForModule(555)[g.key] == true, "模組索引（L.gatesForModule）")
 
     local bystander = newPlayer("bystander", 100, 130)
@@ -9087,6 +9229,634 @@ for _, t in ipairs({
     scenarioDismantle,
     scenarioBattery, scenarioModDataTrust,
     scenarioFence,
+    -- 拆除確認摘要（Server.lua H.summary）與 Client.lua（say／sayWhy／confirmRemove／onResult／onFillMenu）
+    function()
+        out("情境：summary 指令（MP 與 SP）")
+        freshWorld()
+        local from = #logLines + 1
+        local g = gate(100)
+        local r = rec(g)
+        local v1 = car(g, 3, { tag = 0.5 })
+        register(g, v1)
+        KP.Ledger.addModule(g.key, r, 777001, { at = 0 })
+        r.co = { co = true }
+        local co = newPlayer("co", 100, 101)
+        local other = newPlayer("other", 100, 101)
+        local admin = newPlayer("admin", 100, 130, { caps = { CanSetupSafehouses = true } })
+        local function askSummary(p, args)
+            local mark = #W.sent + 1
+            fire("OnClientCommand", "MinidoracatKnoxPass", "summary", p, args)
+            local res, sum
+            for i = mark, #W.sent do
+                local m = W.sent[i]
+                if m.cmd == "result" then res = m.args elseif m.cmd == "summary" then sum = m.args end
+            end
+            return res, sum
+        end
+        g.owner._y = 120   -- 遠超 MANAGE_RANGE（3 格）
+        local rOwn, sOwn = askSummary(g.owner, { key = g.key, seq = 42 })
+        check(rOwn == nil and sOwn ~= nil and sOwn.key == g.key and sOwn.passes == 2 and sOwn.seq == 42,
+            "summary：擁有者站 3 格外仍拿到總登記數（1 車＋1 模組＝2）並原樣帶回 seq")
+        local rAdm, sAdm = askSummary(admin, { key = g.key, seq = 7 })
+        check(rAdm == nil and sAdm ~= nil and sAdm.key == g.key and sAdm.passes == 2 and sAdm.seq == 7,
+            "summary：管理員站遠處也拿到總登記數並帶回 seq")
+        local rCo, sCo = askSummary(co, { key = g.key, seq = 11 })
+        check(sCo == nil and rCo ~= nil and rCo.ok == false and rCo.why == "OwnerOnly" and rCo.key == g.key and rCo.seq == 11,
+            "summary：共同管理者回 OwnerOnly、帶回 seq、不回 summary")
+        local rOth, sOth = askSummary(other, { key = g.key, seq = 12 })
+        check(sOth == nil and rOth ~= nil and rOth.ok == false and rOth.why == "OwnerOnly" and rOth.key == g.key and rOth.seq == 12,
+            "summary：非擁有者回 OwnerOnly、帶回 seq、不回 summary")
+        local rMiss, sMiss = askSummary(g.owner, { key = "999,999,0N", seq = 13 })
+        check(sMiss == nil and rMiss ~= nil and rMiss.ok == false and rMiss.why == "NoReader" and rMiss.key == "999,999,0N" and rMiss.seq == 13,
+            "summary：不存在的 key 回 NoReader 並帶回 seq")
+        local rBad, sBad = askSummary(g.owner, { key = 123, seq = 14 })
+        check(sBad == nil and rBad ~= nil and rBad.ok == false and rBad.why == "BadArgs" and rBad.seq == 14,
+            "summary：非字串 key 回 BadArgs 並帶回 seq")
+        -- 觸發分派器頻率限制：summary 也帶回 seq
+        local rRate
+        for i = 1, 25 do rRate = askSummary(other, { key = g.key, seq = 100 + i }) end
+        check(rRate and rRate.why == "RateLimited" and rRate.key == g.key and rRate.seq == 125,
+            "summary 頻率限制出口也帶回 seq 與 key")
+        -- A4／E11：H.uninstall 權限先於 expect 核對（共同管理者回 OwnerOnly、非擁有者回 NotOwner，不洩漏登記數）
+        nowMs = nowMs + 10001
+        co._inv:AddItem("Base.Screwdriver")
+        other._inv:AddItem("Base.Screwdriver")
+        check(cmd(co, "uninstall", { key = g.key, expect = 999 }).why == "OwnerOnly"
+            and cmd(co, "uninstall", { key = g.key, expect = 2 }).why == "OwnerOnly"
+            and KP.Ledger.get(g.key) ~= nil,
+            "E11 H.uninstall：共同管理者帶 expect 仍回 OwnerOnly，不回 PassesChanged 洩漏登記數")
+        check(cmd(other, "uninstall", { key = g.key, expect = 999 }).why == "NotOwner"
+            and cmd(other, "uninstall", { key = g.key, expect = 2 }).why == "NotOwner"
+            and KP.Ledger.get(g.key) ~= nil,
+            "E11 H.uninstall：非擁有者帶 expect 仍回 NotOwner，不回 PassesChanged 洩漏登記數")
+        g.owner._y = 101
+        check(cmd(g.owner, "uninstall", { key = g.key, expect = "2" }).why == "BadArgs" and KP.Ledger.get(g.key) ~= nil,
+            "A4 H.uninstall：expect 非整數回 BadArgs、帳本保留")
+        check(cmd(g.owner, "uninstall", { key = g.key, expect = 1 }).why == "PassesChanged" and KP.Ledger.get(g.key) ~= nil,
+            "A4 H.uninstall：expect 不符（實為 2、送 1）回 PassesChanged、帳本保留")
+        check(cmd(g.owner, "uninstall", { key = g.key, expect = 2 }).ok == true and KP.Ledger.get(g.key) == nil,
+            "A4 H.uninstall：expect 相符（2）正常拆下、帳本清除")
+        clean(from, "summary（MP）")
+
+        -- SP：回覆直接呼叫 KP.clientReceive
+        freshWorld("sp")
+        local spFrom = #logLines + 1
+        local spGot = {}
+        KP.clientReceive = function(command, args) spGot[#spGot + 1] = { cmd = command, args = args } end
+        local d = makeDoor("IsoDoor", 100, 100)
+        square(100, 100, 0)._grid = true
+        local me = newPlayer("me", 100, 102)
+        W.locals = { me }
+        local rd = me._inv:AddItem(READER)
+        fire("OnClientCommand", "MinidoracatKnoxPass", "install", me,
+            { x = 100, y = 100, z = 0, index = d:getObjectIndex(), itemId = rd:getID() })
+        local spKey = spGot[1] and spGot[1].args and spGot[1].args.key
+        local sv = makeVehicle(100, 105, { tag = 0.5 })
+        fire("OnClientCommand", "MinidoracatKnoxPass", "register", me, { key = spKey, vehicleIds = { sv:getId() } })
+        spGot = {}
+        me._y = 125
+        fire("OnClientCommand", "MinidoracatKnoxPass", "summary", me, { key = spKey })
+        check(#spGot == 1 and spGot[1].cmd == "summary" and spGot[1].args.key == spKey and spGot[1].args.passes == 1,
+            "summary（SP）：擁有者遠離大門，回覆經 KP.clientReceive 帶 passes=1")
+        clean(spFrom, "summary（SP）")
+
+        out("情境：Client.lua（通知、確認框、右鍵選單順序）")
+        freshWorld("client")
+        local cFrom = #logLines + 1
+        local savedGetText = getText
+        local savedGetTextOrNull = getTextOrNull
+        local savedSendCmd = sendClientCommand
+        local savedTimed = ISBaseTimedAction
+        local savedTimedQ = ISTimedActionQueue
+        local savedLuautils = luautils
+        local savedUI = MinidoracatUI
+        local savedCtx = ISContextMenu
+        local savedWorldMenu = ISWorldObjectContextMenu
+        local savedInvMenu = ISInventoryPaneContextMenu
+        local savedJoy = JoypadState
+        local savedCore = getCore
+        local savedKb = Keyboard
+        local savedKeybind = KeybindId
+
+        local toasts, dialogs, clientSent, queued = {}, {}, {}, {}
+        local toastThrows = false
+        local walkDoorOk, walkAdjOk = true, true
+        local WARN_COL = { r = 1, g = 0.55, b = 0.2, a = 1 }
+        local ERR_COL = { r = 0.9, g = 0.35, b = 0.3, a = 1 }
+        local mockColors = { warning = WARN_COL, errorText = ERR_COL }
+        MinidoracatUI = {
+            v1 = {
+                API_MAJOR = 1, API_REVISION = 30,
+                CAPABILITIES = { toast = true, dialog = true },
+                Theme = { create = function() return { colors = mockColors } end },
+                Toast = { show = function(opts)
+                    if toastThrows then error("toast boom") end
+                    toasts[#toasts + 1] = opts
+                    return true
+                end },
+                Dialog = { show = function(opts) dialogs[#dialogs + 1] = opts; return {} end },
+            },
+        }
+        ISBaseTimedAction = {
+            derive = function(self, _) local cls = {}; setmetatable(cls, { __index = self }); return cls end,
+            new = function(cls, chr) return setmetatable({ character = chr }, cls) end,
+            perform = function() end,
+            stop = function() end,
+        }
+        ISTimedActionQueue = { add = function(act) queued[#queued + 1] = act end }
+        luautils = {
+            walkAdjWindowOrDoor = function() return walkDoorOk end,
+            walkAdj = function() return walkAdjOk end,
+        }
+        sendClientCommand = function(p, mod, command, args)
+            clientSent[#clientSent + 1] = { player = p, mod = mod, cmd = command, args = args }
+        end
+        local checkedCalls = 0
+        local function newMenu()
+            local m = { options = {}, subs = {} }
+            function m:addOption(name, target, onSelect, p1, p2, p3)
+                local o = { name = name, target = target, onSelect = onSelect, param1 = p1, param2 = p2, param3 = p3 }
+                self.options[#self.options + 1] = o
+                return o
+            end
+            function m:addSubMenu(opt, sub) self.subs[opt.name] = sub end
+            function m:setOptionChecked() checkedCalls = checkedCalls + 1 end
+            function m:removeOptionByName(name)
+                for i = #self.options, 1, -1 do if self.options[i].name == name then table.remove(self.options, i) end end
+            end
+            return m
+        end
+        ISContextMenu = { getNew = function() return newMenu() end }
+        ISWorldObjectContextMenu = { addToolTip = function() return {} end, equip = function() end }
+        ISInventoryPaneContextMenu = { addToolTip = function() return {} end, wearItem = function() end }
+        JoypadState = { players = {} }
+        getCore = function() return { getKey = function() return 0 end, isKey = function() return false end } end
+        Keyboard = { getKeyName = function() return "F" end }
+        KeybindId = { TOGGLE_VEHICLE_HEADLIGHTS = 1, LIGHT_SOURCE = 2 }
+        local knownTexts = {
+            IGUI_KnoxPass_WhyTitle_NoPower = "NoPowerTitle",
+            IGUI_KnoxPass_WhyTitle_NeedFlash = "NeedFlashTitle",
+            IGUI_KnoxPass_WhyTitle_NoPath = "NoPathTitle",
+            IGUI_KnoxPass_WhyTitle_EmptyCase = "",
+            IGUI_KnoxPass_Fail = "FailTitle",
+            IGUI_KnoxPass_Why_NoPower = "why:NoPower",
+            IGUI_KnoxPass_Why_NeedFlash = "why:NeedFlash",
+            IGUI_KnoxPass_Why_TagChanged = "why:TagChanged",
+            IGUI_KnoxPass_Why_OwnerOnly = "why:OwnerOnly",
+            IGUI_KnoxPass_Why_NoReader = "why:NoReader",
+            IGUI_KnoxPass_Why_NoGate = "why:NoGate",
+            IGUI_KnoxPass_Why_NoPath = "why:NoPath",
+            IGUI_KnoxPass_Why_Blocked = "why:Blocked",
+            IGUI_KnoxPass_Why_NeedScrewdriver = "why:NeedScrewdriver",
+            IGUI_KnoxPass_Why_NeedTorch = "why:NeedTorch",
+            IGUI_KnoxPass_Why_NeedHammer = "why:NeedHammer",
+            IGUI_KnoxPass_Why_RateLimited = "why:RateLimited",
+            IGUI_KnoxPass_Why_Error = "why:Error",
+        }
+        getText = function(k, a, b)
+            local base = knownTexts[k] or k
+            if b ~= nil then return base .. "|" .. tostring(a) .. "|" .. tostring(b) end
+            if a ~= nil then return base .. "|" .. tostring(a) end
+            return base
+        end
+        getTextOrNull = function(k, a, b)
+            local base = knownTexts[k]
+            if base == nil then return nil end
+            if b ~= nil then return base .. "|" .. tostring(a) .. "|" .. tostring(b) end
+            if a ~= nil then return base .. "|" .. tostring(a) end
+            return base
+        end
+
+        loaded["TimedActions/ISBaseTimedAction"] = true
+        assert(loadfile(MEDIA .. "/client/MinidoracatKnoxPass/Client.lua"))()
+        local C = KP.Client
+        local halos = {}
+        local p = newPlayer("owner", 100, 102)
+        p.setHaloNote = function(_, txt, r, g, b) halos[#halos + 1] = { text = txt, r = r, g = g, b = b } end
+        p.isTimedActionInstant = function() return false end
+        p.getPrimaryHandItem = function() return nil end
+        p.isEquippedClothing = function() return false end
+        W.locals = { p }
+
+        -- 1. C.say：三色、無 holdMs、maxLines=5、halo 字串與相容 3 參數呼叫
+        C.say(p, "plain ok", nil, nil, nil)
+        local t1 = toasts[#toasts]
+        check(t1 and t1.title == nil and t1.message == "plain ok" and t1.holdMs == nil and t1.maxLines == 5 and t1.colors == nil and #halos == 0,
+            "C.say 一般：無 title、無 holdMs、無 colors、maxLines=5")
+        C.say(p, "do flash", "warn", "halo warn", "WarnHead")
+        local t2 = toasts[#toasts]
+        check(t2 and t2.title == "WarnHead" and t2.message == "do flash" and t2.colors and t2.colors.border == WARN_COL
+            and halos[#halos] and halos[#halos].text == "halo warn",
+            "C.say warn：橘框（warning）＋字串 halo")
+        C.say(p, "failed msg", true)   -- 舊 3 參數相容呼叫
+        local t3 = toasts[#toasts]
+        check(t3 and t3.title == nil and t3.message == "failed msg" and t3.colors and t3.colors.border == ERR_COL,
+            "C.say 舊 3 參數紅框相容（errorText）")
+        -- A10：無 Toast 或 Toast.show 拋錯且無專用 halo 時，頭頂提示要含 title
+        MinidoracatUI.v1.CAPABILITIES.toast = false
+        C.say(p, "detail body", nil, nil, "DoneHead")
+        check(halos[#halos] and halos[#halos].text == "DoneHead detail body",
+            "A10 無 Toast 且無專用 halo：頭頂提示包含 title 與 text")
+        C.say(p, "detail body", "warn", "Dedicated halo", "WarnHead")
+        check(halos[#halos] and halos[#halos].text == "Dedicated halo",
+            "A10 無 Toast 但有專用字串 halo：頭頂顯示專用 halo、不重拼 title")
+        MinidoracatUI.v1.CAPABILITIES.toast = true
+        toastThrows = true
+        C.say(p, "err body", true, nil, "ErrHead")
+        check(halos[#halos] and halos[#halos].text == "ErrHead err body",
+            "A10 Toast.show 拋錯且無專用 halo：頭頂提示包含 title 與 text")
+        toastThrows = false
+
+        -- 2. C.sayWhy：getTextOrNull（A9）有專屬 WhyTitle vs nil／空字串退回 Fail、NeedFlash 走 warn、haloKey
+        local h0 = #halos
+        C.sayWhy(p, "NoPower", nil, nil)
+        local tw1 = toasts[#toasts]
+        check(tw1.title == "NoPowerTitle" and tw1.message == "why:NoPower" and tw1.colors.border == ERR_COL and #halos == h0,
+            "C.sayWhy：getTextOrNull 命中 WhyTitle_NoPower，紅框")
+        C.sayWhy(p, "TagChanged", nil, nil)
+        local tw2 = toasts[#toasts]
+        check(tw2.title == "FailTitle" and tw2.message == "why:TagChanged" and tw2.colors.border == ERR_COL,
+            "C.sayWhy：getTextOrNull 回 nil 時退回 IGUI_KnoxPass_Fail")
+        C.sayWhy(p, "EmptyCase", nil, nil)
+        local twEmpty = toasts[#toasts]
+        check(twEmpty.title == "FailTitle",
+            "C.sayWhy：getTextOrNull 回空字串時也退回 IGUI_KnoxPass_Fail（A9）")
+        C.sayWhy(p, "NeedFlash", "AheadHead", "IGUI_KnoxPass_AheadWarn")
+        local tw3 = toasts[#toasts]
+        check(tw3.title == "AheadHead" and tw3.message == "why:NeedFlash|IGUI_KnoxPass_HeadlightButton"
+            and tw3.colors.border == WARN_COL
+            and halos[#halos].text == "IGUI_KnoxPass_AheadWarn|why:NeedFlash|IGUI_KnoxPass_HeadlightButton",
+            "C.sayWhy NeedFlash：橘框＋自訂標題＋格式化 haloKey")
+
+        -- 3. onResult：登記全成功（一般 vs 閃燈 B2）／部分成功／全失敗、安裝成功、單句成功、walk
+        C.lastPlayer = p
+        KP.clientReceive("result", { cmd = "register", ok = true, done = 3, failed = 0 })
+        local tr1 = toasts[#toasts]
+        check(tr1.title == "IGUI_KnoxPass_RegisterDone|3" and tr1.message == "IGUI_KnoxPass_RegisterDoneHint" and tr1.colors == nil,
+            "onResult 登記全成功（一般門）：title=RegisterDone、message=RegisterDoneHint、灰框")
+        KP.clientReceive("result", { cmd = "register", ok = true, done = 1, failed = 0, trigger = "flash" })
+        local tr1f = toasts[#toasts]
+        check(tr1f.title == "IGUI_KnoxPass_RegisterDone|1"
+            and tr1f.message == "IGUI_KnoxPass_RegisterDoneFlashHint|IGUI_KnoxPass_HeadlightButton" and tr1f.colors == nil,
+            "E9 onResult 登記全成功（閃燈門）：RegisterDoneFlashHint 帶 KP.headlightKeyName()")
+        KP.clientReceive("result", { cmd = "register", ok = true, done = 2, failed = 1, why = "TagChanged" })
+        local tr2 = toasts[#toasts]
+        check(tr2.title == "IGUI_KnoxPass_RegisterDone|2"
+            and tr2.message == "IGUI_KnoxPass_RegisterSkipped|1|why:TagChanged" and tr2.colors.border == WARN_COL,
+            "onResult 登記部分成功（一般門）：title=RegisterDone、message=RegisterSkipped、橘框")
+        KP.clientReceive("result", { cmd = "register", ok = true, done = 2, failed = 1, why = "TagChanged", trigger = "flash" })
+        local tr2f = toasts[#toasts]
+        check(tr2f.title == "IGUI_KnoxPass_RegisterDone|2"
+            and tr2f.message == "IGUI_KnoxPass_RegisterSkipped|1|why:TagChanged IGUI_KnoxPass_RegisterDoneFlashHint|IGUI_KnoxPass_HeadlightButton"
+            and tr2f.colors.border == WARN_COL,
+            "E9 onResult 登記部分成功（閃燈門）：警告內文後面接 RegisterDoneFlashHint 帶按鍵")
+        KP.clientReceive("result", { cmd = "register", ok = false, done = 0, failed = 1, why = "TagChanged" })
+        local tr3 = toasts[#toasts]
+        check(tr3.title == "FailTitle" and tr3.message == "why:TagChanged" and tr3.colors.border == ERR_COL,
+            "onResult 登記全失敗：走 sayWhy（紅框）")
+        KP.clientReceive("result", { cmd = "install", ok = true })
+        local ti = toasts[#toasts]
+        check(ti.title == "IGUI_KnoxPass_Installed" and ti.message == "IGUI_KnoxPass_InstalledHint" and ti.colors == nil,
+            "onResult 安裝成功：title=Installed、message=InstalledHint")
+        KP.clientReceive("result", { cmd = "uninstall", ok = true })
+        local tu = toasts[#toasts]
+        check(tu.title == nil and tu.message == "IGUI_KnoxPass_Uninstalled" and tu.colors == nil,
+            "onResult 拆讀頭成功：無 title，結果句放 message")
+        KP.clientReceive("result", { cmd = "walk", ok = false, why = "NoPower" })
+        local twk = toasts[#toasts]
+        check(twk.title == "IGUI_KnoxPass_WalkTitle" and twk.message == "why:NoPower"
+            and halos[#halos].text == "IGUI_KnoxPass_WalkWarn|why:NoPower",
+            "onResult walk 失敗：WalkTitle＋WalkWarn halo")
+
+        -- 4. C.confirmRemove 與 summary seq 配對（A2／A3／A4／E3／E4）
+        local ran, lastExpect, lastBare = 0, "unset", "unset"
+        local function go(exp, bare) ran = ran + 1; lastExpect = exp; lastBare = bare end
+        C.confirmRemove(p, "reader", "100,100,0N", go)
+        local seq0 = clientSent[#clientSent].args.seq
+        KP.clientReceive("summary", { key = "100,100,0N", passes = 5, seq = seq0 })
+        local d1 = dialogs[#dialogs]
+        check(d1 and d1.danger == true and d1.opaque == true and d1.title == "ContextMenu_KnoxPass_Remove"
+            and d1.confirmText == "ContextMenu_KnoxPass_Remove" and d1.cancelText == "IGUI_KnoxPass_Back"
+            and d1.text == "IGUI_KnoxPass_ConfirmRemove|5" and clientSent[#clientSent].cmd == "summary",
+            "confirmRemove 拆下讀頭：summary 回 passes=5 才開框（danger/opaque/Back）")
+        d1.onResult(false)
+        check(ran == 0, "confirmRemove 按取消不執行 go()")
+        d1.onResult(true)
+        check(ran == 1 and lastExpect == 5 and lastBare == false, "confirmRemove 按確認執行 go(expect=5, bare=false)")
+
+        local sent0 = #clientSent
+        C.confirmRemove(p, "bare", nil, go)
+        local d2 = dialogs[#dialogs]
+        check(d2 and d2.text == "IGUI_KnoxPass_ConfirmDismantleBare" and #clientSent == sent0,
+            "confirmRemove bare：不送 summary 直接開框")
+        d2.onResult(true)
+        check(ran == 2 and lastExpect == nil and lastBare == true, "A4／E3 confirmRemove bare 按確認傳 expect=nil、bare=true")
+
+        local dBefore = #dialogs
+        C.confirmRemove(p, "gate", "100,100,0N", go, "ContextMenu_KnoxPass_DismantleBarrier")
+        local seqGate = clientSent[#clientSent].args.seq
+        check(#dialogs == dBefore and C.pendingRemove ~= nil and clientSent[#clientSent].cmd == "summary"
+            and clientSent[#clientSent].args.key == "100,100,0N" and type(seqGate) == "number",
+            "confirmRemove 無 passes：記 pendingRemove 並送帶 seq 的 summary")
+        KP.clientReceive("summary", { key = "other,key", passes = 9, seq = seqGate })
+        check(#dialogs == dBefore and C.pendingRemove ~= nil, "不同 key 的 summary 回覆忽略、保留 pendingRemove")
+        KP.clientReceive("summary", { key = "100,100,0N", passes = 9 })
+        check(#dialogs == dBefore and C.pendingRemove ~= nil, "A2 缺 seq 的 summary 成功回覆忽略、保留 pendingRemove")
+        KP.clientReceive("summary", { key = "100,100,0N", passes = 3, seq = seqGate })
+        local d3 = dialogs[#dialogs]
+        check(#dialogs == dBefore + 1 and C.pendingRemove == nil and d3.title == "ContextMenu_KnoxPass_DismantleBarrier"
+            and d3.confirmText == "ContextMenu_KnoxPass_DismantleBarrier" and d3.text == "IGUI_KnoxPass_ConfirmDismantle|3",
+            "匹配的 summary 回覆清 pendingRemove 並開確認框（帶 passes 與標題）")
+        d3.onResult(true)
+        check(ran == 3 and lastExpect == 3, "A4 summary 回 passes=3，確認時傳 expect=3")
+
+        -- A2：同 key 連點兩次，只開一次框且用最後一次的動作；舊 seq 失敗不清新 pending
+        local actA, actB = 0, 0
+        dBefore = #dialogs
+        local tBefore = #toasts
+        C.confirmRemove(p, "reader", "150,100,0N", function() actA = actA + 1 end)
+        local seq1 = clientSent[#clientSent].args.seq
+        C.confirmRemove(p, "gate", "150,100,0N", function(e) actB = actB + 1; lastExpect = e end, "ContextMenu_KnoxPass_DismantleGate")
+        local seq2 = clientSent[#clientSent].args.seq
+        check(seq2 > seq1, "A2 seq 遞增")
+        -- 舊 seq 失敗：不提示、不清 pending
+        KP.clientReceive("result", { cmd = "summary", ok = false, why = "OwnerOnly", key = "150,100,0N", seq = seq1 })
+        check(C.pendingRemove ~= nil and C.pendingRemove.seq == seq2 and #toasts == tBefore and #dialogs == dBefore,
+            "A2 舊 seq 的 summary 失敗不提示、不清新 pending")
+        -- 舊 seq 成功：忽略、不開框
+        KP.clientReceive("summary", { key = "150,100,0N", passes = 9, seq = seq1 })
+        check(C.pendingRemove ~= nil and C.pendingRemove.seq == seq2 and #dialogs == dBefore,
+            "A2 舊 seq 的 summary 成功被忽略、不開框")
+        -- 新 seq 成功：開一次框且執行第二次動作
+        KP.clientReceive("summary", { key = "150,100,0N", passes = 4, seq = seq2 })
+        local dLatest = dialogs[#dialogs]
+        check(#dialogs == dBefore + 1 and C.pendingRemove == nil and dLatest.text == "IGUI_KnoxPass_ConfirmDismantle|4",
+            "A2 同 key 連點兩次：只開一次框且為最後一次動作")
+        dLatest.onResult(true)
+        check(actA == 0 and actB == 1 and lastExpect == 4, "A2 執行的是第二次點擊的回呼")
+
+        -- A2：A→B 切換後 A 的回覆（成功與失敗）被忽略
+        dBefore, tBefore = #dialogs, #toasts
+        C.confirmRemove(p, "reader", "160,100,0N", function() actA = actA + 1 end)
+        local seqA = clientSent[#clientSent].args.seq
+        C.confirmRemove(p, "reader", "170,100,0N", function() actB = actB + 1 end)
+        local seqB = clientSent[#clientSent].args.seq
+        KP.clientReceive("summary", { key = "160,100,0N", passes = 1, seq = seqA })
+        KP.clientReceive("result", { cmd = "summary", ok = false, why = "OwnerOnly", key = "160,100,0N", seq = seqA })
+        check(#dialogs == dBefore and #toasts == tBefore and C.pendingRemove and C.pendingRemove.seq == seqB,
+            "A2 A→B 切換後 A 的成功與失敗回覆皆被忽略、保留 B 的 pending")
+        KP.clientReceive("summary", { key = "170,100,0N", passes = 0, seq = seqB })
+        check(#dialogs == dBefore + 1 and C.pendingRemove == nil, "A2 B 的回覆正常開框")
+
+        -- A2：無 seq 失敗（分派器帶不回 seq 退路）：不同 key 忽略、同 key 才清 pending 並提示
+        dBefore, tBefore = #dialogs, #toasts
+        C.confirmRemove(p, "reader", "200,100,0N", go)
+        local seqNoSeq = clientSent[#clientSent].args.seq
+        KP.clientReceive("result", { cmd = "summary", ok = false, why = "RateLimited", key = "999,100,0N" })
+        check(C.pendingRemove ~= nil and C.pendingRemove.seq == seqNoSeq and #toasts == tBefore,
+            "A2 無 seq 的 summary 失敗且不同 key：忽略、保留 pending、不提示")
+        KP.clientReceive("result", { cmd = "summary", ok = false, why = "RateLimited", key = "200,100,0N" })
+        check(C.pendingRemove == nil and #dialogs == dBefore and toasts[#toasts].message == "why:RateLimited",
+            "A2 無 seq 的 summary 失敗且同 key：清 pending 並顯示失敗提示")
+
+        -- summary 失敗（帶正確 seq）清 pendingRemove、不開框、走失敗提示
+        dBefore = #dialogs
+        C.confirmRemove(p, "reader", "200,100,0N", go)
+        local seqFail = clientSent[#clientSent].args.seq
+        KP.clientReceive("result", { cmd = "summary", ok = false, why = "OwnerOnly", key = "200,100,0N", seq = seqFail })
+        check(C.pendingRemove == nil and #dialogs == dBefore and toasts[#toasts].message == "why:OwnerOnly",
+            "summary 失敗：清 pendingRemove、不開框、顯示失敗提示")
+
+        -- A3／E3：summary 回 NoReader 而 pending.kind == "gate" 時改開 bare 確認框，按確認不送 expect 且帶 bare=true
+        dBefore, tBefore = #dialogs, #toasts
+        local bareRan, bareExp, bareFlag = 0, "unset", "unset"
+        C.confirmRemove(p, "gate", "210,100,0N",
+            function(e, b) bareRan = bareRan + 1; bareExp = e; bareFlag = b end, "ContextMenu_KnoxPass_DismantleGate")
+        local seqStale = clientSent[#clientSent].args.seq
+        KP.clientReceive("result", { cmd = "summary", ok = false, why = "NoReader", key = "210,100,0N", seq = seqStale })
+        local dBare = dialogs[#dialogs]
+        check(C.pendingRemove == nil and #dialogs == dBefore + 1 and #toasts == tBefore
+            and dBare.text == "IGUI_KnoxPass_ConfirmDismantleBare" and dBare.title == "ContextMenu_KnoxPass_DismantleGate",
+            "A3 gate 收到 NoReader：改開 bare 確認框、不彈失敗提示")
+        dBare.onResult(true)
+        check(bareRan == 1 and bareExp == nil and bareFlag == true, "A3／E3 bare 確認框按確認不傳 expect 且傳 bare=true")
+        -- 對照：reader 收到 NoReader 仍報錯、不開框
+        dBefore, tBefore = #dialogs, #toasts
+        C.confirmRemove(p, "reader", "210,100,0N", go)
+        local seqRmNo = clientSent[#clientSent].args.seq
+        KP.clientReceive("result", { cmd = "summary", ok = false, why = "NoReader", key = "210,100,0N", seq = seqRmNo })
+        check(C.pendingRemove == nil and #dialogs == dBefore and #toasts == tBefore + 1
+            and toasts[#toasts].message == "why:NoReader",
+            "A3 對照：reader 收到 NoReader 照舊提示錯誤、不開框")
+
+        -- E4：管理視窗發起的拆讀頭 pending（fromWindow=true）由 C.cancelPendingRemove(true) 清除，右鍵選單發起的不受影響
+        dBefore, tBefore = #dialogs, #toasts
+        C.confirmRemove(p, "reader", "220,100,0N", go, nil, true)
+        local seqWin = clientSent[#clientSent].args.seq
+        check(C.pendingRemove ~= nil and C.pendingRemove.fromWindow == true, "E4 管理視窗發起的 pending 記 fromWindow=true")
+        C.cancelPendingRemove(true)
+        check(C.pendingRemove == nil, "E4 C.cancelPendingRemove(true) 清掉 fromWindow 的 pending")
+        KP.clientReceive("summary", { key = "220,100,0N", passes = 2, seq = seqWin })
+        KP.clientReceive("result", { cmd = "summary", ok = false, why = "OwnerOnly", key = "220,100,0N", seq = seqWin })
+        check(#dialogs == dBefore and #toasts == tBefore, "E4 已清掉的 fromWindow pending 收到遲來 summary 不開框也不提示")
+        -- 右鍵選單發起的 pending：fromWindowOnly=true 不清，summary 回來仍開框
+        C.confirmRemove(p, "reader", "221,100,0N", go)
+        local seqMenu = clientSent[#clientSent].args.seq
+        check(C.pendingRemove ~= nil and C.pendingRemove.fromWindow == nil, "E4 右鍵選單發起的 pending 不帶 fromWindow")
+        C.cancelPendingRemove(true)
+        check(C.pendingRemove ~= nil and C.pendingRemove.seq == seqMenu, "E4 C.cancelPendingRemove(true) 不清右鍵選單發起的 pending")
+        KP.clientReceive("summary", { key = "221,100,0N", passes = 1, seq = seqMenu })
+        check(#dialogs == dBefore + 1 and C.pendingRemove == nil, "E4 右鍵選單 pending 不受影響，summary 回來照常開框")
+        -- fromWindowOnly=false 或無參：右鍵選單發起的 pending 也會被清掉
+        C.confirmRemove(p, "reader", "222,100,0N", go)
+        C.cancelPendingRemove(false)
+        check(C.pendingRemove == nil, "E4 C.cancelPendingRemove(false) 清除右鍵選單 pending")
+        C.confirmRemove(p, "reader", "223,100,0N", go)
+        C.cancelPendingRemove()
+        check(C.pendingRemove == nil, "E4 C.cancelPendingRemove() 無參清除 pending")
+
+        -- 無 dialog 能力直接 go(nil, isBare)，不送 summary
+        local sentBefore = #clientSent
+        local ranBefore = ran
+        MinidoracatUI.v1.CAPABILITIES.dialog = false
+        C.confirmRemove(p, "reader", "300,100,0N", go)
+        check(ran == ranBefore + 1 and lastExpect == nil and lastBare == false and #clientSent == sentBefore,
+            "框架無 dialog 能力：不送 summary 直接呼叫 go(nil, false)")
+        MinidoracatUI.v1.CAPABILITIES.dialog = true
+
+        -- A4／A5／E2／E3／E12：queueUninstall／queueDismantle 失敗提示（每次記通知數並斷言新增 1 筆）、expect 與 bare 傳遞
+        local qDoor = makeDoor("IsoDoor", 105, 100)
+        local qEnd = makePiece("IsoThumpable", 106, 100, true, 0)
+        local q0 = #queued
+        local tn
+        -- 門已不在（1：getSquare 為 nil）
+        local goneDoor = { getSquare = function() return nil end, getObjectIndex = function() return -1 end }
+        tn = #toasts
+        C.queueUninstall(p, goneDoor, "105,100,0N", 2)
+        check(#queued == q0 and #toasts == tn + 1 and toasts[#toasts].message == "why:NoGate",
+            "A5／E12 queueUninstall 門已不在（getSquare=nil）：新增 1 筆 NoGate")
+        tn = #toasts
+        C.queueDismantle(p, goneDoor, 2)
+        check(#queued == q0 and #toasts == tn + 1 and toasts[#toasts].message == "why:NoGate",
+            "A5／E12 queueDismantle 門已不在（getSquare=nil）：新增 1 筆 NoGate")
+        -- 門已不在（2：getSquare 有效但 getObjectIndex == -1）
+        local removedDoor = { getSquare = function() return square(105, 100, 0) end, getObjectIndex = function() return -1 end }
+        tn = #toasts
+        C.queueUninstall(p, removedDoor, "105,100,0N", 2)
+        check(#queued == q0 and #toasts == tn + 1 and toasts[#toasts].message == "why:NoGate",
+            "E12 queueUninstall 門已移出格子（getSquare 有效但 getObjectIndex=-1）：新增 1 筆 NoGate")
+        tn = #toasts
+        C.queueDismantle(p, removedDoor, 2)
+        check(#queued == q0 and #toasts == tn + 1 and toasts[#toasts].message == "why:NoGate",
+            "E12 queueDismantle 門已移出格子（getSquare 有效但 getObjectIndex=-1）：新增 1 筆 NoGate")
+        -- 缺螺絲起子
+        local sdItem = p._inv:getFirstTypeRecurse("Base.Screwdriver")
+        if sdItem then p._inv:DoRemoveItem(sdItem) end
+        tn = #toasts
+        C.queueUninstall(p, qDoor, "105,100,0N", 2)
+        check(#queued == q0 and #toasts == tn + 1 and toasts[#toasts].message == "why:NeedScrewdriver",
+            "A5／E12 queueUninstall 沒螺絲起子：新增 1 筆 NeedScrewdriver")
+        -- 缺拆除工具（非木門、非閘門 → NeedTorch）
+        tn = #toasts
+        C.queueDismantle(p, qDoor, 2)
+        check(#queued == q0 and #toasts == tn + 1 and toasts[#toasts].message == "why:NeedTorch",
+            "A5／E12 queueDismantle 沒焊槍／面罩：新增 1 筆 NeedTorch")
+        -- 走不到（E2：改用 NoPath，不用 Blocked）
+        p._inv:AddItem("Base.Screwdriver")
+        walkDoorOk = false
+        tn = #toasts
+        C.queueUninstall(p, qDoor, "105,100,0N", 2)
+        check(#queued == q0 and #toasts == tn + 1 and toasts[#toasts].message == "why:NoPath"
+            and toasts[#toasts].title == "NoPathTitle",
+            "E2／E12 queueUninstall 走不到：新增 1 筆 NoPath（標題 NoPathTitle）")
+        p._inv:AddItem("Base.BlowTorch")
+        p._inv:AddItem("Base.WeldingMask")
+        tn = #toasts
+        C.queueDismantle(p, qDoor, 2)
+        check(#queued == q0 and #toasts == tn + 1 and toasts[#toasts].message == "why:NoPath"
+            and toasts[#toasts].title == "NoPathTitle",
+            "E2／E12 queueDismantle（IsoDoor）走不到：新增 1 筆 NoPath")
+        walkDoorOk = true
+        walkAdjOk = false
+        tn = #toasts
+        C.queueDismantle(p, qEnd, 2)
+        check(#queued == q0 and #toasts == tn + 1 and toasts[#toasts].message == "why:NoPath"
+            and toasts[#toasts].title == "NoPathTitle",
+            "E2／E12 queueDismantle（IsoThumpable walkAdj）走不到：新增 1 筆 NoPath")
+        walkAdjOk = true
+        -- 正常排隊並 perform：確認 expect 與 bare 送到指令參數
+        C.queueUninstall(p, qDoor, "105,100,0N", 7)
+        check(#queued == q0 + 1 and queued[#queued].expect == 7, "A4 queueUninstall 帶 expect=7 排隊")
+        queued[#queued]:perform()
+        check(clientSent[#clientSent].cmd == "uninstall" and clientSent[#clientSent].args.expect == 7,
+            "A4 Action:perform uninstall 送出 expect=7")
+        C.queueDismantle(p, qDoor, 5)
+        check(#queued == q0 + 2 and queued[#queued].expect == 5 and queued[#queued].bare == nil,
+            "A4 queueDismantle 帶 expect=5 排隊且 bare=nil")
+        queued[#queued]:perform()
+        check(clientSent[#clientSent].cmd == "dismantle" and clientSent[#clientSent].args.expect == 5
+            and clientSent[#clientSent].args.bare == nil,
+            "A4 Action:perform dismantle 送出 expect=5、bare=nil")
+        C.queueDismantle(p, qDoor, nil, true)
+        check(#queued == q0 + 3 and queued[#queued].expect == nil and queued[#queued].bare == true,
+            "E3 queueDismantle bare 排隊帶 bare=true")
+        queued[#queued]:perform()
+        check(clientSent[#clientSent].cmd == "dismantle" and clientSent[#clientSent].args.expect == nil
+            and clientSent[#clientSent].args.bare == true,
+            "E3 Action:perform dismantle（bare）送出 bare=true、expect=nil")
+        C.queueDismantle(p, qDoor)
+        queued[#queued]:perform()
+        check(clientSent[#clientSent].cmd == "dismantle" and clientSent[#clientSent].args.expect == nil
+            and clientSent[#clientSent].args.bare == nil,
+            "A4／E3 queueDismantle 舊 2 參數呼叫：指令不含 expect 也不含 bare")
+
+        -- D2：C.registerArgs 純函式（等長平行 tagIds、缺 tag 則整個不送 tagIds、手錶模組）
+        local raFull = C.registerArgs({
+            { vid = 10, tag = 1001 },
+            { kind = "nearMod", id = 555 },
+            { vid = 20, tag = 2002 },
+        })
+        check(raFull.vehicleIds and #raFull.vehicleIds == 2 and raFull.tagIds and #raFull.tagIds == 2
+            and raFull.vehicleIds[1] == 10 and raFull.tagIds[1] == 1001
+            and raFull.vehicleIds[2] == 20 and raFull.tagIds[2] == 2002
+            and raFull.modIds and #raFull.modIds == 1 and raFull.modIds[1] == 555,
+            "D2 C.registerArgs：tagIds 與 vehicleIds 等長且逐筆對應，modIds 分離")
+        local raMissing = C.registerArgs({
+            { vid = 10, tag = 1001 },
+            { vid = 20 },
+        })
+        check(raMissing.vehicleIds and #raMissing.vehicleIds == 2 and raMissing.tagIds == nil and raMissing.modIds == nil,
+            "D2 C.registerArgs：任一車列缺 tag 時整個不送 tagIds")
+        local raModOnly = C.registerArgs({ { kind = "nearMod", id = 777 } })
+        check(raModOnly.vehicleIds == nil and raModOnly.tagIds == nil
+            and raModOnly.modIds and #raModOnly.modIds == 1 and raModOnly.modIds[1] == 777,
+            "D2 C.registerArgs：只有手錶模組時 vehicleIds／tagIds 為 nil")
+
+        -- 5. onFillMenu 順序、門鎖字樣與拆除確認回呼
+        local door = makeDoor("IsoDoor", 100, 100)
+        door._modData[KP.MARKER_OWNER] = "owner"
+        door._modData[KP.MARKER_LOCK] = false
+        door._modData[KP.MARKER_BATTERY] = true
+        local origDismantle = KP.Barrier.dismantle
+        KP.Barrier.dismantle = function(o) if o == door then return { door }, "100,100,0N", {} end end
+        KP.Barrier.parts = function() return {} end
+        local ctx = newMenu()
+        fire("OnFillWorldObjectContextMenu", 0, ctx, { door }, false)
+        local sub = ctx.subs["ContextMenu_KnoxPass"]
+        local names = {}
+        for i, o in ipairs(sub and sub.options or {}) do names[i] = o.name end
+        check(table.concat(names, ",") == table.concat({
+            "ContextMenu_KnoxPass_Open", "ContextMenu_KnoxPass_Manage", "ContextMenu_KnoxPass_LockOn",
+            "ContextMenu_KnoxPass_BatteryOut", "ContextMenu_KnoxPass_Recolor", "ContextMenu_KnoxPass_Remove",
+            "ContextMenu_KnoxPass_DismantleGate",
+        }, ",") and checkedCalls == 0,
+            "管理者右鍵選單順序正確且門鎖為 LockOn、不呼叫 setOptionChecked：" .. table.concat(names, ","))
+        door._modData[KP.MARKER_LOCK] = true
+        local ctx2 = newMenu()
+        fire("OnFillWorldObjectContextMenu", 0, ctx2, { door }, false)
+        local sub2 = ctx2.subs["ContextMenu_KnoxPass"]
+        check(sub2.options[3].name == "ContextMenu_KnoxPass_LockOff" and checkedCalls == 0,
+            "已上鎖時右鍵門鎖顯示 LockOff、不呼叫 setOptionChecked")
+        -- 點「拆下讀頭」走 confirmRemove → summary
+        local rmOpt = sub2.options[6]
+        local sentN = #clientSent
+        rmOpt.onSelect(rmOpt.target, rmOpt.param1, rmOpt.param2)
+        check(#clientSent == sentN + 1 and clientSent[#clientSent].cmd == "summary"
+            and C.pendingRemove and C.pendingRemove.kind == "reader",
+            "右鍵點「拆下讀頭」經 confirmRemove 送 summary")
+        C.pendingRemove = nil
+        -- 非管理者順序：開門／關門 → OtherOwner → 拆除整座
+        local stranger = newPlayer("stranger", 100, 102)
+        W.locals = { stranger }
+        local ctx3 = newMenu()
+        fire("OnFillWorldObjectContextMenu", 0, ctx3, { door }, false)
+        local sub3 = ctx3.subs["ContextMenu_KnoxPass"]
+        local sNames = {}
+        for i, o in ipairs(sub3 and sub3.options or {}) do sNames[i] = o.name end
+        check(table.concat(sNames, ",") == table.concat({
+            "ContextMenu_KnoxPass_Open", "ContextMenu_KnoxPass_OtherOwner", "ContextMenu_KnoxPass_DismantleGate",
+        }, ","), "非管理者右鍵選單順序：開門 → OtherOwner → 拆除整座")
+        -- 沒讀頭的門點拆除整座走 bare（不送 summary 直接開框）
+        door._modData[KP.MARKER_OWNER] = nil
+        W.locals = { p }
+        local ctx4 = newMenu()
+        fire("OnFillWorldObjectContextMenu", 0, ctx4, { door }, false)
+        local sub4 = ctx4.subs["ContextMenu_KnoxPass"]
+        local dmOpt = sub4 and sub4.options[#sub4.options]
+        local sentN2, dlgN2 = #clientSent, #dialogs
+        dmOpt.onSelect(dmOpt.target, dmOpt.param1, dmOpt.param2)
+        check(#clientSent == sentN2 and #dialogs == dlgN2 + 1
+            and dialogs[#dialogs].text == "IGUI_KnoxPass_ConfirmDismantleBare",
+            "無讀頭門點「拆除整座」直接開 bare 確認框、不送 summary")
+
+        KP.Barrier.dismantle = origDismantle
+        getText, getTextOrNull, sendClientCommand, ISBaseTimedAction = savedGetText, savedGetTextOrNull, savedSendCmd, savedTimed
+        ISTimedActionQueue, luautils = savedTimedQ, savedLuautils
+        MinidoracatUI, ISContextMenu, ISWorldObjectContextMenu = savedUI, savedCtx, savedWorldMenu
+        ISInventoryPaneContextMenu, JoypadState = savedInvMenu, savedJoy
+        getCore, Keyboard, KeybindId = savedCore, savedKb, savedKeybind
+        clean(cFrom, "Client.lua")
+    end,
 }) do t() end
 
 out("")

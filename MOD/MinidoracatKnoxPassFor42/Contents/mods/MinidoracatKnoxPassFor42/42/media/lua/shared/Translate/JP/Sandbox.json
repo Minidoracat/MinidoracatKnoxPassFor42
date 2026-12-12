@@ -19,7 +19,7 @@
     "Sandbox_MinidoracatKnoxPassRequirePower": "リーダーに電力が必要",
     "Sandbox_MinidoracatKnoxPassRequirePower_tooltip": "有効（初期値）にすると、送電網か稼働中の発電機の電力がゲートに届いているときだけ開きます。\nどちらもないときは、ゲートを管理できる人がゲートを右クリックしてリーダーに車両バッテリーを取り付けられます。\nバニラの屋外家電と違い、屋外のゲートでも送電網の電力が使えます。無効にすると電力なしで動作します。\n管理者が「適用」を押すと即座に反映されます。",
     "Sandbox_MinidoracatKnoxPassTagDrainPercent": "車載タグの消費電力倍率（パーセント）",
-    "Sandbox_MinidoracatKnoxPassTagDrainPercent_tooltip": "ゲートを1回開けるごとにタグが消費する電力。100（初期値）は満充電の 1%%、200 は 2%%、0 は電池切れになりません。\nエンジンがかかっていて車のバッテリーが 10%% を超える車両に取り付けている間、タグは充電されます。\n管理者が「適用」を押すと即座に反映されます。",
+    "Sandbox_MinidoracatKnoxPassTagDrainPercent_tooltip": "ゲートを1回開けるごとにタグが消費する電力。100（初期値）は満充電の 1%%、200 は 2%%、0 は電池切れになりません。\n車のバッテリーが 10%% を超えていて、運転席に誰かが乗っている、エンジンが動いている、または車両整備画面を開いている間、取り付けたタグは充電されます。\n管理者が「適用」を押すと即座に反映されます。",
     "Sandbox_MinidoracatKnoxPassBatteryDrainPercent": "リーダーのバッテリー消費倍率（パーセント）",
     "Sandbox_MinidoracatKnoxPassBatteryDrainPercent_tooltip": "リーダーに取り付けた車両バッテリーが、ゲートを1回開けるごとに消費する電力。100（初期値）は満充電の 0.5%%（約 200 回）、200 は 1%%、0 は消費しません。\nバッテリーは送電網も発電機もゲートに届いていないときだけ使われます。待機中は減らず、リーダーの中では充電されません。\n管理者が「適用」を押すと即座に反映されます。",
     "Sandbox_MinidoracatKnoxPassAllowCraft": "Knox Pass アイテムの製作を許可",

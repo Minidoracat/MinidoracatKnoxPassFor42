@@ -430,7 +430,7 @@ def entity_script() -> str:
         {{
             timedAction = BuildWoodenStructureMedium,
             time = 150,
-            category = Furniture,
+            category = KnoxPassGates,
             Tags = Furniture,
             inputs
             {{
@@ -498,7 +498,7 @@ def rolldoor_script() -> str:
         {{
             timedAction = BuildWallMetal,
             time = {time},
-            category = Welding,
+            category = KnoxPassGates,
             SkillRequired = MetalWelding:3,
             xpAward = MetalWelding:{xp},
             inputs
@@ -873,7 +873,7 @@ def check() -> None:
             for line in (f"entityStyle = ES_{name},", "uiEnabled = false,", "dontNeedFrame = true,",
                          "OnCreate = MinidoracatKnoxPass.RollDoor.onCreate,",
                          "OnIsValid = MinidoracatKnoxPass.Barrier.onIsValid,", "timedAction = BuildWallMetal,",
-                         f"time = {time},", "category = Welding,", "SkillRequired = MetalWelding:3,",
+                         f"time = {time},", "category = KnoxPassGates,", "SkillRequired = MetalWelding:3,",
                          f"xpAward = MetalWelding:{xp},", f"item {torch} [Base.BlowTorch] flags[DontRecordInput],",
                          f"item {rods} [Base.WeldingRods] flags[DontRecordInput],", f"item {sheet_n} [Base.SheetMetal],",
                          f"item {pipe} [Base.MetalPipe],", f"item {hinge} [Base.Hinge],"):

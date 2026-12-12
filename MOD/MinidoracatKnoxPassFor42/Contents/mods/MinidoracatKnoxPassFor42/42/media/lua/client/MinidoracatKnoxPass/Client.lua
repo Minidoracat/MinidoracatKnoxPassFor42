@@ -10,9 +10,10 @@ local G = KP.Gates
 local C = {}
 KP.Client = C
 
--- Toast 屬於 MinidoracatUI（mod.info require=）；widget 檔不由 V1 載入，自己 pcall require，缺席時退回頭頂提示
+-- Toast／Dialog 屬於 MinidoracatUI（mod.info require=）；widget 檔不由 V1 載入，自己 pcall require，缺席時退回頭頂提示／直接執行
 if not (MinidoracatUI and MinidoracatUI.v1) then pcall(require, "MinidoracatUI/V1") end
 pcall(require, "MinidoracatUI/Widgets/Toast")
+pcall(require, "MinidoracatUI/Widgets/Window")
 
 -- 更新概要（框架 rev 24，WhatsNew）：玩家更新後第一次進遊戲，右上角跳一則本版重點。發布列車的 ready 用 regex
 -- 讀這段：四欄寫字面字串、一欄一行；發版寫了新概要才把 since 改成本版（家族 conventions.md「遊戲內更新概要」）。
@@ -42,53 +43,234 @@ function C.send(player, command, args)
     sendClientCommand(player, KP.MODULE, command, args)
 end
 
--- Toast（CAPABILITIES.toast）優先；沒有就 setHaloNote(str, r, g, b, dispTime)（IsoGameCharacter.java:7001）。
--- halo＝true 時 Toast 之外頭上也提示（駕駛預警、手錶感應：開車、走路時視線在角色上）。英文的長原因約 4 行，Toast 給 5 行
-function C.say(player, text, bad, halo)
+local cachedUI, cachedTheme
+local function uiTheme(UI)
+    if UI == cachedUI and cachedTheme then return cachedTheme end
+    cachedUI, cachedTheme = UI, nil
+    if UI and UI.Theme and UI.Theme.create then
+        cachedTheme = UI.Theme.create({ colors = { surface = { r = 0.04, g = 0.045, b = 0.05, a = 0.95 } } })
+    end
+    return cachedTheme
+end
+
+local function hasDialog()
     local UI = MinidoracatUI and MinidoracatUI.v1
-    if UI and UI.CAPABILITIES and UI.CAPABILITIES.toast and UI.Toast
-        and pcall(UI.Toast.show, { title = getText("IGUI_KnoxPass_Title"), message = text, holdMs = 3500, maxLines = 5 })
-        and not halo then
-        return
+    if UI and UI.CAPABILITIES and UI.CAPABILITIES.dialog and UI.Dialog and UI.Dialog.show then return UI end
+    return nil
+end
+
+-- Toast（CAPABILITIES.toast）優先；沒有就 setHaloNote(str, r, g, b, dispTime)（IsoGameCharacter.java:7001）。
+-- 簽名：C.say(player, text, level, halo, title)；選用參數用 ... 接，避開 Kahlua 少傳固定參數讀到堆疊殘值。
+-- level：nil／false 一般（灰框）、"warn" 要玩家做一件事（橘框）、true 失敗（紅框）。
+-- halo：true＝頭上也顯示 text；字串＝頭上顯示這句（開車、走路時視線在角色上）。
+-- title 可省（省略＝只有內文，沒有標題列）。英文的長原因約 4 行，Toast 給 5 行，停留用框架預設 5000ms
+function C.say(player, text, ...)
+    local level, halo, title = ...
+    local msg = type(text) == "string" and text ~= "" and text or nil
+    if type(title) ~= "string" or title == "" then title = nil end
+    if not msg then
+        if not title then return end
+        msg, title = title, nil
+    end
+    local UI = MinidoracatUI and MinidoracatUI.v1
+    local toasted = false
+    if UI and UI.CAPABILITIES and UI.CAPABILITIES.toast and UI.Toast then
+        local colors = nil
+        if level == "warn" or level == true then
+            local t = uiTheme(UI)
+            local c = t and t.colors
+            local border = c and (level == "warn" and (c.warning or c.errorText) or c.errorText)
+            if border then colors = { border = border } end
+        end
+        toasted = pcall(UI.Toast.show, { title = title, message = msg, maxLines = 5, colors = colors }) == true
+        if toasted and not halo then return end
     end
     if not player then return end
-    if bad then
-        player:setHaloNote(text, 255, 110, 90, HALO_TICKS)
+    local note
+    if type(halo) == "string" then
+        note = halo
+    elseif not toasted and title then
+        note = title .. " " .. msg
     else
-        player:setHaloNote(text, 120, 230, 120, HALO_TICKS)
+        note = msg
     end
+    if level == true then
+        player:setHaloNote(note, 255, 110, 90, HALO_TICKS)
+    elseif level == "warn" then
+        player:setHaloNote(note, 255, 185, 90, HALO_TICKS)
+    else
+        player:setHaloNote(note, 120, 230, 120, HALO_TICKS)
+    end
+end
+
+local function whyTitle(why)
+    if why ~= nil then
+        local t = getTextOrNull("IGUI_KnoxPass_WhyTitle_" .. tostring(why))
+        if type(t) == "string" and t ~= "" then return t end
+    end
+    return getText("IGUI_KnoxPass_Fail")
+end
+
+-- 簽名：C.sayWhy(player, why, title, haloKey)
+-- title 省略時用 IGUI_KnoxPass_WhyTitle_<why>，再沒有用 IGUI_KnoxPass_Fail；
+-- 內文＝KnoxPassAPI.whyText(why)；why == "NeedFlash" 是 "warn"，其餘是 true；
+-- haloKey 有給＝頭上顯示 getText(haloKey, 內文)
+function C.sayWhy(player, why, ...)
+    local title, haloKey = ...
+    local body = KnoxPassAPI.whyText(why)
+    local head = type(title) == "string" and title ~= "" and title or whyTitle(why)
+    local level = why == "NeedFlash" and "warn" or true
+    local halo = haloKey and getText(haloKey, body) or nil
+    C.say(player, body, level, halo, head)
+end
+
+-- 把管理視窗「附近」頁選取的列組成 H.register 參數（純函式，方便 harness 單測）：
+-- 車列放進 vehicleIds 與平行 tagIds（任一車列缺 row.tag（舊伺服器）時整個不送 tagIds），手錶模組放進 modIds
+function C.registerArgs(rows)
+    local vids, tids, mids = {}, {}, {}
+    local allTags = true
+    for _, row in ipairs(rows or {}) do
+        if row.kind then
+            mids[#mids + 1] = row.id
+        else
+            vids[#vids + 1] = row.vid
+            if row.tag ~= nil then tids[#tids + 1] = row.tag else allTags = false end
+        end
+    end
+    local vehicles = vids[1] and vids or nil
+    local tagIds = (vehicles and allTags and #tids == #vids) and tids or nil
+    local modules = mids[1] and mids or nil
+    return { vehicleIds = vehicles, tagIds = tagIds, modIds = modules }
+end
+
+local removeSeq = 0
+
+local function showRemoveDialog(UI, kind, passes, go, title)
+    local head = type(title) == "string" and title ~= "" and title
+        or getText(kind == "reader" and "ContextMenu_KnoxPass_Remove" or "ContextMenu_KnoxPass_DismantleGate")
+    local count = passes or 0
+    local body
+    if kind == "reader" then
+        body = getText("IGUI_KnoxPass_ConfirmRemove", tostring(count))
+    elseif kind == "gate" then
+        body = getText("IGUI_KnoxPass_ConfirmDismantle", tostring(count))
+    else
+        body = getText("IGUI_KnoxPass_ConfirmDismantleBare")
+    end
+    local isBare = kind == "bare"
+    local expect = nil
+    if not isBare then expect = count end
+    UI.Dialog.show({
+        title = head,
+        text = body,
+        theme = uiTheme(UI),
+        confirmText = head,
+        cancelText = getText("IGUI_KnoxPass_Back"),
+        danger = true,
+        opaque = true,
+        onResult = function(ok) if ok then go(expect, isBare) end end,
+    })
+end
+
+-- 清掉等待中的拆除確認摘要：fromWindowOnly 為 true 時只清管理視窗發起的（保留右鍵選單發起的）；否則一律清
+function C.cancelPendingRemove(...)
+    local fromWindowOnly = ...
+    local pending = C.pendingRemove
+    if not pending then return end
+    if fromWindowOnly and not pending.fromWindow then return end
+    C.pendingRemove = nil
+end
+
+-- 拆除確認框（拆下讀頭／拆除整座共用，右鍵選單與管理視窗都走這支）：
+-- kind："reader" 拆下讀頭｜"gate" 拆除整座（有讀頭）｜"bare" 拆除整座（沒讀頭）；
+-- kind == "bare" 直接開框；否則配遞增 seq 記 C.pendingRemove、送 summary 取最新登記數，等回覆才開框。
+-- 按確認時呼叫 go(expect, isBare)（"bare" 傳 nil, true；無 dialog 退路傳 nil, kind == "bare"）。
+-- 選用第 5 參數為選單項標題（區分閘門與大門）；選用第 6 參數 fromWindow＝true 表示由管理視窗發起
+function C.confirmRemove(player, kind, key, go, ...)
+    local title, fromWindow = ...
+    local UI = hasDialog()
+    if not UI then
+        C.pendingRemove = nil
+        return go(nil, kind == "bare")
+    end
+    if kind == "bare" then
+        C.pendingRemove = nil
+        return showRemoveDialog(UI, kind, nil, go, title)
+    end
+    removeSeq = removeSeq + 1
+    C.pendingRemove = {
+        seq = removeSeq, kind = kind, key = key, go = go, title = title,
+        fromWindow = fromWindow == true or nil,
+    }
+    C.send(player, "summary", { key = key, seq = removeSeq })
 end
 
 local function onResult(args)
     if KP.Window then KP.Window.onResult(args) end
     local player = C.lastPlayer or getSpecificPlayer(0)
-    -- 整批登記／取消登記（Server.lua H.register／H.unregister）：done＝成功幾台、failed＝沒成功幾台、why＝第一個原因
+    -- 整批登記／取消登記（Server.lua H.register／H.unregister）：done＝成功幾項、failed＝沒成功幾項、why＝第一個原因
     if args.done ~= nil then
         if args.cmd == "unregister" then
-            C.say(player, getText("IGUI_KnoxPass_UnregisterDone", tostring(args.done)), false)
+            C.say(player, getText("IGUI_KnoxPass_UnregisterDone", tostring(args.done)), nil, nil, nil)
         elseif (args.failed or 0) > 0 then
-            C.say(player, getText("IGUI_KnoxPass_RegisterSome", tostring(args.done), tostring(args.failed),
-                KnoxPassAPI.whyText(args.why)), args.done == 0)
+            if args.done == 0 then
+                C.sayWhy(player, args.why, nil, nil)
+            else
+                local msg = getText("IGUI_KnoxPass_RegisterSkipped", tostring(args.failed), KnoxPassAPI.whyText(args.why))
+                if args.trigger == "flash" then
+                    msg = msg .. " " .. getText("IGUI_KnoxPass_RegisterDoneFlashHint", KP.headlightKeyName())
+                end
+                C.say(player, msg, "warn", nil, getText("IGUI_KnoxPass_RegisterDone", tostring(args.done)))
+            end
         else
-            C.say(player, getText("IGUI_KnoxPass_RegisterDone", tostring(args.done)), false)
+            local hint = args.trigger == "flash"
+                and getText("IGUI_KnoxPass_RegisterDoneFlashHint", KP.headlightKeyName())
+                or getText("IGUI_KnoxPass_RegisterDoneHint")
+            C.say(player, hint, nil, nil, getText("IGUI_KnoxPass_RegisterDone", tostring(args.done)))
         end
         return
     end
     if args.ok then
-        if args.cmd == "install" then C.say(player, getText("IGUI_KnoxPass_Installed"), false)
-        elseif args.cmd == "uninstall" then C.say(player, getText("IGUI_KnoxPass_Uninstalled"), false)
-        elseif args.cmd == "dismantle" then C.say(player, getText("IGUI_KnoxPass_Dismantled"), false)
-        elseif args.cmd == "batteryIn" then C.say(player, getText("IGUI_KnoxPass_BatteryIn"), false)
-        elseif args.cmd == "batteryOut" then C.say(player, getText("IGUI_KnoxPass_BatteryOut"), false)
-        elseif args.cmd == "recolor" or args.cmd == "recolorReader" then C.say(player, getText("IGUI_KnoxPass_Recolored"), false) end
+        if args.cmd == "install" then
+            C.say(player, getText("IGUI_KnoxPass_InstalledHint"), nil, nil, getText("IGUI_KnoxPass_Installed"))
+        elseif args.cmd == "uninstall" then C.say(player, getText("IGUI_KnoxPass_Uninstalled"), nil, nil, nil)
+        elseif args.cmd == "dismantle" then C.say(player, getText("IGUI_KnoxPass_Dismantled"), nil, nil, nil)
+        elseif args.cmd == "batteryIn" then C.say(player, getText("IGUI_KnoxPass_BatteryIn"), nil, nil, nil)
+        elseif args.cmd == "batteryOut" then C.say(player, getText("IGUI_KnoxPass_BatteryOut"), nil, nil, nil)
+        elseif args.cmd == "recolor" or args.cmd == "recolorReader" then
+            C.say(player, getText("IGUI_KnoxPass_Recolored"), nil, nil, nil)
+        end
         return
     end
     if args.cmd == "query" or args.cmd == "findPlayers" then return end   -- 管理視窗自己處理（Window.lua Win.onResult）
-    if args.cmd == "walk" then   -- 手錶感應開不了（Sensor.lua walkOpen）：伺服器主動推，前面沒有本機送出的指令
-        C.say(player, getText("IGUI_KnoxPass_WalkWarn", KnoxPassAPI.whyText(args.why)), true, true)
+    if args.cmd == "summary" then
+        local pending = C.pendingRemove
+        if not pending then return end
+        if args.seq ~= nil then
+            if args.seq ~= pending.seq then return end
+            if args.key ~= nil and args.key ~= pending.key then return end
+        elseif args.key == nil or args.key ~= pending.key then
+            return
+        end
+        C.pendingRemove = nil
+        -- 錨點殘留擁有者標記但帳本無資料：拆除整座改開 bare 確認框，讓整座仍拆得掉（不送 expect，帶 bare = true）
+        if args.why == "NoReader" and pending.kind == "gate" then
+            local UI = hasDialog()
+            if UI then
+                showRemoveDialog(UI, "bare", nil, pending.go, pending.title)
+            else
+                pending.go(nil, true)
+            end
+            return
+        end
+        C.sayWhy(player, args.why, nil, nil)
         return
     end
-    C.say(player, KnoxPassAPI.whyText(args.why), true)
+    if args.cmd == "walk" then   -- 手錶感應開不了（Sensor.lua walkOpen）：伺服器主動推，前面沒有本機送出的指令
+        C.sayWhy(player, args.why, getText("IGUI_KnoxPass_WalkTitle"), "IGUI_KnoxPass_WalkWarn")
+        return
+    end
+    C.sayWhy(player, args.why, nil, nil)
 end
 
 -- 伺服器回覆入口：MP 經 OnServerCommand；SP 由 Server.lua 的 reply 直接呼叫（SP 的 sendServerCommand 是 no-op）
@@ -98,6 +280,17 @@ function KP.clientReceive(command, args)
         onResult(args)
     elseif command == "state" then
         if KP.Window then KP.Window.onState(args) end
+    elseif command == "summary" then
+        local pending = C.pendingRemove
+        if pending and args.seq ~= nil and args.seq == pending.seq and args.key == pending.key then
+            C.pendingRemove = nil
+            local UI = hasDialog()
+            if UI then
+                showRemoveDialog(UI, pending.kind, args.passes, pending.go, pending.title)
+            else
+                pending.go(nil, pending.kind == "bare")
+            end
+        end
     elseif command == "passes" then
         -- 伺服器推送：我現在這顆感應盒（開車時）與戴著的模組登記了哪些門（KnoxPassAPI.willOpenFor、小地圖讀，
         -- Sensor.lua pushPasses）。gates＝模組的門 { key, x, y, z, kind }；rev 換了小地圖就重建標記（MapLayer.lua）
@@ -155,11 +348,11 @@ function Action:perform()
     if self.command == "install" or self.command == "dismantle" then
         local sq = self.door:getSquare()
         C.send(self.character, self.command, { x = sq:getX(), y = sq:getY(), z = sq:getZ(),
-            index = self.door:getObjectIndex(), itemId = self.itemId })
+            index = self.door:getObjectIndex(), itemId = self.itemId, expect = self.expect, bare = self.bare })
     elseif self.command == "battery" then
         C.send(self.character, "battery", { key = self.key, itemId = self.itemId })   -- itemId 沒有＝取下
     else
-        C.send(self.character, "uninstall", { key = self.key })
+        C.send(self.character, "uninstall", { key = self.key, expect = self.expect })
     end
     ISBaseTimedAction.perform(self)
 end
@@ -183,54 +376,67 @@ local function readerDoor(anchor)
     return pieces and #pieces == mg.width and pieces[#pieces] or anchor
 end
 
+local function doorPresent(obj)
+    return obj ~= nil and obj:getSquare() ~= nil and obj:getObjectIndex() ~= -1
+end
+
 -- 走到門邊（原版開關門／鎖門同款：ISWorldObjectContextMenu.lua:1510）→ 拿起子（:1371）→ 動作
 local function queue(player, door, action)
+    if not doorPresent(door) then return C.sayWhy(player, "NoGate", nil, nil) end
     local screwdriver = KP.screwdriverOf(player)
-    if not screwdriver then return end
-    if not luautils.walkAdjWindowOrDoor(player, door:getSquare(), door) then return end
+    if not screwdriver then return C.sayWhy(player, "NeedScrewdriver", nil, nil) end
+    if not luautils.walkAdjWindowOrDoor(player, door:getSquare(), door) then return C.sayWhy(player, "NoPath", nil, nil) end
     ISWorldObjectContextMenu.equip(player, player:getPrimaryHandItem(), screwdriver, true, false)
     ISTimedActionQueue.add(action)
 end
 
 function C.queueInstall(player, door)
     local reader = player:getInventory():getFirstEvalRecurse(KP.isReader)   -- 任何顏色（ItemContainer.java:1539）
-    if not reader then return end
+    if not reader then return C.sayWhy(player, "NoReader", nil, nil) end
     local action = Action:new(player, door, "install", INSTALL_TICKS)
     action.itemId = reader:getID()
     queue(player, door, action)
 end
 
--- 拆讀頭走到讀頭旁（伺服器量距離以錨點格與滑動門的讀頭端為準）
-function C.queueUninstall(player, anchor, key)
+-- 拆讀頭走到讀頭旁（伺服器量距離以錨點格與滑動門的讀頭端為準）；選用第 4 參數 expect＝確認框顯示的登記數
+function C.queueUninstall(player, anchor, key, ...)
+    local expect = ...
+    if not doorPresent(anchor) then return C.sayWhy(player, "NoGate", nil, nil) end
     local door = readerDoor(anchor)
     local action = Action:new(player, door, "uninstall", UNINSTALL_TICKS)
-    action.key = key
+    action.key, action.expect = key, expect
     queue(player, door, action)
 end
 
 -- 讀頭的汽車電瓶：itemId＝要裝上的那顆，沒有＝取下（伺服器 H.battery 重驗權限、距離與物品）。不用工具
 function C.queueBattery(player, anchor, key, itemId)
     local door = readerDoor(anchor)
-    if not luautils.walkAdjWindowOrDoor(player, door:getSquare(), door) then return end
+    if not luautils.walkAdjWindowOrDoor(player, door:getSquare(), door) then return C.sayWhy(player, "NoPath", nil, nil) end
     local action = Action:new(player, door, "battery", BATTERY_TICKS)
     action.key, action.itemId = key, itemId
     ISTimedActionQueue.add(action)
 end
 
 -- 拆除整座（伺服器 H.dismantle 重驗權限、工具與距離）：走到那一端（機箱、門柱是實心的，走到旁邊的空格；兩層樓捲門的門片照門的走法）
--- → 拿工具（焊槍另外戴上面罩，同原版金屬拆解 ISMoveableSpriteProps.lua:3102-3118）→ 動作
-function C.queueDismantle(player, target)
-    local tool, mask = KP.dismantleTool(player, target)
-    if not tool then return end
+-- → 拿工具（焊槍另外戴上面罩，同原版金屬拆解 ISMoveableSpriteProps.lua:3102-3118）→ 動作；
+-- 選用第 3 參數 expect＝確認框顯示的登記數；選用第 4 參數 bare＝true 表示無讀頭確認框發起
+function C.queueDismantle(player, target, ...)
+    local expect, bare = ...
+    if not doorPresent(target) then return C.sayWhy(player, "NoGate", nil, nil) end
+    local tool, second = KP.dismantleTool(player, target)
+    if not tool then return C.sayWhy(player, second, nil, nil) end
     local sq = target:getSquare()
     if instanceof(target, "IsoDoor") then
-        if not luautils.walkAdjWindowOrDoor(player, sq, target) then return end
+        if not luautils.walkAdjWindowOrDoor(player, sq, target) then return C.sayWhy(player, "NoPath", nil, nil) end
     elseif not luautils.walkAdj(player, sq) then
-        return
+        return C.sayWhy(player, "NoPath", nil, nil)
     end
     ISWorldObjectContextMenu.equip(player, player:getPrimaryHandItem(), tool, true, false)
-    if mask and not player:isEquippedClothing(mask) then ISInventoryPaneContextMenu.wearItem(mask, player:getPlayerNum()) end
-    ISTimedActionQueue.add(Action:new(player, target, "dismantle", DISMANTLE_TICKS))
+    if second and not player:isEquippedClothing(second) then ISInventoryPaneContextMenu.wearItem(second, player:getPlayerNum()) end
+    local action = Action:new(player, target, "dismantle", DISMANTLE_TICKS)
+    action.expect = expect
+    if bare == true then action.bare = true end
+    ISTimedActionQueue.add(action)
 end
 
 -- ── 計時動作：重新上色 ──────────────────────────────────────────────────
@@ -292,7 +498,7 @@ function C.queueRecolor(player, target, color)
     local action = Paint:new(player, color)
     if target.door then
         local door = readerDoor(target.door)
-        if not luautils.walkAdjWindowOrDoor(player, door:getSquare(), door) then return end
+        if not luautils.walkAdjWindowOrDoor(player, door:getSquare(), door) then return C.sayWhy(player, "NoPath", nil, nil) end
         action.door, action.key = door, target.key
     else
         action.itemId = target.item:getID()
@@ -471,11 +677,21 @@ local function dismantleTarget(player, door, worldobjects)
     return best
 end
 
+local function onRemoveReader(player, anchor, key)
+    C.confirmRemove(player, "reader", key, function(expect) C.queueUninstall(player, anchor, key, expect) end)
+end
+
+local function onDismantle(player, target, key)
+    local label = KP.isBarrier(target) and "ContextMenu_KnoxPass_DismantleBarrier" or "ContextMenu_KnoxPass_DismantleGate"
+    C.confirmRemove(player, key and "gate" or "bare", key,
+        function(expect, bare) C.queueDismantle(player, target, expect, bare) end, getText(label))
+end
+
 -- 「拆除整座閘門／大門」：裝了讀頭的只有擁有者與管理員能拆（allowed，伺服器 H.dismantle 回 OwnerOnly）；缺工具灰掉並寫缺什麼
-local function addDismantle(sub, player, target, allowed)
+local function addDismantle(sub, player, target, allowed, key)
     if not target then return end
     local label = KP.isBarrier(target) and "ContextMenu_KnoxPass_DismantleBarrier" or "ContextMenu_KnoxPass_DismantleGate"
-    local opt = sub:addOption(getText(label), player, C.queueDismantle, target)
+    local opt = sub:addOption(getText(label), player, onDismantle, target, key)
     local tool, why = KP.dismantleTool(player, target) -- 成功回 (工具, 面罩)，失敗回 (nil, 原因)
     if not allowed then
         disable(opt, "IGUI_KnoxPass_Why_OwnerOnly")
@@ -536,45 +752,47 @@ local function onFillMenu(playerIndex, context, worldobjects, test)
                 disable(opt, "IGUI_KnoxPass_Why_InstallSafehouseOnly")   -- 沙盒「安全屋外的讀頭」＝不能安裝
             end
         end
-        addDismantle(sub, player, target, true)   -- 沒裝讀頭照原版拆解：別人的安全屋裡本來就開不出選單（ISWorldObjectContextMenu.lua:211）
+        addDismantle(sub, player, target, true, nil)   -- 沒裝讀頭照原版拆解：別人的安全屋裡本來就開不出選單（ISWorldObjectContextMenu.lua:211）
         return
     end
 
     local key = G.key(anchor)
     local manager, ownerOrAdmin = access(player, md)
     if not manager then
-        disable(sub:addOption(getText("ContextMenu_KnoxPass_OtherOwner"), nil, nil), "IGUI_KnoxPass_OtherOwnerTip")
         tip(addOpenClose(sub, player, adapter, anchor, key), "IGUI_KnoxPass_OpenTip")
-        addDismantle(sub, player, target, false)
+        disable(sub:addOption(getText("ContextMenu_KnoxPass_OtherOwner"), nil, nil), "IGUI_KnoxPass_OtherOwnerTip")
+        addDismantle(sub, player, target, false, key)
         return
     end
+
+    -- 順序：開門／關門 → 管理讀頭 → 門鎖 → 電瓶 → 重新上色 → 拆下讀頭 → 拆除整座
+    addOpenClose(sub, player, adapter, anchor, key)
 
     local manage = sub:addOption(getText("ContextMenu_KnoxPass_Manage"), player, onManage, anchor, key)
     if not KP.Window then disable(manage, "IGUI_KnoxPass_NeedFramework") end
 
     local locked = md[KP.MARKER_LOCK] == true
-    local lock = sub:addOption(getText("ContextMenu_KnoxPass_Lock"), player, onLock, key, not locked)
-    sub:setOptionChecked(lock, locked) -- ISContextMenu.lua:1084
+    local lock = sub:addOption(getText(locked and "ContextMenu_KnoxPass_LockOff" or "ContextMenu_KnoxPass_LockOn"),
+        player, onLock, key, not locked)
     if not G.supportsLock(adapter) then
         disable(lock, "IGUI_KnoxPass_Why_NoLockSupport")
     elseif not locked and not KP.lockAllowedAt(anchor:getSquare(), owner) then
         disable(lock, "IGUI_KnoxPass_Why_LockSafehouseOnly")   -- 沙盒「安全屋外的讀頭」；已上鎖的照樣能關掉
     end
 
-    addOpenClose(sub, player, adapter, anchor, key)
     addBattery(sub, player, anchor, key, md)
 
     -- 閘門的讀頭是內建的：不給拆（伺服器 H.uninstall 回 BuiltIn）、不分顏色，要拆整座閘門
     if not KP.isBarrier(anchor) then
-        local remove = sub:addOption(getText("ContextMenu_KnoxPass_Remove"), player, C.queueUninstall, anchor, key)
+        recolorMenu(sub, player, md[KP.MARKER_COLOR] or 0, ISWorldObjectContextMenu.addToolTip, { door = anchor, key = key })
+        local remove = sub:addOption(getText("ContextMenu_KnoxPass_Remove"), player, onRemoveReader, anchor, key)
         if not ownerOrAdmin then
             disable(remove, "IGUI_KnoxPass_Why_OwnerOnly")   -- 共同管理者不能拆讀頭（伺服器 H.uninstall 回 OwnerOnly）
         elseif not hasScrewdriver then
             disable(remove, "IGUI_KnoxPass_NeedScrewdriver")
         end
-        recolorMenu(sub, player, md[KP.MARKER_COLOR] or 0, ISWorldObjectContextMenu.addToolTip, { door = anchor, key = key })
     end
-    addDismantle(sub, player, target, ownerOrAdmin)
+    addDismantle(sub, player, target, ownerOrAdmin, key)
 end
 
 Events.OnFillWorldObjectContextMenu.Add(onFillMenu)

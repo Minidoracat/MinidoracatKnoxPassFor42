@@ -129,7 +129,7 @@ def recipe(look: str, story: int, razor: bool) -> tuple[dict, list[str]]:
         head = {
             "timedAction": "BuildWallHammer",
             "time": time,
-            "category": "Carpentry",
+            "category": "KnoxPassFences",
             "SkillRequired": f"Woodwork:{skill}",
             "xpAward": f"Woodwork:{xp}",
         }
@@ -150,7 +150,7 @@ def recipe(look: str, story: int, razor: bool) -> tuple[dict, list[str]]:
     head = {
         "timedAction": "BuildWallMetal",
         "time": time,
-        "category": "Welding",
+        "category": "KnoxPassFences",
         "SkillRequired": f"MetalWelding:{skill}",
         "xpAward": f"MetalWelding:{xp}",
     }

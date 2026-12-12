@@ -62,7 +62,7 @@ module Base
         {
             timedAction = BuildWoodenStructureMedium,
             time = 250,
-            category = Furniture,
+            category = KnoxPassGates,
             Tags = Furniture,
             inputs
             {
@@ -123,7 +123,7 @@ module Base
         {
             timedAction = BuildWoodenStructureMedium,
             time = 350,
-            category = Furniture,
+            category = KnoxPassGates,
             Tags = Furniture,
             inputs
             {

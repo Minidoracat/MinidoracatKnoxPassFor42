@@ -70,7 +70,7 @@ module Base
         {
             timedAction = BuildWoodenStructureMedium,
             time = 150,
-            category = Furniture,
+            category = KnoxPassGates,
             Tags = Furniture,
             inputs
             {

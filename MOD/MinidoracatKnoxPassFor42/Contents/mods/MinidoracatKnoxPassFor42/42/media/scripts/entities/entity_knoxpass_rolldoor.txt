@@ -125,7 +125,7 @@ module Base
         {
             timedAction = BuildWallMetal,
             time = 300,
-            category = Welding,
+            category = KnoxPassGates,
             SkillRequired = MetalWelding:3,
             xpAward = MetalWelding:30,
             inputs
@@ -178,7 +178,7 @@ module Base
         {
             timedAction = BuildWallMetal,
             time = 400,
-            category = Welding,
+            category = KnoxPassGates,
             SkillRequired = MetalWelding:3,
             xpAward = MetalWelding:40,
             inputs
@@ -233,7 +233,7 @@ module Base
         {
             timedAction = BuildWallMetal,
             time = 600,
-            category = Welding,
+            category = KnoxPassGates,
             SkillRequired = MetalWelding:3,
             xpAward = MetalWelding:60,
             inputs
@@ -291,7 +291,7 @@ module Base
         {
             timedAction = BuildWallMetal,
             time = 900,
-            category = Welding,
+            category = KnoxPassGates,
             SkillRequired = MetalWelding:3,
             xpAward = MetalWelding:90,
             inputs
@@ -343,7 +343,7 @@ module Base
         {
             timedAction = BuildWallMetal,
             time = 300,
-            category = Welding,
+            category = KnoxPassGates,
             SkillRequired = MetalWelding:3,
             xpAward = MetalWelding:30,
             inputs
@@ -396,7 +396,7 @@ module Base
         {
             timedAction = BuildWallMetal,
             time = 400,
-            category = Welding,
+            category = KnoxPassGates,
             SkillRequired = MetalWelding:3,
             xpAward = MetalWelding:40,
             inputs
@@ -451,7 +451,7 @@ module Base
         {
             timedAction = BuildWallMetal,
             time = 600,
-            category = Welding,
+            category = KnoxPassGates,
             SkillRequired = MetalWelding:3,
             xpAward = MetalWelding:60,
             inputs
@@ -509,7 +509,7 @@ module Base
         {
             timedAction = BuildWallMetal,
             time = 900,
-            category = Welding,
+            category = KnoxPassGates,
             SkillRequired = MetalWelding:3,
             xpAward = MetalWelding:90,
             inputs
@@ -561,7 +561,7 @@ module Base
         {
             timedAction = BuildWallMetal,
             time = 300,
-            category = Welding,
+            category = KnoxPassGates,
             SkillRequired = MetalWelding:3,
             xpAward = MetalWelding:30,
             inputs
@@ -614,7 +614,7 @@ module Base
         {
             timedAction = BuildWallMetal,
             time = 400,
-            category = Welding,
+            category = KnoxPassGates,
             SkillRequired = MetalWelding:3,
             xpAward = MetalWelding:40,
             inputs
@@ -669,7 +669,7 @@ module Base
         {
             timedAction = BuildWallMetal,
             time = 600,
-            category = Welding,
+            category = KnoxPassGates,
             SkillRequired = MetalWelding:3,
             xpAward = MetalWelding:60,
             inputs
@@ -727,7 +727,7 @@ module Base
         {
             timedAction = BuildWallMetal,
             time = 900,
-            category = Welding,
+            category = KnoxPassGates,
             SkillRequired = MetalWelding:3,
             xpAward = MetalWelding:90,
             inputs

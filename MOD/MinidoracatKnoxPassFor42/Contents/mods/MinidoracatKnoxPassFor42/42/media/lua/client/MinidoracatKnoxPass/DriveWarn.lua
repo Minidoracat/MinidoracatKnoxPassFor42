@@ -41,7 +41,7 @@ local function warn(player, st, v, adapter, anchor, key, quiet)
     st.warned[key] = { x = x, y = y, why = why }
     KP.log("drive warn " .. key .. " why=" .. tostring(why) .. (quiet and " quiet" or ""))
     if not quiet then
-        KP.Client.say(player, getText("IGUI_KnoxPass_AheadWarn", KnoxPassAPI.whyText(why)), true, true)
+        KP.Client.sayWhy(player, why, getText("IGUI_KnoxPass_AheadTitle"), "IGUI_KnoxPass_AheadWarn")
     end
     return true
 end
