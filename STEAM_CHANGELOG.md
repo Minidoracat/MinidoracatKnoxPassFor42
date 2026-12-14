@@ -3,7 +3,8 @@
 
 [b]English summary[/b]
 [list]
-[*] Now requires Project Zomboid 42.23.0; update the game on servers and clients first. Readers, tags, registrations and per-gate settings from earlier saves load as before.
+[*] Now requires Project Zomboid 42.23.0; update the game on servers and clients first.
+[*] Readers, tags, registrations and per-gate settings from earlier saves load as before, so nothing needs reinstalling or re-registering.
 [*] The "count as indoors" hint now says the gate turns see-through when it blocks your character.
 [/list]
 
