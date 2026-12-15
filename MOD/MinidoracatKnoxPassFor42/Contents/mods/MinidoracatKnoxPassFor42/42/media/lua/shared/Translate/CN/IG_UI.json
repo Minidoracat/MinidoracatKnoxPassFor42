@@ -468,5 +468,5 @@
     "IGUI_KnoxPass_MapNamesWorld": "世界地图显示门的种类",
     "IGUI_KnoxPass_RoadText": "闸门路面的 KNOX PASS 字样",
     "IGUI_KnoxPass_RoadText_tooltip": "升降闸门与双杆升降闸门的路面印着 KNOX PASS，\n让人看出这是会挡车的大门。\n取消勾选只会在你自己的画面去掉字样，\n白色停止线照旧。",
-    "IGUI_KnoxPass_WhatsNew": "多人门禁改用服务器登录名。请沿用原名，大小写须相同。"
+    "IGUI_KnoxPass_WhatsNew": "多人门禁改用服务器用户名。沿用原名，A 和 a 不同。"
 }
