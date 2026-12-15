@@ -85,7 +85,7 @@
     "IGUI_KnoxPass_Distance": "%1 tiles",
     "IGUI_KnoxPass_Why_BadArgs": "Invalid request.",
     "IGUI_KnoxPass_Why_InVehicle": "Get out of the vehicle first.",
-    "IGUI_KnoxPass_Why_Unverified": "Your identity could not be verified (split-screen players 2-4 cannot manage readers).",
+    "IGUI_KnoxPass_Why_Unverified": "Your identity could not be verified at this time.",
     "IGUI_KnoxPass_Why_TooFar": "Stand within 3 tiles of the gate.",
     "IGUI_KnoxPass_Why_NoGate": "No usable gate there.",
     "IGUI_KnoxPass_Why_Safehouse": "You can't do that in someone else's safehouse.",
@@ -468,5 +468,5 @@
     "IGUI_KnoxPass_MapNamesWorld": "Show gate types on the world map",
     "IGUI_KnoxPass_RoadText": "KNOX PASS text on barrier roads",
     "IGUI_KnoxPass_RoadText_tooltip": "The boom barrier and the double boom barrier have KNOX PASS painted on the road, so players can tell the gate stops vehicles. Untick to hide the text on your own screen only. The white stop line stays.",
-    "IGUI_KnoxPass_WhatsNew": "Gates & fences moved to \"Knox Pass Gates\" & \"Knox Pass Fences\" in build menu. Window now has 4 tabs; co-managers are in Access."
+    "IGUI_KnoxPass_WhatsNew": "Gate access now uses your server login name. Match the original case."
 }

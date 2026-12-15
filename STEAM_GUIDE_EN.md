@@ -77,11 +77,18 @@ Knox Pass lets you drive home without getting out: put a tag in the car and a re
 [*] [b]Counts as indoors[/b]: on garage-style gates (vanilla garage doors, and the roll-up doors, barriers and gates Knox Pass builds), the owner, a co-manager or an admin can tick "Counts as indoors (even when open)" on the "Gate Settings" tab. Off by default. Ticked, the gate always counts as a wall, even when open: a ground floor walled in by a barrier or two-story door counts as indoors once the walls and roof are finished, and cars and people still get through the open gate. On boom barriers, double boom barriers, two-story roll-up doors, two-story gates and sliding gates, the gate is also cut away like a wall when it blocks your view of your character. Fence gates and other doors show a note saying they can't count as indoors; doors in frames show "Counts as indoors (doors in frames already do)".
 [*] [b]Indestructible[/b]: only a server admin's window has this switch at the bottom of the "Gate Settings" tab; ticked, neither zombies nor weapons can break the gate. Everyone else sees whether it is on in the status bar at the top. When the server turns it on for every gate in the sandbox, the box is ticked and grayed out.
 [/list]
+[h3]Server login names and gate access in multiplayer[/h3]
+[list]
+[*] Use the same server login name, including upper and lower case. Switching Steam accounts does not affect access, and changing your character's display name does not transfer it. Reconnect if your login name changes during play.
+[*] Existing saves keep each gate's owner, co-managers, sharing settings, registered tags and watch modules. No need to register them again. Co-managers do not become owners. Only server admins can manage gates with no owner.
+[*] Server admins: do not reassign old login names. The new player could inherit access to the previous player's gates.
+[*] In split-screen multiplayer, only the primary player can operate readers or trigger automatic opening. Single-player is unchanged.
+[/list]
 [h3]Co-managers[/h3]
 [list]
 [*] [b]Where to find it[/b]: open the "Access" tab in the management window and scroll to "Co-managers" (built right into the window, no separate button or popup).
-[*] [b]Adding someone[/b]: type a player account in the search box, pick them from the dropdown and press "Add"; up to 8 people. Pressing "Add" without picking someone from the dropdown turns the box red and tells you to pick first.
-[*] [b]Who you can find[/b]: online players show up after typing part of the account; offline players need the full account (same upper/lower case); an account that has never been online on this server can't be added, so wait until they log in once.
+[*] [b]Adding someone[/b]: type the player's server login name in the search box, pick them from the dropdown and press "Add"; up to 8 people. Pressing "Add" without picking someone from the dropdown turns the box red and tells you to pick first.
+[*] [b]Who you can find[/b]: a partial login name works for online players. For offline players, enter the full login name with matching capitalization. Players must have logged in to this server at least once.
 [*] [b]Your faction[/b]: turn on "Members of faction "…"" and everyone in the owner's faction counts as a co-manager; people who join later count too, and leaving the faction ends it.
 [*] [b]Your safehouses[/b]: "Safehouses" lists every safehouse the owner is in (name, owner and head count). Turn one on and everyone in it counts as a co-manager; you can turn on several, and people who join later count too. When the owner leaves one, it stops counting and the row says "Inactive"; it comes back when the owner returns, and you turn it off to remove it. Co-managers only see the safehouses that are turned on.
 [*] [b]What they can do[/b]: open the management window, change settings, register and unregister, lock, open and close on foot, and repaint the reader.
@@ -440,7 +447,7 @@ Check that:
 [/list]
 [h3]Can't find a teammate's account?[/h3]
 [list]
-[*] Offline players need the full account (same upper/lower case).
+[*] Use the player's server login name, not their character's display name. For offline players, enter the full name with matching capitalization.
 [*] An account that has never been online on this server can't be found; wait until they log in once.
 [/list]
 [h3]Is it safe in multiplayer?[/h3]

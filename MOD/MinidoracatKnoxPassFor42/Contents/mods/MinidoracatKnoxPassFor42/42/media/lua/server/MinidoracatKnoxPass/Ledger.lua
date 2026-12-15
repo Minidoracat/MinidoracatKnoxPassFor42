@@ -6,6 +6,7 @@ if isClient() then return end
 require "Map/SGlobalObjectSystem"
 require "MinidoracatKnoxPass/Core"
 local KP = MinidoracatKnoxPass
+local ledger
 
 local L = {}
 KP.Ledger = L
@@ -14,6 +15,28 @@ local byTag = {}     -- 感應盒物品 ID → { [gateKey] = true }
 local byMod = {}     -- 地圖手錶模組序號（Watch.lua KP.SERIAL_KEY）→ { [gateKey] = true }
 local openKeys = {}  -- Knox Pass 開著、等著關的門
 local version = 0    -- 哪顆感應盒或模組能開哪些門有變動就加一（Sensor.lua 據此重推已授權大門給本人）
+
+-- 舊名冊與個別共管記的是 true 或 17 位數值；只辨識記錄格式，不拿數值認人。
+function L.validEntry(value)
+    return value == true or (type(value) == "number" and value >= 1e16 and value < 1e17)
+end
+
+local function validName(name)
+    return type(name) == "string" and name:find("%S") ~= nil
+end
+
+-- 不明格式原樣留在 GOS，不能當作沒有裝讀頭的空世界。舊版附帶的綁定與收據不參與判定。
+local function validLedger(s)
+    if type(s) ~= "table" or type(s.gates) ~= "table" or (s.users ~= nil and type(s.users) ~= "table")
+        or (s.version ~= nil and s.version ~= 1 and s.version ~= 2 and s.version ~= 3) then return false end
+    for key, rec in pairs(s.gates) do
+        if type(key) ~= "string" or type(rec) ~= "table" or type(rec.tags) ~= "table"
+            or (rec.mods ~= nil and type(rec.mods) ~= "table") or (rec.co ~= nil and type(rec.co) ~= "table")
+            or (rec.coHouses ~= nil and type(rec.coHouses) ~= "table")
+            or (rec.owner ~= nil and type(rec.owner) ~= "string") then return false end
+    end
+    return true
+end
 
 local System = SGlobalObjectSystem:derive("MinidoracatKnoxPassLedger")
 
@@ -27,9 +50,17 @@ function System:initSystem()
     self.system:setModDataKeys({ "state" })
     self.system:setObjectModDataKeys({})
     self.system:setObjectSyncKeys({})
-    if type(self.state) ~= "table" then self.state = { version = 1, gates = {} } end
-    if type(self.state.gates) ~= "table" then self.state.gates = {} end
-    if type(self.state.users) ~= "table" then self.state.users = {} end
+    ledger = nil
+    if self.state == nil then self.state = { version = 1, gates = {} } end
+    if not validLedger(self.state) then
+        L.rebuild()
+        KP.log("ledger unavailable: BAD_LEDGER")
+        return
+    end
+    ledger = self.state
+    ledger.users = ledger.users or {}
+    -- 早期沒有名冊，只補已記載的擁有者；不從共管名單推回持有權。
+    for _, rec in pairs(ledger.gates) do L.seen(rec.owner) end
     -- version 2：上 Knox 門鎖前原本的鎖別改記帳本（rec.was）。舊記錄的還在門片 modData，標起來等門載入時搬（Sensor.lua wasOf）
     if (tonumber(self.state.version) or 1) < 2 then
         for _, rec in pairs(self.state.gates) do
@@ -41,13 +72,7 @@ function System:initSystem()
         end
         self.state.version = 2
     end
-    -- 原版在 new() 回傳後才設 instance（SGlobalObjectSystem.lua:246），先設免得 rebuild 讀不到
-    System.instance = self
     L.rebuild()
-    -- 更新前就裝了讀頭的人還沒被記過：擁有者先放進認得的玩家（共同管理者搜得到、加得進來）
-    for _, rec in pairs(self.state.gates) do
-        if type(rec.owner) == "string" and rec.owner ~= "" then L.seen(rec.owner, rec.sid) end
-    end
     KP.log("ledger loaded gates=" .. L.count())
 end
 
@@ -60,8 +85,7 @@ function System:OnClientCommand() end
 SGlobalObjectSystem.RegisterSystemClass(System)
 
 function L.gates()
-    local inst = System.instance
-    return inst and inst.state and inst.state.gates or nil
+    return ledger and ledger.gates
 end
 
 function L.get(key)
@@ -95,9 +119,11 @@ function L.version()
 end
 
 function L.put(key, rec)
-    L.gates()[key] = rec
+    if not ledger or (isServer() and not L.seen(rec.owner)) then return false end
+    ledger.gates[key] = rec
     index(key, rec)
     version = version + 1
+    return true
 end
 
 -- 讀頭上的汽車電瓶不跟著記錄消失：丟在錨點那格的地上（拆讀頭時 H.uninstall 已先退給拆的人，走不到這裡）。
@@ -184,7 +210,7 @@ end
 -- 這顆模組剛從這扇門通過：記下是誰、何時（管理視窗的「上次通過」）
 function L.touchModule(rec, serial, player)
     local m = rec.mods and rec.mods[serial]
-    if m then m.by, m.last = player:getUsername(), getGameTime():getWorldAgeHours() end
+    if m then m.by, m.last = KP.principal(player), getGameTime():getWorldAgeHours() end
 end
 
 -- 這扇門登記了幾項（車與模組合計，上限 Server.lua MAX_TAGS）
@@ -211,42 +237,59 @@ function L.count()
 end
 
 -- ── 伺服器認得的玩家 ─────────────────────────────────────────────────────
--- 共同管理者只能從這裡選（原版帳號資料庫 Lua 讀不到；家族 Safehouse 同樣自己記）：帳號 → SteamID 數值
--- （非 Steam 伺服器是 true）。上線就記（Sensor.lua 每 5 秒），名字記過就不改 SteamID：冒名者蓋不掉
--- （家族 conventions「玩家身分」）。只增不減，一個帳號約 40 bytes
-local function users()
-    local inst = System.instance
-    return inst and inst.state and inst.state.users or nil
-end
-
-function L.seen(name, sid)
-    local u = users()
-    if u and (u[name] == nil or (u[name] == true and sid ~= nil)) then u[name] = sid or true end
-end
-
--- 線上玩家記進來（KP.principal：分割畫面第 2-4 位回 nil、不記）
-function L.seenPlayer(player)
-    local name, sid = KP.principal(player)
-    if name then L.seen(name, sid) end
-end
 
 function L.known(name)
-    local u = users()
-    return u ~= nil and u[name] ~= nil
+    return ledger ~= nil and validName(name) and L.validEntry(ledger.users[name])
 end
 
--- 記下的 SteamID（數值）或 true；不認得回 nil
-function L.userSid(name)
-    local u = users()
-    return u and u[name]
+function L.seen(name)
+    if not ledger or not validName(name) then return false end
+    if ledger.users[name] == nil then ledger.users[name] = true end
+    return L.validEntry(ledger.users[name])
+end
+
+-- 只記這次連線的玩家物件，不能用座位或 onlineID 讓重生、重連者繼承身分。false 表示此物件曾改名。
+local logins = {}
+function KP.principal(player)
+    if not player then return nil end
+    if not isServer() then
+        local name = player:getUsername()
+        if type(name) == "string" and name ~= "" then return name end
+        return nil
+    end
+    if not ledger or not instanceof(player, "IsoPlayer") or instanceof(player, "IsoAnimal") or player:getPlayerNum() ~= 0 then return nil end
+    local name = player:getUsername()
+    local first = logins[player]
+    if first ~= nil and first ~= name then
+        logins[player] = false
+        return nil
+    end
+    if not validName(name) then return nil end
+    if first == nil then logins[player] = name end
+    if ledger.users[name] ~= nil and not L.validEntry(ledger.users[name]) then return nil end
+    return name
+end
+
+-- 每五秒只保留在線物件，連同已停用的物件一起保留到離線。
+function L.refreshPlayers()
+    local online = {}
+    KP.eachPlayer(function(p)
+        local name = KP.principal(p)
+        online[p] = logins[p]
+        if name then L.seen(name) end
+    end)
+    logins = online
 end
 
 -- owner 在自己每扇門加過的共同管理者（名單視窗的候選）：{ [帳號] = true }
 function L.managersOf(owner)
     local out = {}
+    if not validName(owner) then return out end
     for _, rec in pairs(L.gates() or {}) do
         if rec.owner == owner and type(rec.co) == "table" then
-            for name in pairs(rec.co) do out[name] = true end
+            for name, value in pairs(rec.co) do
+                if validName(name) and L.validEntry(value) then out[name] = true end
+            end
         end
     end
     return out

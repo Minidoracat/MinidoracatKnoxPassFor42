@@ -85,7 +85,7 @@
     "IGUI_KnoxPass_Distance": "%1 マス",
     "IGUI_KnoxPass_Why_BadArgs": "不正なリクエストです。",
     "IGUI_KnoxPass_Why_InVehicle": "先に車から降りてください。",
-    "IGUI_KnoxPass_Why_Unverified": "本人確認ができません（画面分割の 2-4 人目はリーダーを操作できません）。",
+    "IGUI_KnoxPass_Why_Unverified": "現在、本人確認ができません。",
     "IGUI_KnoxPass_Why_TooFar": "ゲートから 3 マス以内に立ってください。",
     "IGUI_KnoxPass_Why_NoGate": "そこに使えるゲートがありません。",
     "IGUI_KnoxPass_Why_Safehouse": "他人のセーフハウスではできません。",
@@ -468,5 +468,5 @@
     "IGUI_KnoxPass_MapNamesWorld": "ワールドマップにゲートの種類を表示",
     "IGUI_KnoxPass_RoadText": "遮断機の路面の KNOX PASS 表示",
     "IGUI_KnoxPass_RoadText_tooltip": "遮断機とダブル遮断機の路面には KNOX PASS と描かれていて、\n車を止めるゲートだと分かります。\nチェックを外すと、自分の画面でだけ文字が消えます。\n白い停止線はそのまま残ります。",
-    "IGUI_KnoxPass_WhatsNew": "ゲートとフェンスを建築メニュー「Knox Pass ゲート／フェンス」分類へ移動。管理画面は 4 タブになり、共同管理者は「権限」へ統合。"
+    "IGUI_KnoxPass_WhatsNew": "マルチのゲート権限はサーバーのログイン名で決まります。大文字と小文字も元のままにしてください。"
 }

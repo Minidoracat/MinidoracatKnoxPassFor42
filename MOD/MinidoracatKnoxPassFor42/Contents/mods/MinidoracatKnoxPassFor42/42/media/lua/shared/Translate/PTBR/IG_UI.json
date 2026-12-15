@@ -85,7 +85,7 @@
     "IGUI_KnoxPass_Distance": "%1 quadrados",
     "IGUI_KnoxPass_Why_BadArgs": "Solicitação inválida.",
     "IGUI_KnoxPass_Why_InVehicle": "Saia do veículo primeiro.",
-    "IGUI_KnoxPass_Why_Unverified": "Não foi possível verificar sua identidade (os jogadores 2-4 em tela dividida não podem gerenciar leitores).",
+    "IGUI_KnoxPass_Why_Unverified": "Não foi possível verificar sua identidade neste momento.",
     "IGUI_KnoxPass_Why_TooFar": "Fique a até 3 quadrados do portão.",
     "IGUI_KnoxPass_Why_NoGate": "Não há portão utilizável ali.",
     "IGUI_KnoxPass_Why_Safehouse": "Você não pode fazer isso na base de outra pessoa.",
@@ -468,5 +468,5 @@
     "IGUI_KnoxPass_MapNamesWorld": "Mostrar tipos de portão no mapa do mundo",
     "IGUI_KnoxPass_RoadText": "Texto KNOX PASS no asfalto",
     "IGUI_KnoxPass_RoadText_tooltip": "As cancelas e as cancelas duplas têm KNOX PASS pintado no asfalto, para mostrar que o portão bloqueia veículos. Desmarque para esconder o texto só na sua tela. A linha de parada branca continua.",
-    "IGUI_KnoxPass_WhatsNew": "Portões e cercas agora em \"Portões Knox Pass\" e \"Cercas Knox Pass\" (construção). Janela com 4 abas; cogestores em Acesso."
+    "IGUI_KnoxPass_WhatsNew": "Os portões usam seu login no servidor. Respeite maiúsculas e minúsculas."
 }

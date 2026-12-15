@@ -655,20 +655,6 @@ function KP.near(player, x, y, z, range)
         and math.abs(player:getY() - (y + 0.5)) <= range + 0.5
 end
 
--- 伺服器端身分（家族 conventions「玩家身分」的最小版）：分割畫面第 2–4 位和主玩家共用 SteamID、無從驗證→nil；
--- Steam 伺服器另回 SteamID 數值，只拿來和安裝讀頭時記下的值比對（數值會捨入到 16 的倍數，仍足以擋冒名）。
--- SP 沒有擁有權問題，回本機名字
-function KP.principal(player)
-    if not player then return nil end
-    local name = player:getUsername()
-    if type(name) ~= "string" or name == "" then return nil end
-    if not isServer() then return name, nil end
-    if player:getPlayerNum() ~= 0 then return nil end
-    local sid = nil
-    if getSteamModeActive and getSteamModeActive() then sid = player:getSteamID() end
-    return name, sid
-end
-
 -- 能管理別人讀頭的角色：能管理安全屋（CanSetupSafehouses；42.21 預設 moderator、admin，Roles.java:446-475），
 -- 同原版安全屋加人介面的判斷（ISSafehouseAddPlayerUI.lua:150）。伺服器 canManage 與客戶端右鍵選單共用；
 -- SP 沒有擁有權，由呼叫端處理（Capability 已曝露，LuaManager.java:2468；IsoPlayer.getRole 可能為 nil）

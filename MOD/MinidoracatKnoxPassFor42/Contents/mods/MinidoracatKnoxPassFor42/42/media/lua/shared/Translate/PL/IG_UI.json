@@ -85,7 +85,7 @@
     "IGUI_KnoxPass_Distance": "pola: %1",
     "IGUI_KnoxPass_Why_BadArgs": "Nieprawidłowe żądanie.",
     "IGUI_KnoxPass_Why_InVehicle": "Najpierw wysiądź z pojazdu.",
-    "IGUI_KnoxPass_Why_Unverified": "Nie udało się zweryfikować twojej tożsamości (gracze 2-4 na podzielonym ekranie nie mogą zarządzać czytnikami).",
+    "IGUI_KnoxPass_Why_Unverified": "Nie można teraz zweryfikować twojej tożsamości.",
     "IGUI_KnoxPass_Why_TooFar": "Stań w odległości do 3 pól od bramy.",
     "IGUI_KnoxPass_Why_NoGate": "Nie ma tam bramy, której można użyć.",
     "IGUI_KnoxPass_Why_Safehouse": "Nie możesz tego zrobić w cudzym schronieniu.",
@@ -468,5 +468,5 @@
     "IGUI_KnoxPass_MapNamesWorld": "Pokaż typy bram na mapie świata",
     "IGUI_KnoxPass_RoadText": "Napis KNOX PASS na jezdni",
     "IGUI_KnoxPass_RoadText_tooltip": "Przy szlabanach i podwójnych szlabanach na jezdni jest namalowany napis KNOX PASS, żeby było widać, że brama zatrzymuje pojazdy. Odznacz, aby ukryć napis tylko na twoim ekranie. Biała linia zatrzymania zostaje.",
-    "IGUI_KnoxPass_WhatsNew": "Bramy i ogrodzenia przeniesiono do \"Bramy Knox Pass\" i \"Ogrodzenia Knox Pass\" w budowaniu. Okno ma 4 karty; współzarządcy są w Dostęp."
+    "IGUI_KnoxPass_WhatsNew": "Bramy rozpoznają twój login na serwerze. Zachowaj wielkość liter."
 }

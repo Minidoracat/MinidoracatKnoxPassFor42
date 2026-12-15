@@ -24,7 +24,7 @@ do
         and ui.CAPABILITIES and ui.CAPABILITIES.whatsNew and ui.WhatsNew then
         ui.WhatsNew.register({
             modId = "MinidoracatKnoxPassFor42",
-            since = "0.15.0",
+            since = "0.16.0",
             name = "ContextMenu_KnoxPass",
             text = "IGUI_KnoxPass_WhatsNew",
         })
@@ -276,7 +276,13 @@ end
 -- 伺服器回覆入口：MP 經 OnServerCommand；SP 由 Server.lua 的 reply 直接呼叫（SP 的 sendServerCommand 是 no-op）
 function KP.clientReceive(command, args)
     if type(args) ~= "table" then return end
-    if command == "result" then
+    if command == "result" and args.why == "Unverified" then
+        KP.passes = nil
+        C.cancelPendingRemove(false)
+        local w = KP.Window and KP.Window.instance
+        if w then w:reset(); w.win:close() end
+        C.sayWhy(C.lastPlayer or getSpecificPlayer(0), args.why, nil, nil)
+    elseif command == "result" then
         onResult(args)
     elseif command == "state" then
         if KP.Window then KP.Window.onState(args) end
@@ -514,7 +520,9 @@ end
 local function access(player, md)
     if not isClient() then return true, true end
     local me, owner = player:getUsername(), md[KP.MARKER_OWNER]
-    if me == owner or KP.hasAdminRole(player) then return true, true end
+    if KP.hasAdminRole(player) then return true, true end
+    if type(owner) ~= "string" or not owner:find("%S") then return false, false end
+    if me == owner then return true, true end
     local co = md[KP.MARKER_CO]
     if type(co) == "table" and co[me] then return true, false end
     if md[KP.MARKER_COFACTION] == true and KP.inFactionOf(owner, me) then return true, false end
@@ -729,6 +737,7 @@ local function onFillMenu(playerIndex, context, worldobjects, test)
     hideForce(context)
     local player = getSpecificPlayer(playerIndex)
     if not player then return end
+    if isClient() and playerIndex ~= 0 then return end
     local door, adapter, anchor = findGate(playerIndex, worldobjects)
     if not door then return end
 
@@ -801,6 +810,7 @@ Events.OnFillWorldObjectContextMenu.Add(onFillMenu)
 -- ISInventoryPaneContextMenu.lua:935；items 混著物品與分組表，用 ISInventoryPane.getActualItems 攤平（ISInventoryPane.lua:915-936）。
 -- 地上、別的容器、裝在車上的不給（伺服器 H.recolor 也只找玩家身上，isInPlayerInventory InventoryItem.java:2293-2296）
 local function onFillInventoryMenu(playerIndex, context, items)
+    if isClient() and playerIndex ~= 0 then return end
     local player = getSpecificPlayer(playerIndex)
     if not player then return end
     for _, item in ipairs(ISInventoryPane.getActualItems(items)) do

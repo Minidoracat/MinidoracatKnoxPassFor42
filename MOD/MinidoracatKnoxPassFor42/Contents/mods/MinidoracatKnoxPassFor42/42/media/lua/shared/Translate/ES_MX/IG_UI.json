@@ -85,7 +85,7 @@
     "IGUI_KnoxPass_Distance": "%1 casillas",
     "IGUI_KnoxPass_Why_BadArgs": "Solicitud no válida.",
     "IGUI_KnoxPass_Why_InVehicle": "Primero baja del vehículo.",
-    "IGUI_KnoxPass_Why_Unverified": "No se pudo verificar tu identidad (los jugadores 2-4 en pantalla dividida no pueden gestionar lectores).",
+    "IGUI_KnoxPass_Why_Unverified": "No se pudo verificar tu identidad en este momento.",
     "IGUI_KnoxPass_Why_TooFar": "Colócate a menos de 3 casillas del portón.",
     "IGUI_KnoxPass_Why_NoGate": "No hay ningún portón utilizable ahí.",
     "IGUI_KnoxPass_Why_Safehouse": "No puedes hacer eso en el refugio de otra persona.",
@@ -468,5 +468,5 @@
     "IGUI_KnoxPass_MapNamesWorld": "Mostrar tipos de portón en el mapa del mundo",
     "IGUI_KnoxPass_RoadText": "Texto KNOX PASS en la calzada",
     "IGUI_KnoxPass_RoadText_tooltip": "Las barreras levadizas y las barreras levadizas dobles tienen KNOX PASS pintado en la calzada, para que se vea que el portón detiene vehículos. Desmárcalo para ocultar el texto solo en tu pantalla. La línea de detención blanca se mantiene.",
-    "IGUI_KnoxPass_WhatsNew": "Portones y vallas ahora en \"Portones Knox Pass\" y \"Vallas Knox Pass\" (construcción). Ventana con 4 pestañas; cogestores en Acceso."
+    "IGUI_KnoxPass_WhatsNew": "Las puertas usan tu usuario del servidor. Respeta las mayúsculas."
 }

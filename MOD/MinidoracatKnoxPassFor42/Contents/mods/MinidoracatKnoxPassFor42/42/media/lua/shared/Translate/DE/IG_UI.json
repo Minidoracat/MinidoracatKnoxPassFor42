@@ -85,7 +85,7 @@
     "IGUI_KnoxPass_Distance": "%1 Kacheln",
     "IGUI_KnoxPass_Why_BadArgs": "Ungültige Anfrage.",
     "IGUI_KnoxPass_Why_InVehicle": "Steig zuerst aus dem Fahrzeug aus.",
-    "IGUI_KnoxPass_Why_Unverified": "Deine Identität konnte nicht überprüft werden (Splitscreen-Spieler 2-4 können keine Leser verwalten).",
+    "IGUI_KnoxPass_Why_Unverified": "Deine Identität konnte momentan nicht überprüft werden.",
     "IGUI_KnoxPass_Why_TooFar": "Stell dich höchstens 3 Kacheln vom Tor entfernt hin.",
     "IGUI_KnoxPass_Why_NoGate": "Dort ist kein nutzbares Tor.",
     "IGUI_KnoxPass_Why_Safehouse": "Das geht nicht im Safehouse eines anderen.",
@@ -468,5 +468,5 @@
     "IGUI_KnoxPass_MapNamesWorld": "Tortypen auf der Weltkarte anzeigen",
     "IGUI_KnoxPass_RoadText": "KNOX PASS-Schriftzug auf der Fahrbahn",
     "IGUI_KnoxPass_RoadText_tooltip": "Vor Schranken und Doppelschranken steht KNOX PASS auf der Fahrbahn, damit man sieht, dass das Tor Fahrzeuge aufhält. Abgewählt verschwindet der Schriftzug nur auf deinem eigenen Bildschirm. Die weiße Haltelinie bleibt.",
-    "IGUI_KnoxPass_WhatsNew": "Tore & Zäune sind jetzt unter \"Knox Pass Tore\" / \"Knox Pass Zäune\" im Baumenü. Fenster hat 4 Tabs; Mitverwalter unter Zugriff."
+    "IGUI_KnoxPass_WhatsNew": "Tore erkennen deinen Server-Login. Groß- und Kleinschreibung beachten."
 }

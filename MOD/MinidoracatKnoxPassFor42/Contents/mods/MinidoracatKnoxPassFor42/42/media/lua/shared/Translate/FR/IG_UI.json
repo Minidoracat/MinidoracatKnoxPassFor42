@@ -85,7 +85,7 @@
     "IGUI_KnoxPass_Distance": "%1 tiles",
     "IGUI_KnoxPass_Why_BadArgs": "Requête invalide.",
     "IGUI_KnoxPass_Why_InVehicle": "Sortez d'abord du véhicule.",
-    "IGUI_KnoxPass_Why_Unverified": "Impossible de vérifier votre identité (les joueurs 2 à 4 en écran partagé ne peuvent pas gérer les lecteurs).",
+    "IGUI_KnoxPass_Why_Unverified": "Impossible de vérifier votre identité pour le moment.",
     "IGUI_KnoxPass_Why_TooFar": "Placez-vous à moins de 3 tiles du portail.",
     "IGUI_KnoxPass_Why_NoGate": "Aucun portail utilisable ici.",
     "IGUI_KnoxPass_Why_Safehouse": "Impossible de faire cela dans l'abri de quelqu'un d'autre.",
@@ -468,5 +468,5 @@
     "IGUI_KnoxPass_MapNamesWorld": "Afficher les types de portail sur la carte du monde",
     "IGUI_KnoxPass_RoadText": "Texte KNOX PASS sur la chaussée",
     "IGUI_KnoxPass_RoadText_tooltip": "Les barrières levantes et les doubles barrières levantes ont KNOX PASS peint sur la chaussée, pour montrer que le portail arrête les véhicules. Décochez pour masquer le texte sur votre écran uniquement. La ligne d'arrêt blanche reste.",
-    "IGUI_KnoxPass_WhatsNew": "Portails et clôtures sont sous \"Portails Knox Pass\" / \"Clôtures Knox Pass\" (construction). Fenêtre à 4 onglets, cogestionnaires sous Accès."
+    "IGUI_KnoxPass_WhatsNew": "Accès par identifiant du serveur. Respectez la casse."
 }

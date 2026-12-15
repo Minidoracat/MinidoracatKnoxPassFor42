@@ -85,7 +85,7 @@
     "IGUI_KnoxPass_Distance": "%1 格",
     "IGUI_KnoxPass_Why_BadArgs": "指令内容有误。",
     "IGUI_KnoxPass_Why_InVehicle": "请先下车。",
-    "IGUI_KnoxPass_Why_Unverified": "无法确认你的身份（分屏的第 2 至 4 位玩家不能操作读头）。",
+    "IGUI_KnoxPass_Why_Unverified": "目前无法确认你的身份。",
     "IGUI_KnoxPass_Why_TooFar": "请站在大门 3 格内。",
     "IGUI_KnoxPass_Why_NoGate": "那里找不到可用的门。",
     "IGUI_KnoxPass_Why_Safehouse": "不能在别人的安全屋这样做。",
@@ -468,5 +468,5 @@
     "IGUI_KnoxPass_MapNamesWorld": "世界地图显示门的种类",
     "IGUI_KnoxPass_RoadText": "闸门路面的 KNOX PASS 字样",
     "IGUI_KnoxPass_RoadText_tooltip": "升降闸门与双杆升降闸门的路面印着 KNOX PASS，\n让人看出这是会挡车的大门。\n取消勾选只会在你自己的画面去掉字样，\n白色停止线照旧。",
-    "IGUI_KnoxPass_WhatsNew": "大门与围栏搬到建造菜单「Knox Pass 大门」「Knox Pass 围栏」分类。管理窗口改为四分页，共同管理者并入「权限」页。"
+    "IGUI_KnoxPass_WhatsNew": "多人门禁改用服务器登录名。请沿用原名，大小写须相同。"
 }

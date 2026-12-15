@@ -1,15 +1,16 @@
-[h1]Minidoracat Knox Pass for B42 42.23.0-0.15.1[/h1]
-[i]2026-12-15[/i]
+[h1]Minidoracat Knox Pass for B42 42.23.0-0.16.0[/h1]
+[i]2026-12-16[/i]
 
 [b]English summary[/b]
 [list]
-[*] Now requires Project Zomboid 42.23.0; update the game on servers and clients first.
-[*] Readers, tags, registrations and per-gate settings from earlier saves load as before, so nothing needs reinstalling or re-registering.
-[*] The "count as indoors" hint now says the gate turns see-through when it blocks your character.
+[*] Keep using the same server login name, including capitalization, to retain gate access even if you switch Steam accounts.
+[*] Existing saves keep each gate's owner, co-managers, sharing settings, registered tags and watch modules.
+[*] Only the primary player can operate readers or trigger automatic opening in split-screen multiplayer.
 [/list]
 
 [h3]🔄 變更[/h3]
 [list]
-[*] [b]改為支援 Project Zomboid 42.23.0[/b]：這版起需要 42.23.0，伺服器與玩家都要先更新遊戲。升級前裝的讀頭、感應盒、登記與每扇門的設定會照常讀回，不必重裝或重登記。
-[*] [b]「算室內」提示更正[/b]：讀頭勾了「算室內」的門，提示改說門片擋住角色時會變成半透明（0.15.0 起不再整片被切掉）。
+[*] [b]多人門禁改認伺服器登入名[/b]：請沿用原本的登入名，大小寫也要相同。即使換了 Steam 帳號，仍能管理原本的門。遊戲中變更登入名後，請重新連線。
+[*] [b]舊存檔不用重新登記[/b]：每扇門都保留原本的擁有者、共同管理者、陣營與安全屋分享設定，以及登記的感應盒與手錶模組。沒有擁有者的舊門只能由伺服器管理員管理。
+[*] [b]多人分割畫面[/b]：只有主玩家能操作讀頭或觸發感應開門。單人模式不變。
 [/list]

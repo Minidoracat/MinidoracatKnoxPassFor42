@@ -111,7 +111,7 @@ end
 local classOf = setmetatable({}, { __mode = "k" })
 local SUPER = {
     IsoDoor = "IsoObject", IsoThumpable = "IsoObject", IsoMovingObject = "IsoObject",
-    IsoGameCharacter = "IsoMovingObject", IsoPlayer = "IsoGameCharacter", IsoZombie = "IsoGameCharacter",
+    IsoGameCharacter = "IsoMovingObject", IsoAnimal = "IsoPlayer", IsoPlayer = "IsoGameCharacter", IsoZombie = "IsoGameCharacter",
     BaseVehicle = "IsoMovingObject", DrainableComboItem = "InventoryItem", Key = "InventoryItem",
 }
 local function new(class, meta, o)
@@ -137,7 +137,7 @@ local W
 local function newWorld()
     return {
         squares = {}, unloaded = {}, players = {}, locals = {}, zombies = {}, vehicles = {}, debugOpts = {},
-        scripts = {}, template = nil, safehouse = {}, houseAt = {}, factions = {}, houses = {}, steam = false, hours = 1000, rand = 12345,
+        scripts = {}, template = nil, safehouse = {}, houseAt = {}, factions = {}, houses = {}, hours = 1000, rand = 12345,
         nextItemId = 1233423, nextVid = 1,
         sent = {}, sendServerCalls = 0, itemStats = 0, removeSent = 0, addSent = 0, handsRemoved = 0,
         partDeltas = 0, nilToggles = 0, refused = 0, recreated = 0, obstructChecks = 0, copyCalls = 0,
@@ -241,7 +241,7 @@ local function loadChunk(x, y)
 end
 function getCell() return cell end
 function getGameTime() return { getWorldAgeHours = function() return W.hours end } end
-function getSteamModeActive() return W.steam end
+function getSteamModeActive() error("unexpected platform lookup") end
 function ZombRand(a, b)   -- ZombRand(n)＝0..n-1；ZombRand(a, b)＝a..b-1
     if b == nil then a, b = 0, a end
     W.rand = (W.rand * 1103515245 + 12345) % 2147483648
@@ -444,7 +444,7 @@ local Player = {}
 Player.__index = Player
 function Player:getUsername() return self._name end
 function Player:getPlayerNum() return self._num end
-function Player:getSteamID() return self._sid end
+function Player:getSteamID() error("unexpected account binding") end
 function Player:getRole() return self._role end
 function Player:getX() return self._x end
 function Player:getY() return self._y end
@@ -470,7 +470,7 @@ function Player:setMovingSquareNow() end
 local function newPlayer(name, x, y, opts)
     opts = opts or {}
     local p = new("IsoPlayer", Player, {
-        _name = name, _num = opts.num or 0, _sid = opts.sid, _x = x + 0.5, _y = y + 0.5, _z = opts.z or 0,
+        _name = name, _num = opts.num or 0, _x = x + 0.5, _y = y + 0.5, _z = opts.z or 0,
         _inv = newContainer(), _role = setmetatable({ _caps = opts.caps or {} }, Role),
     })
     if opts.screwdriver ~= false then p._inv:AddItem("Base.Screwdriver") end
@@ -1685,7 +1685,7 @@ local function gate(x, opts)
         clicked = door
     end
     if opts.power ~= false then square(x, 100, 0)._grid = true end
-    local owner = opts.owner or newPlayer(opts.name or ("owner" .. x), x, 102, { sid = opts.sid })
+    local owner = opts.owner or newPlayer(opts.name or ("owner" .. x), x, 102)
     local reader = owner._inv:AddItem(opts.reader or READER)
     local res = cmd(owner, "install", { x = clicked._square._x, y = 100, z = 0, index = clicked:getObjectIndex(), itemId = reader:getID() })
     local g = { door = door, key = res.key, owner = owner, res = res, group = door._group or door._gg }
@@ -2384,7 +2384,7 @@ local function scenarioCommands()
     check(cmd(gm, "lock", { key = key, on = true }).why == "NotOwner" and cmd(gm, "query", { key = key }).why == "NotOwner",
         "只會開上鎖門的角色（42.21 預設 gm、observer）不算管理員")
     local split = newPlayer("owner", 100, 101, { num = 1 })
-    check(cmd(split, "lock", { key = key, on = true }).why == "NotOwner", "分割畫面第 2 位（同名）不能冒充擁有者")
+    check(cmd(split, "lock", { key = key, on = true }).why == "Unverified", "分割畫面第 2 位（同名）不能冒充擁有者")
     local splitReader = split._inv:AddItem(READER)
     local door2 = makeDoor("IsoDoor", 103, 100)
     check(cmd(split, "install", { x = 103, y = 100, z = 0, index = 0, itemId = splitReader:getID() }).why == "Unverified",
@@ -2571,17 +2571,13 @@ local function scenarioCommands()
     check(door._modData.KnoxPassReader == nil and door._modData.CustomLock == nil and door._view.modData.CustomLock == nil,
         "拆除後清掉標記與 Knox 門鎖")
 
-    -- Steam 身分
-    W.steam = true
-    local d3 = makeDoor("IsoDoor", 200, 100)
-    local sOwner = newPlayer("steamer", 200, 102, { sid = 76561 })
-    local sReader = sOwner._inv:AddItem(READER)
-    local sKey = cmd(sOwner, "install", { x = 200, y = 100, z = 0, index = d3:getObjectIndex(), itemId = sReader:getID() }).key
-    check(KP.Ledger.get(sKey).sid == 76561, "Steam 伺服器記下安裝者 SteamID")
-    local impostor = newPlayer("steamer", 200, 101, { sid = 99999 })
-    check(cmd(impostor, "lock", { key = sKey, on = true }).why == "NotOwner", "同名但 SteamID 不同 → NotOwner")
-    check(cmd(sOwner, "lock", { key = sKey, on = true }).ok == true, "同名同 SteamID → 可以管理")
-    W.steam = false
+    local account = gate(200, { name = "Login" })
+    local again = newPlayer("Login", 200, 101)
+    local different = newPlayer("login", 200, 101)
+    check(rec(account).owner == "Login" and rec(account).sid == nil and cmd(again, "lock", { key = account.key, on = true }).ok,
+        "只記原登入名，重連同名可管理")
+    check(cmd(different, "lock", { key = account.key, on = false, name = "Login" }).why == "NotOwner" and rec(account).lock,
+        "登入名分大小寫，不用指令傳來的名稱")
 
     -- 速率限制（和權限無關：沒有管理權的查詢也算次數）
     local spam = newPlayer("spam", 100, 101)
@@ -3385,6 +3381,11 @@ local function scenarioWillOpenFor()
     check(not d.door:IsOpen(), "（前提）雙開門關著")
 
     check(both(a.door) == "true/nil", "登記、有電、有供電 → true，不帶原因")
+    MODE, p._num, p._local = "client", 1, true
+    check(both(a.door) == "false/nil", "多人副玩家駕駛同一台車，不能沿用主玩家的通行預告")
+    MODE = "sp"
+    check(both(a.door) == "true/nil", "單機分割照舊預告")
+    MODE, p._num, p._local = "server", 0, false
     check(both(n.door) == "false/NotRegistered", "有讀頭但沒登記這顆感應盒 → false, NotRegistered")
     check(both(plainDoor) == "false/nil", "沒有讀頭的一般門 → false，不帶原因")
     local item = v._parts.KnoxPassTag._item
@@ -3496,7 +3497,7 @@ local function scenarioBarrier()
     out("情境：抬升閘門（建造、內建讀頭、開關、擋車、拆除）")
     freshWorld()
     local from = #logLines + 1
-    local builder = newPlayer("builder", 201, 103, { sid = 77 })
+    local builder = newPlayer("builder", 201, 103)
     local n = buildBarrier(200, 100, "N", builder)
     check(instanceof(n[0], "IsoDoor") and instanceof(n[1], "IsoDoor") and instanceof(n[2], "IsoDoor")
         and n[0]._square == square(201, 100, 0) and n[2]._square == square(203, 100, 0), "N 向：三格車道換成 IsoDoor（x+1..x+3）")
@@ -3621,8 +3622,7 @@ local function scenarioBarrier()
     local s = buildBarrier(600, 100, "N", couch)
     step()
     local rs = KP.Ledger.get("601,100,0N")
-    check(rs ~= nil and rs.owner == nil and rs.builtin == true and s[0]._modData[KP.MARKER_OWNER] == "",
-        "建造者身分無法驗證（分割畫面）：仍登記成閘門、沒有擁有者（只有管理員能管），標記非 nil")
+    check(not rs and s[0]._modData[KP.MARKER_OWNER] == nil, "分割畫面副玩家不會登記新讀頭或留下無主標記")
     clean(from, "抬升閘門")
 end
 
@@ -4340,7 +4340,7 @@ local function scenarioBarrierMirror()
     out("情境：轉 180° 的抬升閘門（S／E 向）")
     freshWorld()
     local from = #logLines + 1
-    local builder = newPlayer("builder", 1001, 103, { sid = 77 })
+    local builder = newPlayer("builder", 1001, 103)
     local s = buildBarrier(1000, 100, "S", builder)
     check(instanceof(s[80], "IsoDoor") and instanceof(s[82], "IsoDoor") and s[80]._square == square(1000, 101, 0)
         and s[82]._square == square(1002, 101, 0) and s[80]._north == true
@@ -4788,6 +4788,16 @@ local function scenarioFlash()
     flash(newPlayer("walker", 200, 110))
     step()
     check(not b.door:IsOpen(), "不在車上的人送切大燈：忽略")
+    local first = vb:getDriver()
+    lights(first)
+    unseat(first)
+    local nextDriver = driver(vb, "newDriver")
+    lights(nextDriver)
+    step()
+    check(not b.door:IsOpen(), "同一台車換駕駛，前後各切一次不算閃燈")
+    lights(nextDriver)
+    step()
+    check(b.door:IsOpen(), "新駕駛自己切兩次才開門")
 
     -- AutoDrive 自駕（伺服器的自駕租約 MDAD.isAutoUsageActive）照開
     local c = gate(300)
@@ -4848,8 +4858,8 @@ local function scenarioFlash()
     clean(from, "閃一下大燈才開")
 end
 
--- 分享給陣營／安全屋（Server.lua sharedWith、H.settings 的 share）：擁有者或管理員設定；成員不用感應盒就能用右鍵開關門
--- （不扣電），但不能管理。名單跟著擁有者現在的陣營與安全屋走；分割畫面與同名但 SteamID 不同的冒名者不算
+-- 分享給陣營／安全屋（Server.lua canPass、H.settings 的 share）：擁有者或管理員設定；成員不用感應盒就能用右鍵開關門
+-- （不扣電），但不能管理。名單跟著擁有者現在的陣營與安全屋走；多人分割畫面的副玩家不算
 local function scenarioShare()
     out("情境：分享給陣營／安全屋")
     freshWorld()
@@ -4882,7 +4892,7 @@ local function scenarioShare()
         and cmd(mate, "uninstall", { key = a.key }).why == "NotOwner", "分享不給管理權：門鎖、拆讀頭都被拒")
     local mres, mst = cmd(mate, "query", { key = a.key })
     check(mres.why == "NotOwner" and mst == nil, "分享成員查詢：回 NotOwner，拿不到設定（分享只給開關門）")
-    check(open(newPlayer("mate", 100, 101, { num = 1 })).why == "NotAllowed", "分割畫面第 2 位用成員的名字：不算")
+    check(open(newPlayer("mate", 100, 101, { num = 1 })).why == "Unverified", "分割畫面第 2 位用成員的名字：不算")
 
     -- 上鎖的門：成員開的門關好照樣鎖回
     cmd(a.owner, "lock", { key = a.key, on = true })
@@ -4917,16 +4927,12 @@ local function scenarioShare()
     check(res.ok == true and rec(a).share == nil and st.share == "none" and open(roomie).why == "NotAllowed",
         "\"none\"：不分享，帳本不存值，安全屋的人不能再開")
 
-    -- Steam 伺服器：擁有者的名字只走 canManage（比對 SteamID），同名冒名者不能借擁有者的陣營開門
-    W.steam = true
-    local s = gate(300, { name = "steamer", sid = 76561 })
-    W.factions[3] = { owner = "steamer", members = { buddy = true } }
-    check(cmd(s.owner, "settings", { key = s.key, share = "faction" }).ok == true, "Steam 伺服器：擁有者分享給陣營")
-    check(cmd(newPlayer("steamer", 300, 101, { sid = 99999 }), "open", { key = s.key }).why == "NotAllowed"
-        and not s.door:IsOpen(), "同名但 SteamID 不同的冒名者：不能開")
-    check(cmd(newPlayer("buddy", 301, 101, { sid = 55555 }), "open", { key = s.key }).ok == true and s.door:IsOpen(),
-        "Steam 伺服器：陣營成員能開")
-    W.steam = false
+    local s = gate(300, { name = "Leader" })
+    W.factions[3] = { owner = "Leader", members = { buddy = true } }
+    check(cmd(s.owner, "settings", { key = s.key, share = "faction" }).ok == true, "擁有者分享給陣營")
+    check(cmd(newPlayer("Buddy", 300, 101), "open", { key = s.key }).why == "NotAllowed" and not s.door:IsOpen(),
+        "陣營分享也分大小寫")
+    check(cmd(newPlayer("buddy", 301, 101), "open", { key = s.key }).ok and s.door:IsOpen(), "陣營成員能開")
     clean(from, "分享給陣營／安全屋")
 end
 
@@ -5820,11 +5826,13 @@ local function scenarioModelGates()
         "樓上的 S 向車道：門片落的那格在那一層還沒有格子 → 看地面那層（安全屋只看 x、y）：在別人的安全屋裡不給蓋，不在就可以；"
         .. "連地面那層都沒載入，查不了就不給蓋")
     W.unloaded["250,100,1"], W.unloaded["251,100,1"], W.unloaded["252,100,1"], W.unloaded["252,100,0"] = nil, nil, nil, nil
-    local guest = setmetatable({ _name = "guest" }, getmetatable(viewer))
+    local guest = setmetatable({ _name = "guest", _num = 1 }, getmetatable(viewer))
     W.houses[1].members.viewer = true
     W.locals = { viewer, guest }
-    check(valid(ts .. "_16", theirs, 0) == true and valid(ts .. "_16", theirs, 1) == false,
-        "自己是那間安全屋的成員：可以蓋；分割畫面的另一位不是成員，只擋他自己的游標")
+    check(not valid(ts .. "_16", square(251, 100, 0), 1) and valid(SL .. "25", square(251, 100, 0), 1),
+        "MP 副玩家在安全屋外不能蓋內建讀頭，但能蓋一般門")
+    check(valid(ts .. "_16", theirs, 0) and valid(SL .. "25", theirs, 0) and not valid(SL .. "25", theirs, 1),
+        "一般門按施工玩家的安全屋資格判定：主玩家是成員能蓋，副玩家不是成員不能蓋")
     W.houses[1].members.viewer = nil
     W.locals = { viewer }
     W.houseAt[theirs] = nil
@@ -5906,7 +5914,7 @@ local function scenarioDismantle()
     out("情境：右鍵拆除整座閘門與大門")
     freshWorld()
     local from = #logLines + 1
-    local owner = newPlayer("owner", 201, 103, { sid = 77 })
+    local owner = newPlayer("owner", 201, 103)
     local function between(t, lo, hi) local k = W.dropped[t] or 0; return k >= lo and k <= hi end
     local function noDrops() return next(W.dropped) == nil end
     local function readersIn(x1, y1, x2, y2)
@@ -6468,7 +6476,7 @@ local function scenarioCoManagers()
     check(managers(a.owner, a.key, { add = "owner100" }).why == "UnknownPlayer", "不能把擁有者自己加進名單")
     local res, st = managers(a.owner, a.key, { add = "friend" })
     check(res.ok == true and rec(a).co.friend == true and st and #st.co == 1 and st.co[1] == "friend",
-        "擁有者加入 friend（非 Steam 伺服器記 true），state 帶名單")
+        "擁有者加入 friend（記 true），state 帶名單")
     check(a.door._modData[KP.MARKER_CO].friend == true and a.door._view.modData[KP.MARKER_CO].friend == true,
         "錨點標記帶名單並同步給 client")
     check(managers(a.owner, a.key, { add = "Alpha" }).ok == true, "下線但上線過的人也加得進來")
@@ -6485,7 +6493,7 @@ local function scenarioCoManagers()
     check(managers(friend, a.key, { remove = { "Alpha" } }).why == "OwnerOnly" and rec(a).co.Alpha ~= nil, "共同管理者不能改名單")
     local _, fres = find(friend, a.key, "al")
     check(fres.why == "OwnerOnly", "共同管理者不能搜尋候選")
-    check(managers(newPlayer("friend", 100, 101, { num = 1 }), a.key, { add = "alpine" }).why == "NotOwner",
+    check(managers(newPlayer("friend", 100, 101, { num = 1 }), a.key, { add = "alpine" }).why == "Unverified",
         "分割畫面第 2 位用共同管理者的名字：不算")
 
     -- 4. 移除：名單清空時帳本與標記都不留空表
@@ -6497,7 +6505,7 @@ local function scenarioCoManagers()
     check(rec(a).co == nil and a.door._modData[KP.MARKER_CO] == nil, "名單清空")
 
     -- 5. 最多 8 人；已經在名單上的再加一次不算超過
-    for i = 1, 9 do KP.Ledger.seen("p" .. i, nil) end
+    for i = 1, 9 do KP.Ledger.seen("p" .. i) end
     local okN = 0
     for i = 1, 8 do
         if managers(a.owner, a.key, { add = "p" .. i }).ok then okN = okN + 1 end
@@ -6541,19 +6549,22 @@ local function scenarioCoManagers()
     local admin = newPlayer("admin", 100, 101, { caps = { CanSetupSafehouses = true } })
     check(managers(admin, a.key, { add = "alpine" }).ok == true and rec(a).co.alpine == true, "管理員能改名單")
 
-    -- 9. Steam 伺服器：上線就記帳號與 SteamID（記過的不改），加入時照記下的 SteamID，同名冒名者過不了
-    W.steam = true
-    local s = gate(500, { name = "steamer", sid = 76561 })
-    local buddy = newPlayer("buddy", 500, 101, { sid = 5550 })
+    -- 9. 伺服器的名冊與逐門共管分開，重連後按原登入名判定。
+    local s = gate(500, { name = "Leader" })
+    local buddy = newPlayer("buddy", 500, 101)
     runMs(5000)
-    check(KP.Ledger.userSid("buddy") == 5550, "上線就記下帳號與 SteamID（Sensor 每 5 秒）")
-    local fake = newPlayer("buddy", 501, 101, { sid = 9990 })
-    runMs(5000)
-    check(KP.Ledger.userSid("buddy") == 5550, "同名但 SteamID 不同的人上線：記過的不改")
-    check(managers(s.owner, s.key, { add = "buddy" }).ok == true and rec(s).co.buddy == 5550, "加入時記下伺服器看過的 SteamID")
-    local _, bst = cmd(buddy, "query", { key = s.key })
-    check(bst ~= nil and cmd(fake, "query", { key = s.key }).why == "NotOwner", "SteamID 相符才是共同管理者，冒名者被擋下")
-    W.steam = false
+    check(KP.Ledger.known("buddy") and cmd(buddy, "query", { key = s.key }).why == "NotOwner", "上線列入候選，不自動加門")
+    logout(buddy)
+    check(managers(s.owner, s.key, { add = "buddy" }).ok and rec(s).co.buddy == true, "新增已離線共管者只寫 true")
+    local _, bst = cmd(newPlayer("buddy", 501, 101), "query", { key = s.key })
+    check(bst and not bst.ownerOrAdmin, "共同管理者重連不升格為擁有者")
+    rec(s).co.Hidden = false
+    for i = 1, KP.MAX_MANAGERS do rec(s).co["bad" .. i] = "?" end
+    KP.Ledger.seen("Hidden")
+    local hidden = find(s.owner, s.key, "Hidden")
+    check(hidden and #hidden == 0 and managers(s.owner, s.key, { add = "Hidden" }).why == "UnknownPlayer"
+        and rec(s).co.Hidden == false, "舊共管值不明：不列候選，不回報加入成功或改寫")
+    check(managers(s.owner, s.key, { add = "alpine" }).ok and rec(s).co.alpine, "無效共管記錄不占用名額")
 
     -- 10. 安全屋：列出擁有者所在的每一間（同一個原生 owner 的多塊算一間），勾選那間的成員是共同管理者；擁有者離開那間就停止，
     --     勾選留著（標 gone）、回去就恢復；共同管理者只看得到勾選的；不能勾擁有者不在的那間（使用者 2026-10-20）
@@ -6569,6 +6580,12 @@ local function scenarioCoManagers()
     W.houses[3] = { owner = "zed", title = "Zed", members = { owner100 = true } }
     W.houses[4] = { owner = "other", title = "Other", members = { roomie = true } }
     local roomie = newPlayer("roomie", 100, 101)
+    rec(a).coHouses = { ["@MSH:7"] = false, stale = {}, broken = 1 }
+    local _, badHouses = cmd(a.owner, "query", { key = a.key })
+    check(badHouses and #badHouses.houses == 2 and not house(badHouses, "@MSH:7").on
+        and rec(a).coHouses["@MSH:7"] == false and type(rec(a).coHouses.stale) == "table"
+        and cmd(roomie, "query", { key = a.key }).why == "NotOwner", "查詢不把安全屋的異常值變成授權，也不列出異常舊屋名")
+    rec(a).coHouses = nil
     local _, hst = cmd(a.owner, "query", { key = a.key })
     local base, zed = house(hst, "@MSH:7"), house(hst, "zed")
     check(hst and #hst.houses == 2 and base and base.members == 2 and base.owner == nil and base.on == false
@@ -6621,7 +6638,7 @@ local function scenarioCoManagers()
     -- 11. 重開：名單、勾選的安全屋與認得的玩家都還在；之後取消勾選，帳本與標記都不留空表
     restart()
     nowMs = nowMs + 10001
-    check(rec(a).co.alpine == true and KP.Ledger.known("Alpha") and KP.Ledger.userSid("buddy") == 5550
+    check(rec(a).co.alpine == true and KP.Ledger.known("Alpha") and KP.Ledger.known("buddy")
         and rec(a).coHouses["@MSH:7"] == "Base 2", "重開後名單、勾選的安全屋與認得的玩家都還在")
     W.houses[1].members.owner100, W.houses[2].members.owner100 = nil, nil
     res = managers(a.owner, a.key, { house = "@MSH:7", on = false })
@@ -6795,6 +6812,16 @@ local function scenarioWatchWalk()
     walk(p4, 0, 0.4, 10)
     walk(p4, 0, -0.4, 10)
     check(#sentTo(p4, mark, "result", "walk") == 2, "過了 30 秒再走近：再提示一次")
+    local changed = gate(300)
+    local q = newPlayer("original", 300, 107)
+    wear(q, 1001)
+    check(cmd(changed.owner, "register", { key = changed.key, modIds = { 1001 } }).ok, "已登記原名玩家戴著的手錶")
+    q._name = "changed"
+    mark = #W.sent
+    walk(q, 0, -0.4, 13)
+    check(not changed.door:IsOpen() and #sentTo(q, mark, "passes") == 0
+        and cmd(q, "open", { key = changed.key }).why == "Unverified"
+        and cmd(q, "close", { key = changed.key }).why == "Unverified", "同物件改名：登記手錶不推播、不感應、不能手動開關")
     clean(from, "手錶步行感應")
     MinidoracatWatchAPI = nil
 end
@@ -6911,6 +6938,9 @@ local function scenarioWatchDrive()
     p._local = true
     KP.passes = { tag = got[1].tag, keys = {}, mod = got[1].mod, modKeys = { [g.key] = true }, gates = got[1].gates }
     check(KnoxPassAPI.willOpenFor(v, g.door) == true, "willOpenFor：駕駛的模組登記了這扇門，沒裝感應盒的車也 true")
+    MODE, p._num = "client", 1
+    check(not KnoxPassAPI.willOpenFor(v, g.door), "多人副玩家不沿用主玩家的模組預告")
+    MODE, p._num = "server", 0
     p._watch.state = "unpowered"
     local ok, why = KnoxPassAPI.willOpenFor(v, g.door)
     check(ok == false and why == "WatchOff", "willOpenFor：手錶沒作用 → false, WatchOff")
@@ -8986,7 +9016,7 @@ function scenarioFence()
     do   -- 先蓋圍欄再蓋抬升閘門（真的 B.onCreate → toGarageDoor）：結果要和先蓋門再蓋圍欄一樣
         local fg = buildFence(0, true, 113, 100, 0)
         local before = KP.fence(fg).variant
-        buildBarrier(109, 100, "N", newPlayer("gateBuilder", 110, 103, { sid = 78 }))
+        buildBarrier(109, 100, "N", newPlayer("gateBuilder", 110, 103))
         step()
         check(before ~= 4 and KP.fence(fg).variant == 4,
             "先蓋圍欄再蓋抬升閘門：下一個 tick 圍欄 (113) 去掉門口端柱（v" .. tostring(before) .. "→v" .. tostring(KP.fence(fg).variant) .. "，應為 v4）")
@@ -9229,6 +9259,118 @@ for _, t in ipairs({
     scenarioDismantle,
     scenarioBattery, scenarioModDataTrust,
     scenarioFence,
+    function()
+        out("情境：原登入名與逐門舊帳本")
+        local function buildOK(p, tile)
+            return ISBuildIsoEntity.isValidPerSquare({ player = p }, square(180, 100, 0),
+                { getSpriteName = function() return "MinidoracatKnoxPass_" .. tile end })
+        end
+        freshWorld()
+        local a, b = gate(100, { name = "Alice" }), gate(102, { name = "Bob" })
+        local c, d = gate(104, { name = "Other" }), gate(106, { name = "Gone" })
+        local v = car(a, 3, { tag = 0.5 })
+        check(register(a, v).ok, "預備舊車登記")
+        local id = v._parts.KnoxPassTag._item:getID()
+        local old = 76561190000000000.0
+        rec(a).sid, rec(a).mods = old, { [12345] = { at = 10 } }
+        rec(b).co = { Alice = old + 128, Chris = true, Blank = false, Bad = "yes", Zero = 0, OtherBad = {} }
+        rec(d).owner, rec(d).co, rec(d).coFaction, rec(d).share = nil, { Alice = true }, true, "both"
+        saveWorld()
+        local state = SAVE.MinidoracatKnoxPass.state
+        state.version, state.users = 3, { Alice = old + 256, Chris = true, Stopped = false, Invalid = "yes" }
+        state.confirmed, state.transfers = { Alice = "former" }, { history = "unchanged" }
+        bootMod()
+        local function query(p, g) return cmd(p, "query", { key = g.key }) end
+        local alice = newPlayer("Alice", 101, 101)
+        local _, owned = query(alice, a)
+        local _, managed = query(alice, b)
+        local _, plain = query(newPlayer("Chris", 102, 101), b)
+        check(owned and owned.ownerOrAdmin and managed and not managed.ownerOrAdmin and plain and not plain.ownerOrAdmin,
+            "舊數值與 true 沿用原門：持有、共管分開，綁定值不參與比對")
+        check(#managed.co == 2 and managed.co[1] == "Alice" and managed.co[2] == "Chris"
+            and cmd(alice, "managers", { key = b.key, add = "Other" }).why == "OwnerOnly"
+            and cmd(alice, "uninstall", { key = b.key }).why == "OwnerOnly", "只列有效記錄，共管不能轉授或拆讀頭")
+        alice._x = 105
+        check(query(alice, c).why == "NotOwner" and query(alice, d).why == "NotOwner" and not rec(c).co,
+            "同名在其他門沒有權限，無主舊門即使有共管名單也不開放管理")
+        local admin = newPlayer("Admin", 106, 101, { caps = { CanSetupSafehouses = true } })
+        local _, orphan = query(admin, d)
+        check(orphan and orphan.ownerOrAdmin, "管理員仍可管理無主舊門")
+        for _, bad in ipairs({ false, 0, -1, 1, 1e17, "76561190000000000", {} }) do
+            rec(b).co.Stranger = bad
+            check(query(newPlayer("Stranger", 102, 101), b).why == "NotOwner", "不把任意共管值當授權：" .. type(bad))
+        end
+        rec(b).co.Stranger = nil
+        local blocked = newPlayer("Stopped", 102, 101)
+        runMs(5250)
+        check(not KP.Ledger.known("Stopped") and not KP.Ledger.known("Invalid") and query(blocked, b).why == "Unverified"
+            and cmd(b.owner, "managers", { key = b.key, add = "Stopped" }).why == "UnknownPlayer", "無效名冊不因上線、搜尋而自動啟用")
+        restart()
+        state = SAVE.MinidoracatKnoxPass.state
+        check(KP.Ledger.count() == 4 and rec(a).sid == old and rec(a).owner == "Alice" and rec(b).owner == "Bob"
+            and rec(b).co.Alice == old + 128 and rec(b).co.Blank == false and state.users.Alice == old + 256
+            and state.users.Stopped == false and state.confirmed.Alice == "former" and state.transfers.history == "unchanged"
+            and KP.Ledger.gatesForTag(id)[a.key] and KP.Ledger.gatesForModule(12345)[a.key],
+            "重開未增減門、未改寫舊欄位，車與手錶登記仍可查")
+        state.users, state.version = nil, 1
+        bootMod()
+        check(KP.Ledger.known("Alice") and not KP.Ledger.known("Chris") and not rec(d).owner,
+            "早期無名冊只補已知擁有者為候選，無主不補人")
+        local _, oldCo = query(newPlayer("Chris", 102, 101), b)
+        check(oldCo and not oldCo.ownerOrAdmin, "沒有名冊的現有共管仍可管理原門")
+
+        local p = newPlayer("First", 100, 101)
+        step()
+        p._name = "Alice"
+        local denied = cmd(p, "summary", { key = a.key, seq = 73 })
+        check(denied.why == "Unverified" and denied.seq == 73 and not buildOK(p, "barrier_160"), "同物件改名停用，拆除拒絕保留序號，建造不扣料")
+        p._name = "First"
+        runMs(5250)
+        check(query(p, a).why == "Unverified", "改回原名並跨過名冊刷新仍停用該物件")
+        local fresh = newPlayer("Alice", 100, 101)
+        local _, again = query(fresh, a)
+        check(p:getOnlineID() == fresh:getOnlineID() and again and again.ownerOrAdmin and buildOK(fresh, "barrier2_16"),
+            "重連或重生的新物件重用同一位置仍重新判定")
+        local animal = newPlayer("Alice", 100, 101)
+        classOf[animal] = "IsoAnimal"
+        for _, invalid in ipairs({ newPlayer("  \t", 100, 101), animal, newPlayer("Alice", 100, 101, { num = 1 }) }) do
+            check(query(invalid, a).why == "Unverified" and not buildOK(invalid, "barrier_160") and not buildOK(invalid, "barrier2_16"),
+                "空白、動物、額外座位不參與門禁與內建讀頭建造")
+        end
+        seat(p, v, 0)
+        local mark = #W.sent
+        step()
+        check(not a.door:IsOpen() and #sentTo(p, mark, "passes") == 0, "停用中的駕駛不感應、不推播")
+        rec(a).trigger = "flash"
+        for i = 1, 2 do
+            fire("OnClientCommand", "vehicle", "setHeadlightsOn", p, { on = true })
+            step()
+        end
+        check(not a.door:IsOpen(), "改名停用期間閃燈也不會開門")
+        rec(a).trigger = nil
+        unseat(p)
+        seat(fresh, v, 0)
+        step()
+        check(a.door:IsOpen() and #sentTo(fresh, mark, "passes") == 1, "新物件駕駛舊登記車能感應通行")
+        state.users = "unreadable"
+        bootMod()
+        check(not KP.Ledger.gates() and query(fresh, a).why == "Unverified" and not buildOK(fresh, "barrier_160"),
+            "名冊結構不明時停用帳本，不視作空世界")
+        saveWorld()
+        check(SAVE.MinidoracatKnoxPass.state.gates[a.key].sid == old and SAVE.MinidoracatKnoxPass.state.users == "unreadable",
+            "帳本無法讀取仍原樣保留")
+        freshWorld("sp")
+        saveWorld()
+        SAVE.MinidoracatKnoxPass.state.version = 99
+        bootMod()
+        local me = newPlayer("me", 100, 102)
+        W.locals = { me }
+        local tool = me._inv:AddItem(READER)
+        makeDoor("IsoDoor", 100, 100)
+        fire("OnClientCommand", KP.MODULE, "install", me, { x = 100, y = 100, z = 0, index = 0, itemId = tool:getID() })
+        check(tool:getContainer() == me._inv and not KP.Ledger.gates() and not buildOK(me, "barrier_160")
+            and not KP.Ledger.put("test", { tags = {} }), "單人壞帳本：不扣讀頭，內建讀頭也不寫入")
+    end,
     -- 拆除確認摘要（Server.lua H.summary）與 Client.lua（say／sayWhy／confirmRemove／onResult／onFillMenu）
     function()
         out("情境：summary 指令（MP 與 SP）")
@@ -9403,6 +9545,7 @@ for _, t in ipairs({
             IGUI_KnoxPass_Why_NeedFlash = "why:NeedFlash",
             IGUI_KnoxPass_Why_TagChanged = "why:TagChanged",
             IGUI_KnoxPass_Why_OwnerOnly = "why:OwnerOnly",
+            IGUI_KnoxPass_Why_Unverified = "why:Unverified",
             IGUI_KnoxPass_Why_NoReader = "why:NoReader",
             IGUI_KnoxPass_Why_NoGate = "why:NoGate",
             IGUI_KnoxPass_Why_NoPath = "why:NoPath",
@@ -9836,6 +9979,18 @@ for _, t in ipairs({
         check(table.concat(sNames, ",") == table.concat({
             "ContextMenu_KnoxPass_Open", "ContextMenu_KnoxPass_OtherOwner", "ContextMenu_KnoxPass_DismantleGate",
         }, ","), "非管理者右鍵選單順序：開門 → OtherOwner → 拆除整座")
+        do
+            door._modData[KP.MARKER_OWNER] = ""
+            door._modData[KP.MARKER_CO] = { stranger = true }
+            local visitor, administrator = newMenu(), newMenu()
+            fire("OnFillWorldObjectContextMenu", 0, visitor, { door }, false)
+            W.locals = { newPlayer("mod", 100, 102, { caps = { CanSetupSafehouses = true } }) }
+            fire("OnFillWorldObjectContextMenu", 0, administrator, { door }, false)
+            check(visitor.subs.ContextMenu_KnoxPass.options[2].name == "ContextMenu_KnoxPass_OtherOwner"
+                and administrator.subs.ContextMenu_KnoxPass.options[2].name == "ContextMenu_KnoxPass_Manage",
+                "無主門選單即使留著共管標記，仍只有管理員看得到管理")
+            door._modData[KP.MARKER_CO] = nil
+        end
         -- 沒讀頭的門點拆除整座走 bare（不送 summary 直接開框）
         door._modData[KP.MARKER_OWNER] = nil
         W.locals = { p }
@@ -9849,6 +10004,29 @@ for _, t in ipairs({
             and dialogs[#dialogs].text == "IGUI_KnoxPass_ConfirmDismantleBare",
             "無讀頭門點「拆除整座」直接開 bare 確認框、不送 summary")
 
+        do
+            local secondary = newPlayer("second", 100, 102, { num = 1 })
+            W.locals[2] = secondary
+            local world, inv, main = newMenu(), newMenu(), newMenu()
+            local savedPane = ISInventoryPane
+            ISInventoryPane = { getActualItems = function(items) return items end }
+            local item = secondary._inv:AddItem(READER)
+            item.isInPlayerInventory = function() return true end
+            fire("OnFillWorldObjectContextMenu", 1, world, { door }, false)
+            fire("OnFillInventoryObjectContextMenu", 1, inv, { item })
+            fire("OnFillInventoryObjectContextMenu", 0, main, { item })
+            check(#world.options == 0 and #inv.options == 0 and #main.options == 1,
+                "多人副玩家沒有門禁或重新上色選單，主玩家仍可上色")
+            ISInventoryPane, W.locals[2] = savedPane, nil
+        end
+        local savedWindow, reset, closed = KP.Window, false, false
+        KP.Window = { instance = { reset = function() reset = true end, win = { close = function() closed = true end } } }
+        KP.passes, C.pendingRemove = { keys = { gate = true } }, { seq = 1 }
+        KP.clientReceive("result", { cmd = "query", why = "Unverified" })
+        check(toasts[#toasts].message == "why:Unverified" and not KP.passes and not C.pendingRemove,
+            "登入身分無效：清通行快取及未結拆除，顯示原因")
+        check(reset and closed, "登入身分無效：清空並關閉已開啟的管理視窗")
+        KP.Window = savedWindow
         KP.Barrier.dismantle = origDismantle
         getText, getTextOrNull, sendClientCommand, ISBaseTimedAction = savedGetText, savedGetTextOrNull, savedSendCmd, savedTimed
         ISTimedActionQueue, luautils = savedTimedQ, savedLuautils

@@ -16,7 +16,6 @@ local L = KP.Ledger
 local S = KP.Sensor
 
 local H = {}
-KP.Handlers = H
 
 local MAX_TAGS = 64     -- 每扇門最多登記幾項（車與地圖手錶模組合計）
 local MAX_BATCH = 100   -- 整批登記／取消登記一次最多幾台：大門 15 格內放不下這麼多車，擋特製客戶端送的超長清單
@@ -67,8 +66,7 @@ function KP.onTagUninstalled(vehicle, part, item)
     if KP.isTag(item) then retag(item:getID(), nil) end
 end
 
-local function limited(player)
-    local who = player:getUsername() or "?"
+local function limited(who)
     local now = getTimestampMs()
     local h = hits[who]
     if not h or now - h.start > RATE_WINDOW_MS then
@@ -81,48 +79,44 @@ end
 
 -- 伺服器管理員（KP.hasAdminRole）；SP 只有一位玩家、沒有角色，一律算。「不會被破壞」只有管理員能改（H.settings）
 local function adminOf(player)
-    return not isServer() or KP.hasAdminRole(player)
+    return not isServer() or (KP.hasAdminRole(player) and KP.principal(player) ~= nil)
 end
 
--- 擁有者（名字＋安裝時記下的 SteamID）或管理員：拆讀頭、改共同管理者名單只看這個；SP 沒有擁有權問題
+-- 無主舊門只有管理員能管理；名冊只用於搜尋，不會替任何人增加門。
 local function ownerOrAdmin(player, rec)
     if adminOf(player) then return true end
-    local name, sid = KP.principal(player)
-    if not name or name ~= rec.owner then return false end
-    return rec.sid == nil or sid == rec.sid
+    local name = KP.principal(player)
+    return name ~= nil and name == rec.owner
 end
 
--- 共同管理者：rec.co[帳號]＝加入時伺服器記下的 SteamID（Ledger.lua L.userSid；非 Steam 伺服器是 true），
--- 或擁有者現在所在陣營的領袖或成員（rec.coFaction，以名字判定，同分享給陣營），
--- 或和擁有者同在一間勾選的安全屋（rec.coHouses 的 key＝原生 owner 字串，KP.sharesHouse；擁有者離開那間就不算）。
--- 擁有者本人的名字不算：同名但 SteamID 不同的冒名者要擋在 ownerOrAdmin
-local function coManager(player, rec)
-    local name, sid = KP.principal(player)
-    if not name or name == rec.owner then return false end
+local function validHouse(key, title)
+    return type(key) == "string" and key:find("%S") and type(title) == "string"
+end
+
+local function canManage(player, rec)
+    if ownerOrAdmin(player, rec) then return true end
+    local name = KP.principal(player)
+    if not name or not L.known(rec.owner) then return false end
     local entry = rec.co and rec.co[name]
-    if entry ~= nil then return entry == true or entry == sid end
+    if entry ~= nil then return L.validEntry(entry) end
     if rec.coFaction == true and KP.inFactionOf(rec.owner, name) then return true end
-    for key in pairs(rec.coHouses or {}) do
-        if KP.sharesHouse(key, rec.owner, name) then return true end
+    if rec.coHouses then
+        for key, title in pairs(rec.coHouses) do
+            if validHouse(key, title) and KP.sharesHouse(key, rec.owner, name) then return true end
+        end
     end
     return false
 end
 
--- 能管理這扇門（開管理視窗、設定、登記、上鎖、重新上色）：擁有者、管理員、共同管理者
-local function canManage(player, rec)
-    return ownerOrAdmin(player, rec) or coManager(player, rec)
-end
-
--- 擁有者把這扇門分享給的人（rec.share＝"faction"／"safehouse"／"both"）：擁有者現在所在陣營的領袖或成員
--- （KP.inFactionOf），或和擁有者同在一間安全屋（屋主或成員，SafeHouse.java:288-290、:795-803）。
--- 名單是原版的、以名字判定，跟著擁有者現在的陣營與安全屋走。擁有者本人的名字不算：同名但 SteamID 不同的冒名者要擋在 canManage
-local function sharedWith(player, rec)
+-- 分享只給步行開關門，仍看擁有者當下的原版陣營與安全屋名單。
+local function canPass(player, rec)
+    if canManage(player, rec) then return true end
     local share = rec.share
-    if not share or not rec.owner then return false end
+    if not share or not L.known(rec.owner) then return false end
     local name = KP.principal(player)
-    if not name or name == rec.owner then return false end
-    if share ~= "safehouse" and KP.inFactionOf(rec.owner, name) then return true end
-    return share ~= "faction" and SafeHouse.isInSameSafehouse(rec.owner, name)
+    if not name then return false end
+    if (share == "faction" or share == "both") and KP.inFactionOf(rec.owner, name) then return true end
+    return (share == "safehouse" or share == "both") and SafeHouse.isInSameSafehouse(rec.owner, name)
 end
 
 -- 站在大門旁：錨點 MANAGE_RANGE 格內。滑動門的讀頭掛在錨點的另一端（KP.readerEnd），站在讀頭那一端也算；
@@ -137,18 +131,26 @@ local function nearGate(player, rec)
     return KP.near(player, x, y, rec.z, KP.MANAGE_RANGE)
 end
 
--- 名單 { [帳號] = 任何值 } → { [帳號] = true }；空名單回 nil（Kahlua 沒有 next）
-local function nameSet(co)
+-- 錨點和管理視窗只列有效記錄，不把舊數值送到客戶端。
+local function nameSet(entries, houses)
+    if not entries then return nil end
     local out = nil
-    for name in pairs(type(co) == "table" and co or {}) do
-        out = out or {}
-        out[name] = true
+    for name, value in pairs(entries) do
+        if (houses and validHouse(name, value))
+            or (not houses and type(name) == "string" and name:find("%S") and L.validEntry(value)) then
+            out = out or {}
+            out[name] = true
+        end
     end
     return out
 end
 
+local function empty(entries)
+    for _ in pairs(entries) do return false end
+    return true
+end
+
 -- 錨點標記（右鍵選單決定長相用，伺服器不信它）：照帳本寫；rec＝nil 時全部拿掉（拆讀頭）。
--- 共同管理者只帶名字，不帶 SteamID
 local function mark(anchor, rec)
     local md = anchor:getModData()
     md[KP.MARKER_OWNER] = rec and (rec.owner or "") or nil
@@ -157,9 +159,9 @@ local function mark(anchor, rec)
     md[KP.MARKER_SPEED] = rec and rec.speed == "fast" and "fast" or nil   -- client 選開關動畫（BarrierAnim.lua）
     md[KP.MARKER_TRIGGER] = rec and rec.trigger or nil   -- 閃一下大燈才開：willOpenFor 回 NeedFlash（Gates.lua）
     md[KP.MARKER_BATTERY] = KP.batteryMark(rec)   -- 讀頭的汽車電瓶：true＝夠開一次、false＝不夠（選單、willOpenFor）
-    md[KP.MARKER_CO] = rec and nameSet(rec.co) or nil
+    md[KP.MARKER_CO] = rec and nameSet(rec.co, false) or nil
     md[KP.MARKER_COFACTION] = rec and rec.coFaction or nil
-    md[KP.MARKER_COHOUSES] = rec and nameSet(rec.coHouses) or nil
+    md[KP.MARKER_COHOUSES] = rec and nameSet(rec.coHouses, true) or nil
     anchor:transmitModData()
 end
 
@@ -210,6 +212,7 @@ end
 local function wearers()
     local out = {}
     KP.eachPlayer(function(p)
+        if isServer() and not KP.principal(p) then return end
         local s = KP.wornSerial(p)
         if s then out[s] = p end
     end)
@@ -273,10 +276,11 @@ local function ownerHouses(rec, canEdit)
     for i = 0, (rec.owner and list:size() or 0) - 1 do
         local sh = list:get(i)
         local key = sh:getOwner()
-        if (canEdit or picked[key]) and sh:playerAllowed(rec.owner) then
+        local selected = validHouse(key, picked[key])
+        if (canEdit or selected) and sh:playerAllowed(rec.owner) then
             local h = byKey[key]
             if not h then
-                h = { key = key, title = sh:getTitle() or "", on = picked[key] ~= nil,
+                h = { key = key, title = sh:getTitle() or "", on = selected,
                     owner = not string.find(key, "@", 1, true) and key or nil }   -- 家族 Safehouse：客戶端問它的 ownerName
                 byKey[key], seen[key] = h, {}
                 out[#out + 1] = h
@@ -291,7 +295,7 @@ local function ownerHouses(rec, canEdit)
         if h.on then picked[h.key] = h.title end
     end
     for key, title in pairs(picked) do
-        if not byKey[key] then out[#out + 1] = { key = key, title = title, on = true, gone = true } end
+        if not byKey[key] and validHouse(key, title) then out[#out + 1] = { key = key, title = title, on = true, gone = true } end
     end
     for i = 2, #out do
         local h, j = out[i], i - 1
@@ -328,7 +332,7 @@ local function buildState(player, key, rec)
         trigger = rec.trigger or "default",   -- 開門方式："flash"＝閃一下大燈才開（Sensor.lua scanKeys）
         walk = rec.walk ~= false, walkSupported = KP.watchSensing(),   -- 這扇門的手錶步行感應（沒有＝開）
         indoor = rec.indoor == true,
-        ownerOrAdmin = canEdit, co = sortedNames(rec.co), coFaction = rec.coFaction == true,
+        ownerOrAdmin = canEdit, co = sortedNames(nameSet(rec.co, false)), coFaction = rec.coFaction == true,
         ownerFaction = factionName(rec.owner), maxManagers = KP.MAX_MANAGERS, houses = ownerHouses(rec, canEdit),
         indestructible = KP.gateIndestructible(rec), indestructibleAll = KP.sandbox("Indestructible") == true,
         isAdmin = adminOf(player),
@@ -388,7 +392,7 @@ local function buildState(player, key, rec)
     state.mods = {}
     for s, info in pairs(rec.mods or {}) do
         local p = wearing[s]
-        state.mods[#state.mods + 1] = { id = s, serial = KP.serial(s), wearer = p and p:getUsername() or nil,
+        state.mods[#state.mods + 1] = { id = s, serial = KP.serial(s), wearer = p and KP.principal(p) or nil,
             lastBy = info.by, lastHours = info.last and (now - info.last) or nil }
     end
     local nearDoneMods = 0
@@ -398,7 +402,7 @@ local function buildState(player, key, rec)
             if rec.mods and rec.mods[s] then
                 nearDoneMods = nearDoneMods + 1
             else
-                state.nearMods[#state.nearMods + 1] = { id = s, serial = KP.serial(s), name = p:getUsername(),
+                state.nearMods[#state.nearMods + 1] = { id = s, serial = KP.serial(s), name = KP.principal(p),
                     dist = gateDist(p, rec), active = KP.watchSerial(p) == s }
             end
         end
@@ -415,18 +419,16 @@ end
 
 -- 寫帳本並在錨點留標記（安裝讀頭、建好抬升閘門共用）。builtin＝閘門內建讀頭，不能單獨拆（H.uninstall）。
 -- color＝裝上去的讀頭顏色索引（拆下退回同色；閘門內建讀頭不記）。門柱上放讀頭模型（閘門不放：機箱頂已有圓頂讀頭）
-function KP.registerReader(adapter, anchor, name, sid, builtin, color)
+function KP.registerReader(adapter, anchor, name, builtin, color)
     local key = G.key(anchor)
     local asq = anchor:getSquare()
     local cx, cy = G.center(G.pieces(adapter, anchor))
     local rec = {
         key = key, x = asq:getX(), y = asq:getY(), z = asq:getZ(), cx = cx, cy = cy,
-        adapter = adapter.id, kind = G.kind(adapter, anchor), owner = name, sid = sid, builtin = builtin or nil,
+        adapter = adapter.id, kind = G.kind(adapter, anchor), owner = name, builtin = builtin or nil,
         color = color, tags = {}, created = getGameTime():getWorldAgeHours(),
     }
-    L.put(key, rec)
-    -- 建造者身分無法驗證（分割畫面第 2-4 位，KP.principal 回 nil）時閘門沒有擁有者、只有管理員能管；
-    -- 標記仍要非 nil，client 才知道這扇門裝了讀頭（Client.lua onFillMenu、KnoxPassAPI.willOpenFor）
+    if not L.put(key, rec) then return nil end
     mark(anchor, rec)
     KP.ReaderPost.attach(key, rec, adapter, anchor)
     S.shield(rec, adapter, anchor)   -- 沙盒「不會被破壞」開著時，新裝的門馬上墊高耐久
@@ -440,7 +442,7 @@ function H.install(player, args)
         return result(player, cmd, false, "BadArgs")
     end
     if player:getVehicle() then return result(player, cmd, false, "InVehicle") end
-    local name, sid = KP.principal(player)
+    local name = KP.principal(player)
     if not name then return result(player, cmd, false, "Unverified") end
     if not KP.near(player, args.x, args.y, args.z, KP.MANAGE_RANGE) then return result(player, cmd, false, "TooFar") end
     if not KP.screwdriverOf(player) then return result(player, cmd, false, "NeedScrewdriver") end   -- 選單也查，這裡重驗
@@ -455,11 +457,13 @@ function H.install(player, args)
     if not KP.installAllowedAt(anchor:getSquare(), name) then return result(player, cmd, false, "InstallSafehouseOnly") end
     local item = player:getInventory():getItemWithIDRecursiv(args.itemId)
     if not KP.isReader(item) then return result(player, cmd, false, "NoReader") end
+    if not KP.registerReader(adapter, anchor, name, nil, KP.colorOf(item)) then
+        return result(player, cmd, false, "Unverified")
+    end
     local container = item:getContainer()
     player:removeFromHands(item)
     container:DoRemoveItem(item)
     if isServer() then sendRemoveItemFromContainer(container, item) end
-    KP.registerReader(adapter, anchor, name, sid, nil, KP.colorOf(item))
     result(player, cmd, true, nil, key)
     KP.sendState(player, key)
 end
@@ -736,7 +740,7 @@ local function triggerArg(v)
     return v == "flash", v
 end
 
--- 分享對象（sharedWith）："faction"／"safehouse"／"both"、"none"＝不分享、沒送＝不改
+-- 分享對象（canPass）："faction"／"safehouse"／"both"、"none"＝不分享、沒送＝不改
 local SHARES = { faction = true, safehouse = true, both = true }
 local function shareArg(v)
     if v == nil then return true, nil end
@@ -860,7 +864,7 @@ function H.recolorReader(player, args)
     result(player, cmd, true, nil, args.key)
 end
 
--- 右鍵「用 Knox Pass 開門」：擁有者、管理員、共同管理者、分享的陣營／安全屋成員，或身上帶已登記且有電的感應盒、
+-- 右鍵「用 Knox Pass 開門」：通過 canPass，或身上帶已登記且有電的感應盒、
 -- 戴著已登記且有作用的手錶模組（感應盒優先：開門扣它的電）。人還要走到門口，先撐著 S.WALK_MS
 function H.open(player, args)
     local cmd = "open"
@@ -868,7 +872,7 @@ function H.open(player, args)
     local rec, why = gateFor(player, args)
     if not rec then return result(player, cmd, false, why) end
     local tag, serial = nil, nil
-    if not canManage(player, rec) and not sharedWith(player, rec) then
+    if not canPass(player, rec) then
         tag = carriedTag(player, rec)
         if not tag then
             if not KP.wornPass(player, rec) then return result(player, cmd, false, "NotAllowed", args.key) end
@@ -886,7 +890,7 @@ function H.close(player, args)
     if player:getVehicle() then return result(player, cmd, false, "InVehicle") end
     local rec, why = gateFor(player, args)
     if not rec then return result(player, cmd, false, why) end
-    if not canManage(player, rec) and not sharedWith(player, rec) and not carriedTag(player, rec)
+    if not canPass(player, rec) and not carriedTag(player, rec)
         and not KP.wornPass(player, rec) then
         return result(player, cmd, false, "NotAllowed", args.key)
     end
@@ -967,11 +971,8 @@ end
 local function onlineNames()
     local out = {}
     KP.eachPlayer(function(p)
-        local name, sid = KP.principal(p)
-        if name then
-            out[name] = true
-            L.seen(name, sid)
-        end
+        local name = KP.principal(p)
+        if name and L.seen(name) then out[name] = true end
     end)
     return out
 end
@@ -990,11 +991,11 @@ function H.findPlayers(player, args)
     if type(query) ~= "string" or #query > KP.NAME_MAX then return result(player, cmd, false, "BadArgs", args.key) end
     local online = onlineNames()
     local needle, rows = string.lower(query), {}
-    local skip = nameSet(rec.co) or {}
+    local skip = {}
     skip[rec.owner or ""] = true
     skip[KP.principal(player) or ""] = true
     local function add(name)
-        if #rows < CANDIDATES and not skip[name] then
+        if #rows < CANDIDATES and not skip[name] and (not rec.co or rec.co[name] == nil) and L.known(name) then
             skip[name] = true
             rows[#rows + 1] = { name = name, online = online[name] == true }
         end
@@ -1029,7 +1030,7 @@ end
 
 -- 改共同管理者名單（擁有者或管理員）：{ key, faction = true/false }、{ key, add = "帳號" }、{ key, remove = { "帳號"… } }、
 -- { key, house = "原生 owner 字串", on = true/false }。加入只收伺服器認得的玩家（Ledger.lua L.known：上線過、或是讀頭擁有者），
--- 同時記下伺服器看過的 SteamID（L.userSid）。勾選安全屋只收擁有者現在所在的那幾間；取消一律收（已失效的也關得掉）
+-- 勾選安全屋只收擁有者現在所在的那幾間；取消一律收（已失效的也關得掉）
 function H.managers(player, args)
     local cmd = "managers"
     local rec, why = gateFor(player, args)
@@ -1048,10 +1049,13 @@ function H.managers(player, args)
     if house ~= nil and args.on and not title then return result(player, cmd, false, "NoHouse", args.key) end
     if add ~= nil then
         onlineNames()
-        if add == rec.owner or not L.known(add) then return result(player, cmd, false, "UnknownPlayer", args.key) end
+        if not L.known(rec.owner) or add == rec.owner or not L.known(add)
+            or (rec.co and rec.co[add] ~= nil and not L.validEntry(rec.co[add])) then
+            return result(player, cmd, false, "UnknownPlayer", args.key)
+        end
         local n = 0
-        for name in pairs(rec.co or {}) do
-            if name ~= add then n = n + 1 end
+        for name, value in pairs(rec.co or {}) do
+            if name ~= add and type(name) == "string" and name:find("%S") and L.validEntry(value) then n = n + 1 end
         end
         if n >= KP.MAX_MANAGERS then return result(player, cmd, false, "TooManyManagers", args.key) end
     end
@@ -1059,16 +1063,16 @@ function H.managers(player, args)
     if house ~= nil then
         rec.coHouses = rec.coHouses or {}
         rec.coHouses[house] = args.on and title or nil
-        if not nameSet(rec.coHouses) then rec.coHouses = nil end
+        if empty(rec.coHouses) then rec.coHouses = nil end
     end
     if add ~= nil then
         rec.co = rec.co or {}
-        rec.co[add] = L.userSid(add)
+        if rec.co[add] == nil then rec.co[add] = true end
     end
     for _, name in ipairs(remove or {}) do
         if rec.co then rec.co[name] = nil end
     end
-    if not nameSet(rec.co) then rec.co = nil end
+    if rec.co and empty(rec.co) then rec.co = nil end
     local adapter, anchor = G.findAt(rec)
     if adapter then mark(anchor, rec) end
     KP.log("managers key=" .. args.key .. " add=" .. tostring(add) .. " faction=" .. tostring(faction)
@@ -1086,7 +1090,11 @@ local function onClientCommand(module, command, player, args)
     if not handler or not player or type(args) ~= "table" then return end
     local seq = command == "summary" and seqOf(args) or nil
     local extra = seq and { seq = seq } or nil
-    if limited(player) then return result(player, command, false, "RateLimited", keyOf(args), extra) end
+    local name = KP.principal(player)
+    if not L.gates() or (isServer() and not name) then
+        return result(player, command, false, "Unverified", keyOf(args), extra)
+    end
+    if limited(name or "?") then return result(player, command, false, "RateLimited", keyOf(args), extra) end
     local ok, err = pcall(handler, player, args)
     if not ok then
         KP.log("command " .. tostring(command) .. " failed: " .. tostring(err))

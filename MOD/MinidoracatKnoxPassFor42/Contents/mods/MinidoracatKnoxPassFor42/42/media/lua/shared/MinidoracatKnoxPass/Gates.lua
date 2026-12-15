@@ -690,6 +690,7 @@ function KnoxPassAPI.willOpenFor(vehicle, obj)
     local reader = anchor:hasModData() and anchor:getModData()[KP.MARKER_OWNER] ~= nil
     local passes, key = KP.passes, G.key(anchor)
     local driver = vehicle:getDriver()
+    if isClient() and driver and driver:isLocalPlayer() and driver:getPlayerNum() ~= 0 then return false end
     local mine = passes and passes.modKeys and passes.modKeys[key] and driver and driver:isLocalPlayer()
     if not (mine and KP.watchActive(driver)) then
         local tag = KP.vehicleTag(vehicle)

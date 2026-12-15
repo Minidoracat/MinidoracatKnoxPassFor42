@@ -85,7 +85,7 @@
     "IGUI_KnoxPass_Distance": "%1타일",
     "IGUI_KnoxPass_Why_BadArgs": "잘못된 요청입니다.",
     "IGUI_KnoxPass_Why_InVehicle": "먼저 차량에서 내리세요.",
-    "IGUI_KnoxPass_Why_Unverified": "신원을 확인할 수 없습니다 (화면 분할 2-4번 플레이어는 리더기를 관리할 수 없습니다).",
+    "IGUI_KnoxPass_Why_Unverified": "현재 신원을 확인할 수 없습니다.",
     "IGUI_KnoxPass_Why_TooFar": "대문에서 3타일 이내에 서세요.",
     "IGUI_KnoxPass_Why_NoGate": "사용할 수 있는 대문이 없습니다.",
     "IGUI_KnoxPass_Why_Safehouse": "다른 사람의 은신처에서는 할 수 없습니다.",
@@ -468,5 +468,5 @@
     "IGUI_KnoxPass_MapNamesWorld": "세계 지도에 대문 종류 표시",
     "IGUI_KnoxPass_RoadText": "차단기 노면의 KNOX PASS 글자",
     "IGUI_KnoxPass_RoadText_tooltip": "차단기와 이중 차단기의 노면에는 KNOX PASS가 그려져 있어 차량을 막는 문이라는 것을 알 수 있습니다. 체크를 해제하면 내 화면에서만 글자가 사라집니다. 흰색 정지선은 그대로 남습니다.",
-    "IGUI_KnoxPass_WhatsNew": "대문과 울타리가 건설 메뉴 'Knox Pass 대문/울타리' 분류로 이동했습니다. 관리 창이 4개 탭으로 개편되어 공동 관리자는 '권한'에 통합됩니다."
+    "IGUI_KnoxPass_WhatsNew": "멀티플레이에서는 서버 로그인 이름으로 출입 권한을 확인합니다. 대소문자도 그대로 사용하세요."
 }

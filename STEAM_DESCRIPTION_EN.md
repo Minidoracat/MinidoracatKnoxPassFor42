@@ -29,7 +29,7 @@ Put a tag in your car and a reader on your gate: drive up and the gate opens by 
 [*] [b]Matching fences[/b]: 8 looks, one or two stories tall, each with a razor-wire version; nobody climbs over razor-wire or two-story fences
 [*] [b]A real vehicle part[/b]: fits vanilla and modded cars, and moves with the tag to another car
 [*] [b]Per-gate registration[/b]: only the cars you register get through, and each gate has its own range, close delay, trigger (approach or headlight flash), speed and lock
-[*] [b]Share with your team[/b]: share a gate with your faction or safehouse, or add co-managers to run it with you
+[*] [b]Share with your team[/b]: add co-managers by server login name or share a gate with your faction or safehouse
 [*] [b]Zombie-proof gates[/b]: the server can make gates with a reader unbreakable by zombies and weapons, or admins can pick single gates
 [*] [b]7 shell colors[/b]: craft tags and readers in color with vanilla paint, or repaint the ones you have
 [*] [b]No crashes, no pinching[/b]: warns you ahead of a gate that won't open, and never closes on a car or a person
@@ -38,6 +38,7 @@ Put a tag in your car and a reader on your gate: drive up and the gate opens by 
 
 [h2]🔗 All Minidoracat Mods[/h2]
 Browse the rest in the [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3809297109]Minidoracat collection[/url] and subscribe to what you need.
+Author's server: [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3855020552]Minidoracat B42 PVE Server mod collection[/url] (hosted in Taiwan, pure PVE).
 
 [h2]💬 Feedback[/h2]
 [list]

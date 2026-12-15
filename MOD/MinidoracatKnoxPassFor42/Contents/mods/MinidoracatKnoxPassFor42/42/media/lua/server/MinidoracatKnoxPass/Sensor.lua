@@ -41,8 +41,7 @@ local tracks = {}      -- 車輛 runtime id → { x, y, t, vx, vy }（算行進�
 local walkers = {}     -- 戴模組走路的人：使用者名稱 → { x, y, t, vx, vy }（同上）
 local lastScan = 0
 local lastRelock = 0
-local toggles = {}    -- 車輛 runtime id → 上次切大燈的時間（還沒湊成一對）
-local flashed = {}    -- 車輛 runtime id → 上次閃燈的時間
+local lights = {}     -- 使用者名稱 → { id, toggle, flash }，不能由另一名駕駛接續
 local audited = {}    -- gateKey → true：開機後（或剛裝讀頭）對過帳了（wasOf）。不放 runtime：巡檢對每扇登記的門都會查
 
 local function rt(key)
@@ -267,6 +266,7 @@ end
 -- 開門。who 是觸發的玩家；tag/part/vehicle 是要扣電的感應盒（沒有感應盒時 tag/part 為 nil）。
 -- holdMs＝右鍵開門先撐著多久（人還要走到門口）；感應（車、手錶）每輪都會撐門，不留。回傳 true 或 false, 原因
 function S.open(key, rec, who, tag, part, vehicle, now, holdMs)
+    if isServer() and not KP.principal(who) then return false, "Unverified" end
     local r = rt(key)
     local adapter, anchor = S.find(rec)
     if adapter == nil then return false, "NotLoaded" end
@@ -374,6 +374,7 @@ end
 -- 右鍵「用 Knox Pass 關門」：門被別人打開（會開門的殭屍、有鑰匙的人）時，Knox Pass 門鎖讓玩家用手關不了
 -- （couldBeOpen 看 CustomLock，ISWorldObjectContextMenuLogic.java:2375-2380），這是出路。關好照門鎖設定鎖回
 function S.close(key, rec, who, now)
+    if isServer() and not KP.principal(who) then return false, "Unverified" end
     local r = rt(key)
     r.presence, r.holdUntil = 0, nil   -- 不再替剛才的車或步行開門撐著；登記車還在範圍內的話下一輪會再開
     return closeNow(key, rec, now, who)
@@ -392,14 +393,19 @@ end
 -- OnClientCommand，SinglePlayerServer.java:172-198）。只認伺服器看到的駕駛：乘客切大燈、別台車閃燈都不算。
 -- 只數指令不看開關值：MP 連按兩下時客戶端還沒收到第一下的同步，兩次都送 on=true（ISVehicleMenu.lua:1116-1120）
 function S.noteHeadlights(p)
-    local v = p and p:getVehicle()
+    local name = KP.principal(p)
+    if not p or (isServer() and not name) then return end
+    name = name or "?"
+    local v = p:getVehicle()
     if not v or v:getDriver() ~= p then return end
     local id, now = v:getId(), getTimestampMs()
-    local last = toggles[id]
-    if last and now - last <= S.FLASH_PAIR_MS then
-        flashed[id], toggles[id] = now, nil   -- 照常等下一輪掃描（SCAN_MS）：切大燈不能讓全服掃描加速
+    local last = lights[name]
+    if not last or last.id ~= id then
+        lights[name] = { id = id, toggle = now }
+    elseif last.toggle and now - last.toggle <= S.FLASH_PAIR_MS then
+        last.flash, last.toggle = now, nil   -- 照常等下一輪掃描（SCAN_MS）
     else
-        toggles[id] = now
+        last.toggle = now
     end
 end
 
@@ -440,8 +446,7 @@ local function keyList(keys)
     return list
 end
 
-local function pushPasses(p, tagId, tagKeys, serial, modKeys, now)
-    local name = p:getUsername() or "?"
+local function pushPasses(p, name, tagId, tagKeys, serial, modKeys, now)
     local last = pushed[name]
     local ver = L.version()
     if last and last.tag == tagId and last.mod == serial and last.ver == ver and now - last.at < S.PASSES_MS then return end
@@ -565,7 +570,7 @@ local function scanKeys(p, v, keys, skip, tag, part, serial)
 end
 
 -- 駕駛：車上的感應盒，加上駕駛戴著、有作用的模組（任何一台車都算；乘客戴著不算，和感應盒「一台車一顆」一致）
-local function scanDriver(p, gates, now, lead, ahead)
+local function scanDriver(p, name, gates, now, lead, ahead)
     local v = p:getVehicle()
     if not v or v:getDriver() ~= p then return end
     local tag, part = KP.vehicleTag(v)
@@ -573,7 +578,7 @@ local function scanDriver(p, gates, now, lead, ahead)
     if not tag and not serial then return end
     local tagKeys = tag and L.gatesForTag(tag:getID())
     local modKeys = serial and L.gatesForModule(serial)
-    pushPasses(p, tag and tag:getID(), tagKeys, serial, modKeys, now)
+    pushPasses(p, name, tag and tag:getID(), tagKeys, serial, modKeys, now)
     if tagKeys and KP.charge(tag) <= 0 then tagKeys = nil end
     if not tagKeys and not modKeys then return end
     local x, y = v:getX(), v:getY()
@@ -592,8 +597,8 @@ local function scanDriver(p, gates, now, lead, ahead)
     car.fx, car.fy = nil, nil
     car.auto = autoDriving(v)
     if ahead > 0 and car.auto then car.fx, car.fy = facing(v) end
-    local f = flashed[v:getId()]
-    car.flashed = f ~= nil and now - f <= S.FLASH_WINDOW_MS
+    local f = lights[name]
+    car.flashed = f and f.id == v:getId() and f.flash and now - f.flash <= S.FLASH_WINDOW_MS
     if tagKeys then scanKeys(p, v, tagKeys, nil, tag, part, nil) end
     if modKeys then scanKeys(p, v, modKeys, tagKeys, nil, nil, serial) end
 end
@@ -619,11 +624,10 @@ end
 
 -- 開了就記下這次是誰、何時（管理視窗的「上次通過」）；開不了只說玩家排除得了的原因（沒電、擋住），同一扇門 30 秒一次。
 -- Busy 是剛失敗過的冷卻，已經提示過
-local function walkOpen(p, key, rec, serial, now)
+local function walkOpen(p, name, key, rec, serial, now)
     local ok, why = S.open(key, rec, p, nil, nil, nil, now)
     if ok then return L.touchModule(rec, serial, p) end
     if why ~= "NoPower" and why ~= "Blocked" then return end
-    local name = p:getUsername() or "?"
     local h = hinted[name]
     if h and h.key == key and now - h.at < HINT_MS then return end
     hinted[name] = { key = key, at = now }
@@ -632,15 +636,15 @@ end
 
 -- 步行：只看這顆模組登記過的門（通常只有幾扇）。站著（在門邊做事）或沿著門走（速度和「到門線」的方向垂直）不開；
 -- 人一直走近，每輪都會撐門，走過去就照延遲關，門口有人時照舊不關
-local function scanWalker(p, gates, now, range)
+local function scanWalker(p, name, gates, now, range)
     if p:getVehicle() then return end
     local serial = KP.watchSerial(p)            -- 沒戴、沒電、槽位失效＝nil
     if not serial then return end
     local keys = L.gatesForModule(serial)
-    pushPasses(p, nil, nil, serial, keys, now)  -- 小地圖用
+    pushPasses(p, name, nil, nil, serial, keys, now)  -- 小地圖用
     if not keys then return end
     local x, y, z = p:getX(), p:getY(), p:getZ()
-    local vx, vy = smooth(walkers, p:getUsername() or "?", x, y, now)
+    local vx, vy = smooth(walkers, name, x, y, now)
     local speed = math.sqrt(vx * vx + vy * vy)
     if speed < WALK_MIN_SPEED then return end
     for key in pairs(keys) do
@@ -649,7 +653,7 @@ local function scanWalker(p, gates, now, range)
             local ax, ay, bx, by = span(rec)
             local d2, ex, ey = KP.segDistSq(x, y, ax, ay, bx, by)
             if d2 <= range * range and ex * vx + ey * vy >= WALK_COS * speed * math.sqrt(d2) then
-                walkOpen(p, key, rec, serial, now)
+                walkOpen(p, name, key, rec, serial, now)
             end
         end
     end
@@ -888,8 +892,10 @@ function S.tick()
     local ahead = tonumber(KP.sandbox("AutoDriveAhead")) or 0
     local walk = KP.watchSensing() and tonumber(KP.sandbox("WatchRange")) or 0   -- 0＝不跑步行感應
     KP.eachPlayer(function(p)
-        scanDriver(p, gates, now, lead, ahead)
-        if walk > 0 then scanWalker(p, gates, now, walk) end
+        local name = KP.principal(p)
+        if isServer() and not name then return end
+        scanDriver(p, name or "?", gates, now, lead, ahead)
+        if walk > 0 then scanWalker(p, name or "?", gates, now, walk) end
     end)
     for key in pairs(L.openKeys()) do
         local rec = gates[key]
@@ -901,7 +907,7 @@ function S.tick()
         S.relock(gates)
         S.syncRegions(gates)
         S.shieldAll(gates)
-        if isServer() then KP.eachPlayer(L.seenPlayer) end   -- 共同管理者的候選：伺服器認得的玩家（Ledger.lua）
+        if isServer() then L.refreshPlayers() end
     end
 end
 

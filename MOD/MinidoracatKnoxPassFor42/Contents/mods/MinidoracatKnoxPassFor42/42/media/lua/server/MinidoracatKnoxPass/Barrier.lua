@@ -376,7 +376,7 @@ end
 -- SpriteConfig OnIsValid（Knox Pass 每一種自建大門）：建造游標逐格問，伺服器 create 驗建造時也經過。補原版兩個缺口：
 -- 一、安全屋只查游標原點那一格、而且只在客戶端查（:457）：一座門 3–19 格，其他格子與上面 shifted 的那一格都要查，
 --     不然原點在外面就能把門蓋進別人的安全屋。客戶端與伺服器都查（改過的客戶端直接送建造也擋）；單人沒有安全屋。
---     不知道是誰在蓋（別的程式直接呼叫這個回呼）照原版放行
+--     不知道是誰在蓋（別的程式直接呼叫這個回呼）內建讀頭在伺服器上拒絕，其餘照原版放行
 -- 二、有 sprite 的格子不查空不空（:215 的 not 先結合，整段 isFree 被跳過）：滑動門的收納段有實心物（家具、機箱）或樹
 --     （樹不帶 solid，IsoGridSquare.java:3389 另外算）就不給蓋，不然門扇打開時穿過去。沿門線的牆與圍籬不是實心物，照樣能蓋
 function B.onIsValid(params)
@@ -387,6 +387,8 @@ function B.onIsValid(params)
         and (sq:isSolid() or sq:isSolidTrans() or sq:has(IsoPropertyType.BLOCKS_PLACEMENT) or sq:has(IsoObjectType.tree)) then
         return false
     end
+    local builtin = (mg and mg.def.builtin) or (name and name:find("^" .. KP.BARRIER_TILESET .. "_"))
+    if builtin and not isClient() and not KP.Ledger.gates() then return false end
     if not (isClient() or isServer()) then return true end
     local who = building and (building.player or building.character)
     if type(who) == "number" then who = getSpecificPlayer(who) end
@@ -396,12 +398,20 @@ function B.onIsValid(params)
             warned = true
             KP.log("build check: no builder on the server, safehouse check skipped (is another mod replacing ISBuildIsoEntity.isValidPerSquare?)")
         end
-        return true
+        return not (builtin and isServer())
+    end
+    -- 內建讀頭要在扣料前確認建造者；其他建築仍走原本的安全屋判定。
+    local user
+    if builtin and isClient() and who:getPlayerNum() ~= 0 then return false end
+    if builtin and isServer() then
+        user = KP.principal(who)
+        if not user then return false end
+    else
+        user = who:getUsername()
     end
     -- 能進別人安全屋的管理員不受限：客戶端的 isSafeHouse 自己放行，伺服器上那段不跑（SafeHouse.java:205-209），這裡對
     local role = isServer() and who:getRole() or nil
     if role and role:hasCapability(Capability.CanGoInsideSafehouses) then return true end
-    local user = who:getUsername()
     local d = shifted(name, mg)
     local door = sq
     if d then
@@ -477,8 +487,10 @@ function B.settle()
     for _, e in ipairs(list) do
         local adapter, anchor = G.resolve(e.anchor)
         if adapter and not KP.Ledger.get(G.key(anchor)) then
-            local name, sid = KP.principal(e.who)
-            KP.registerReader(adapter, anchor, name, sid, true, nil)   -- 內建讀頭不記顏色；Kahlua 少傳不補 nil，傳齊
+            local name = KP.principal(e.who)
+            if not KP.registerReader(adapter, anchor, name, true, nil) then
+                KP.log("built-in reader registration refused: ledger or identity unavailable")
+            end
         end
     end
 end

@@ -85,7 +85,7 @@
     "IGUI_KnoxPass_Distance": "%1 kare",
     "IGUI_KnoxPass_Why_BadArgs": "Geçersiz istek.",
     "IGUI_KnoxPass_Why_InVehicle": "Önce araçtan in.",
-    "IGUI_KnoxPass_Why_Unverified": "Kimliğin doğrulanamadı (bölünmüş ekrandaki 2-4. oyuncular okuyucu yönetemez).",
+    "IGUI_KnoxPass_Why_Unverified": "Kimliğin şu anda doğrulanamadı.",
     "IGUI_KnoxPass_Why_TooFar": "Kapıya en fazla 3 kare uzaklıkta dur.",
     "IGUI_KnoxPass_Why_NoGate": "Orada kullanılabilir bir kapı yok.",
     "IGUI_KnoxPass_Why_Safehouse": "Bunu başkasının güvenli evinde yapamazsın.",
@@ -468,5 +468,5 @@
     "IGUI_KnoxPass_MapNamesWorld": "Kapı türlerini dünya haritasında göster",
     "IGUI_KnoxPass_RoadText": "Yoldaki KNOX PASS yazısı",
     "IGUI_KnoxPass_RoadText_tooltip": "Bariyerlerin ve çift bariyerlerin önündeki yolda KNOX PASS yazısı vardır; böylece kapının araçları durdurduğu anlaşılır. İşareti kaldırırsan yazı yalnızca senin ekranında gizlenir. Beyaz durma çizgisi kalır.",
-    "IGUI_KnoxPass_WhatsNew": "Kapı ve çitler inşa menüsünde \"Knox Pass Kapıları\" / \"Knox Pass Çitleri\" altında. Pencere 4 sekmeli; ortak yöneticiler Erişim altında."
+    "IGUI_KnoxPass_WhatsNew": "Kapılar sunucu kullanıcı adını tanır. Büyük ve küçük harflere dikkat et."
 }
