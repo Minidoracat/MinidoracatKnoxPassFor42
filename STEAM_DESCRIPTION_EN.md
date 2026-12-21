@@ -1,57 +1,50 @@
-[h1]📡 Minidoracat Knox Pass[/h1]
-[h3]By Minidoracat[/h3]
+[b]Drive home without getting out: the gate opens as you pull up and closes behind you.[/b]
+You can also build two-story gates, sliding gates, roll-up doors and matching fences.
 
-[hr][/hr]
+[img]https://images.steamusercontent.com/ugc/14744907460344613901/6D9830E4E970DE3DECAA6A3962E1100EE0B6ADED/[/img]
+[i]The gate opens as you pull up and closes behind you, leaving the zombies outside.[/i] ▶ [url=https://youtu.be/HPsX_Ay5w9A]Watch the trailer[/url]
 
-Put a tag in your car and a reader on your gate: drive up and the gate opens by itself, then closes behind you.
+Required: [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3789836701]Minidoracat UI Library[/url] | Single player and multiplayer | Can be added mid-save
+⚠️ [b]Never remove this mod from a multiplayer world once the server has loaded it.[/b] If you do, nobody will be able to join that world (vanilla B42 behavior).
 
-[h2]📦 Requirements[/h2]
-[list]
-[*] Requires the UI framework: [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3789836701]Minidoracat UI Library[/url]
-[*] [b]Optional:[/b] [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3816406671]Minidoracat MiniMap - Map Watch[/url] (wear the Knox Pass Sensor Module and gates open as you walk up)
-[*] [b]Add/remove mid-save:[/b] safe to add; can't be removed from a multiplayer world the server has already run with it, or no player can load that world (vanilla B42 behavior); in single-player read the guide before removing it, or locked gates stay locked and indestructible gates stay unbreakable
-[*] [b]Languages:[/b] 繁體中文, 简体中文, English, 日本語, 한국어, Русский, Español, Português, Türkçe, Français, Polski, Deutsch (please report any translation issues)
-[/list]
+[h2]✨ Highlights[/h2]
+[h3]Opens as you arrive, closes when you're through[/h3]
+Register the tag in your car and the gate opens as you approach. It waits for your trailer to pass and the doorway to clear before closing.
 
-[h2]🚀 Quick Start[/h2]
+[h3]Build your own gates and fences[/h3]
+[img]https://images.steamusercontent.com/ugc/17670302762427088296/0B1167A655CFD84C452B31590AFE32D3A93BB32D/[/img]
+Two-story gates come in five looks and trucks fit through. There are also sliding gates, roll-up garage doors, boom barriers and fences to match.
+
+[h3]You choose who can open it[/h3]
+Add co-managers, or let your faction or safehouse open and close the gate on foot. A new reader doesn't lock the gate: turn on "Knox Pass Lock" to stop people opening it by hand. The original key still works.
+
+[h2]🚀 Getting started[/h2]
 [olist]
-[*] Get a [b]Vehicle Tag[/b] and a [b]Gate Reader[/b]: craft them, or find them at mechanics and gas stations
-[*] Open the vehicle mechanics panel and install the tag under "Knox Pass"
-[*] With the reader and a screwdriver, right-click a gate and choose [b]Install Knox Pass reader[/b]
-[*] Open [b]Manage reader[/b] from the right-click menu and register the cars parked nearby
+[*] [b]Get the parts:[/b] a Vehicle Tag and a Gate Reader. Look in mechanic shops, or craft them with a screwdriver (Electrical 2 and 4)
+[*] [b]Tag the car:[/b] open Vehicle Mechanics, go to "Knox Pass" and install the tag (you need the car key or an unlocked door)
+[*] [b]Fit the gate:[/b] with the reader and a screwdriver, right-click the gate > Knox Pass > "Install Knox Pass reader"
+[*] [b]Register the car:[/b] park by the gate, right-click it > Knox Pass > "Manage reader..." > "Nearby" > pick the car and press "Register"
 [/olist]
 
-[h2]✨ Features[/h2]
-[list]
-[*] [b]Hands-free gates[/b]: drive up from the driver's seat and the gate opens, earlier the faster you go, then closes after you leave
-[*] [b]Walk up too[/b]: wear the Knox Pass Sensor Module in a Map Watch and gates open as you walk toward them
-[*] [b]Map gates or your own[/b]: fits fence gates, double doors and garage doors, or build boom barriers, double boom barriers, roll-up doors (3 colors), two-story roll-up doors (16 colors), two-story gates (chain-link in 16 colors, steel plate, iron bars, ranch wood, medieval oak) and sliding gates that stow to one side (7 looks, one or two stories tall)
-[*] [b]Matching fences[/b]: 8 looks, one or two stories tall, each with a razor-wire version; nobody climbs over razor-wire or two-story fences
-[*] [b]A real vehicle part[/b]: fits vanilla and modded cars, and moves with the tag to another car
-[*] [b]Per-gate registration[/b]: only the cars you register get through, and each gate has its own range, close delay, trigger (approach or headlight flash), speed and lock
-[*] [b]Share with your team[/b]: add co-managers by server login name or share a gate with your faction or safehouse
-[*] [b]Zombie-proof gates[/b]: the server can make gates with a reader unbreakable by zombies and weapons, or admins can pick single gates
-[*] [b]7 shell colors[/b]: craft tags and readers in color with vanilla paint, or repaint the ones you have
-[*] [b]No crashes, no pinching[/b]: warns you ahead of a gate that won't open, and never closes on a car or a person
-[/list]
-📖 [b]Installing readers, registering cars, co-managers, the watch sensor module, building gates, per-gate settings, shell colors, getting the items and FAQ:[/b] [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3817842691]Knox Pass Mod Guide: Tags, Readers & Hands-free Gates[/url]
+[h2]❓ Common questions[/h2]
+[b]Where do I build the two-story gates?[/b] In the build menu under "Knox Pass Gates". Fences are under "Knox Pass Fences".
+[b]The tag or reader isn't in my crafting list?[/b] The server may have turned crafting off. If loot is still on, check mechanic shops nobody has searched yet.
+[b]What if there's no power?[/b] The reader runs on grid power, a generator, or a car battery: right-click the gate to put one in (a full one opens it about 200 times).
+[b]Can zombies get in?[/b] Not through a locked gate. To stop them from breaking it down, ask the server owner to turn on "Gates with a reader can't be broken".
+[b]I drove up and it didn't open?[/b] Check four things: the tag is in the car you're driving, it has charge, it's registered at this gate, and the reader has power. If the gate is set to "Headlight flash", press the headlight key twice first.
 
-[h2]🔗 All Minidoracat Mods[/h2]
-Browse the rest in the [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3809297109]Minidoracat collection[/url] and subscribe to what you need.
-Author's server: [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3855020552]Minidoracat B42 PVE Server mod collection[/url] (hosted in Taiwan, pure PVE).
+[h2]➕ Also included[/h2]
+Walk up with a registered Sensor Module in your Map Watch and it opens too; gates open early for AutoDrive; a gate can wait for a headlight flash; every gate has its own range, and some have adjustable speed; 7 shell colors; works on most modded cars with a battery.
+📖 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3817842691]Full guide: materials, per-gate settings, server options, removing it in single player[/url]
 
-[h2]💬 Feedback[/h2]
-[list]
-[*] GitHub Issues: https://github.com/Minidoracat/MinidoracatKnoxPassFor42/issues
-[*] Discord: https://discord.gg/Gur2V67
-[/list]
+[h2]📦 Optional mods and languages[/h2]
+Optional: [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3816406671]Minidoracat MiniMap - Map Watch[/url]
+In single player, follow the steps in the full guide before you remove the mod, or locked gates will stay locked and car batteries in the readers will be lost.
+Languages: 繁體中文, 简体中文, English, 日本語, 한국어, Русский, Español, Português, Türkçe, Français, Polski, Deutsch (please report any translation issues)
 
-[h2]☕ Support[/h2]
-If this helps, please give it a 👍 here and a ⭐ on GitHub so more players can find it.
-The mod is always free. If you like it, you can buy me a coffee; donations go toward servers and mod development. The source is on GitHub.
-[url=https://ko-fi.com/minidoracat][img]https://raw.githubusercontent.com/Minidoracat/workshop-resources/refs/heads/main/badges/badge_kofi.png[/img][/url] [url=https://github.com/Minidoracat/MinidoracatKnoxPassFor42][img]https://raw.githubusercontent.com/Minidoracat/workshop-resources/refs/heads/main/badges/badge_github.png[/img][/url]
-
-[b]#Minidoracat[/b]
+🔗 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3809297109]All Minidoracat mods[/url] | [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3855020552]Mod collection of the author's server[/url] (hosted in Taiwan, pure PVE)
+💬 [url=https://github.com/Minidoracat/MinidoracatKnoxPassFor42/issues]Report a problem (GitHub)[/url] | [url=https://discord.gg/Gur2V67]Discord[/url]
+☕ If it helps, please leave a 👍 on this page. The mod is always free; you can also [url=https://ko-fi.com/minidoracat]buy me a coffee[/url].
 
 Workshop ID: 3814684002
 Mod ID: MinidoracatKnoxPassFor42

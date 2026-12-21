@@ -1,0 +1,10 @@
+# 圖片列順序，由上到下；沒寫到的會從作品頁刪掉（格式見 pz-family-docs/workshop-page.md）
+youtube:HPsX_Ay5w9A
+gif/kp-drive-through.gif
+gif/kp-gate-types.gif
+en/18-painted-gates-en.jpg
+en/20-sliding-gates-en.jpg
+en/19-painted-roll-doors-en.jpg
+en/21-fences-en.jpg
+en/14-trailer-pass-en.jpg
+en/05-manage-window-en.jpg

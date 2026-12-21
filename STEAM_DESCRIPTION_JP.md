@@ -1,57 +1,50 @@
-[h1]📡 Minidoracat 自動ゲート Knox Pass[/h1]
-[h3]By Minidoracat[/h3]
+[b]車から降りずに帰宅。ゲートは近づくと開き、通り過ぎると自動で閉まります。[/b]
+2 階建てゲート、スライドゲート、ガレージシャッター、おそろいのフェンスも自分で建てられます。
 
-[hr][/hr]
+[img]https://images.steamusercontent.com/ugc/14744907460344613901/6D9830E4E970DE3DECAA6A3962E1100EE0B6ADED/[/img]
+[i]車で近づくと開き、通り過ぎると閉まるので、ゾンビは外に残ります。[/i] ▶ [url=https://youtu.be/c3IiBn7OfpU]紹介動画を見る[/url]
 
-車にタグ、ゲートにリーダーを取り付ければ、車で近づくだけでゲートが開き、通り過ぎると自動で閉まります。
+必須：[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3789836701]Minidoracat UI Library[/url]｜シングル・マルチ両対応｜途中からでも追加できます
+⚠️ [b]マルチプレイのサーバーで一度でも使ったワールドからは外せません。[/b]外すと、全プレイヤーがワールドに入れなくなります（B42 本体の仕様）。
 
-[h2]📦 必要なMOD[/h2]
-[list]
-[*] UIフレームワーク（必須）：[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3789836701]Minidoracat UI Library[/url]
-[*] [b]任意：[/b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3816406671]Minidoracat ミニマップ - マップウォッチ[/url]（ウォッチに Knox Pass センサーモジュールを付けると、歩いて近づくだけでゲートが開きます）
-[*] [b]途中追加・削除：[/b]追加は可能。一度サーバーで導入したマルチプレイのワールドからは外せません。外すと全プレイヤーがワールドに入れなくなります（B42 本体の仕様）。シングルプレイで外す前にはガイドをお読みください。そのままだと施錠した門が開かなくなり、破壊されない門はずっと壊せなくなります
-[*] [b]対応言語：[/b]繁體中文、简体中文、English、日本語、한국어、Русский、Español、Português、Türkçe、Français、Polski、Deutsch（翻訳の問題はお知らせください）
-[/list]
+[h2]✨ 3つのポイント[/h2]
+[h3]近づくと開き、通り過ぎると閉まる[/h3]
+車載タグを登録すると、車で近づくだけでゲートが開きます。けん引中のトレーラーが通り過ぎ、出入口に人も車もいなくなると閉まります。
 
-[h2]🚀 クイックスタート[/h2]
+[h3]ゲートもフェンスも自分で建てる[/h3]
+[img]https://images.steamusercontent.com/ugc/17670302762427088296/0B1167A655CFD84C452B31590AFE32D3A93BB32D/[/img]
+2 階建てゲートは外観 5 種類で、大型トラックも通れます。スライドゲート、ガレージシャッター、遮断機、おそろいのフェンスもあります。
+
+[h3]誰が開けられるかは自分で決める[/h3]
+共同管理者を追加したり、派閥やセーフハウスの仲間に徒歩での開閉を許可したりできます。取り付けただけでは施錠されません。手で開けられないようにするには「Knox Pass 施錠」を有効にしてください。元の鍵は引き続き使えます。
+
+[h2]🚀 はじめ方[/h2]
 [olist]
-[*] [b]車載タグ[/b]と[b]ゲートリーダー[/b]を入手します。クラフトのほか、整備工場やガソリンスタンドで見つかります
-[*] 車両整備画面の「Knox Pass」から車載タグを取り付けます
-[*] リーダーとドライバーを持ってゲートを右クリックし、[b]Knox Pass リーダーを取り付ける[/b]を選びます
-[*] 右クリックメニューの[b]リーダーを管理[/b]で、近くに停めた車を登録します
+[*] [b]手に入れる：[/b]車載タグとゲートリーダー。整備工場で見つかることがあり、スクリュードライバーで自作もできます（電気工学 2 と 4）
+[*] [b]車に付ける：[/b]車両整備画面 →「Knox Pass」→ タグを取り付け（車のキーがあるか、ドアのロックが解除されていること）
+[*] [b]ゲートに付ける：[/b]リーダーとスクリュードライバーを持ってゲートを右クリック → Knox Pass →「Knox Pass リーダーを取り付ける」
+[*] [b]車を登録：[/b]ゲートのそばに車を停め、ゲートを右クリック → Knox Pass →「リーダーを管理...」→「近く」→ 車を選んで「登録」
 [/olist]
 
-[h2]✨ 主な機能[/h2]
-[list]
-[*] [b]ボタン不要[/b]：運転席で近づくとゲートが開き（速いほど早めに）、離れると閉まります
-[*] [b]歩いても開く[/b]：マップウォッチに Knox Pass センサーモジュールを付ければ、歩いて近づくだけで開きます
-[*] [b]既存のゲートも自作も[/b]：フェンスゲート、両開き扉、ガレージ扉に付くほか、遮断機・ダブル遮断機・ガレージシャッター（3 色）・2 階建てガレージシャッター（16 色）・2 階建てゲート（金網 16 色、鋼板、鉄柵、牧場風の木製、中世風の厚板）・横に収まるスライドゲート（外観 7 種、1 階建て／2 階建て）も建てられます
-[*] [b]おそろいのフェンス[/b]：外観 8 種、1 階建て／2 階建て、それぞれカミソリワイヤー付きもあります。カミソリワイヤー付きと 2 階建ては誰も乗り越えられません
-[*] [b]本物の車両部品[/b]：バニラ車にもMOD車にも付き、タグごと別の車へ移せます
-[*] [b]ゲートごとの登録[/b]：登録した車だけが通れ、感知距離・閉まるまでの時間・開け方（近づく／パッシング）・開閉速度・ロックもゲートごとに設定できます
-[*] [b]仲間と共有[/b]：サーバーのログイン名で共同管理者を追加したり、派閥やセーフハウスとゲートを共有したりできます
-[*] [b]ゾンビに壊されない[/b]：サーバー設定でリーダー付きのゲートをゾンビにも武器にも壊されなくでき、管理者がゲートごとに有効にすることもできます
-[*] [b]7色の外装[/b]：バニラの塗料で好きな色を製作、手持ちのタグとリーダーも塗り替え可能
-[*] [b]衝突・挟み込み防止[/b]：開かないゲートは手前で知らせ、車や人がいる間は閉まりません
-[/list]
-📖 [b]リーダーの取り付け、車両の登録、共同管理者、ウォッチのセンサーモジュール、ゲートの自作、ゲートごとの設定、外装の色、入手方法、よくある質問：[/b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3817842691]Knox Pass Mod Guide: Tags, Readers & Hands-free Gates[/url]（英語）
+[h2]❓ よくある質問[/h2]
+[b]2 階建てゲートはどこで建てる？[/b]建築メニューの「Knox Pass ゲート」です。フェンスは「Knox Pass フェンス」にあります。
+[b]クラフト一覧にタグやリーダーがない？[/b]サーバーがクラフトを無効にしているかもしれません。アイテムの出現が有効なら、まだ誰も探していない整備工場を探してみてください。
+[b]電気がないときは？[/b]リーダーは送電網、発電機、車両バッテリーで動きます。バッテリーはゲートを右クリックして取り付けます（満充電で約 200 回）。
+[b]ゾンビは入ってくる？[/b]施錠したゲートは開けられません。壊されたくないときは、サーバー管理者に「リーダー付きのゲートは壊れない」を有効にしてもらってください。
+[b]近づいても開かない？[/b]運転中の車にタグが付いているか、タグの電池が残っているか、このゲートに登録済みか、リーダーに電気があるかを確認してください。「パッシングで開く」のゲートでは、先にライトのキーを素早く 2 回押します。
 
-[h2]🔗 Minidoracat 全シリーズ[/h2]
-ほかの作品は[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3809297109]Minidoracat コレクション[/url]からどうぞ。必要なものだけ購読してください。
-作者のサーバー：[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3855020552]Minidoracat B42 PVE サーバー MOD コレクション[/url]（台湾ホスト・PVE 専用）。
+[h2]➕ ほかにもあります[/h2]
+マップウォッチに登録済みのセンサーモジュールを付ければ、歩いて近づいても開きます／自動運転の車には早めに開きます／パッシングで開く設定も選べます／感知距離はゲートごとに、一部のゲートでは速度も調整できます／外装は 7 色／バッテリーのある MOD 車の多くで使えます。
+📖 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3817842691]詳しい説明：材料、ゲートごとの設定、サーバー設定、シングルでの外し方[/url]（英語）
 
-[h2]💬 フィードバック[/h2]
-[list]
-[*] GitHub Issues：https://github.com/Minidoracat/MinidoracatKnoxPassFor42/issues
-[*] Discord：https://discord.gg/Gur2V67
-[/list]
+[h2]📦 任意MODと対応言語[/h2]
+任意：[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3816406671]Minidoracat ミニマップ - マップウォッチ[/url]
+シングルプレイで外すときは、先に詳しい説明の手順どおりに進めてください。そのまま外すと、施錠したゲートが開かなくなり、リーダーに付けた車両バッテリーも取り戻せません。
+対応言語：繁體中文、简体中文、English、日本語、한국어、Русский、Español、Português、Türkçe、Français、Polski、Deutsch（翻訳の問題はお知らせください）
 
-[h2]☕ 作者を応援[/h2]
-役に立ったら、このページで 👍 を、GitHub で ⭐ を押してください。より多くのプレイヤーに届きます。
-MODはずっと無料です。気に入ったらコーヒーをおごってもらえると嬉しいです。支援はサーバーとMOD開発に使います。ソースはGitHubで公開しています。
-[url=https://ko-fi.com/minidoracat][img]https://raw.githubusercontent.com/Minidoracat/workshop-resources/refs/heads/main/badges/badge_kofi.png[/img][/url] [url=https://github.com/Minidoracat/MinidoracatKnoxPassFor42][img]https://raw.githubusercontent.com/Minidoracat/workshop-resources/refs/heads/main/badges/badge_github.png[/img][/url]
-
-[b]#Minidoracat[/b]
+🔗 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3809297109]Minidoracat 全シリーズ[/url]｜[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3855020552]作者のサーバーのMODコレクション[/url]（台湾ホスト・PVE 専用）
+💬 [url=https://github.com/Minidoracat/MinidoracatKnoxPassFor42/issues]不具合の報告（GitHub）[/url]｜[url=https://discord.gg/Gur2V67]Discord[/url]
+☕ 役に立ったら、このページで 👍 をお願いします。MODはずっと無料です。[url=https://ko-fi.com/minidoracat]コーヒーをおごる[/url]こともできます。
 
 Workshop ID: 3814684002
 Mod ID: MinidoracatKnoxPassFor42
