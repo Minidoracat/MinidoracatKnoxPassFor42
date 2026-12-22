@@ -55,14 +55,14 @@ Knox Pass lets you drive home without getting out: put a tag in the car and a re
 [*] [b]"Nearby" tab[/b]: cars with a tag that aren't registered yet, and people wearing a sensor module, within 15 tiles of the gate. Click rows to select them, several at once if you like, then press "Register". When the list is empty it says why.
 [*] [b]"Registered" tab[/b]: 64 entries at most, cars and watch modules together, most recently triggered first.
 [*] [b]Unregister[/b]: select one or more entries on the "Registered" tab, press "Unregister" and confirm. To let them open the gate again, bring the car or the person wearing the module within 15 tiles of the gate and register again.
-[*] [b]"Gate Settings" tab[/b]: with the Map Watch mod you also get a switch for watch modules; "Indestructible" shows in single player, and for admins only in multiplayer.
-[*] [b]"Access" tab[/b]: this is also where you remove the reader.
+[*] [b]"Gate Settings" tab[/b]: with the Map Watch mod you also get "Registered watch modules open it on approach"; "Indestructible" shows in single player, and for admins only in multiplayer.
+[*] [b]"Access" tab[/b]: the owner or a server admin removes the reader here. Boom barriers have theirs built in, so it can't be taken off.
 [*] [b]Durability[/b]: how much the weakest part of the gate has left; the gate breaks open when that part breaks. Reopen the window to update it.
 [/list]
 === 🧰 Per-gate settings and co-managers
 [h3]Per-gate settings[/h3]
 {{img:range-circle-en.gif}}
-[i]Read range goes from 3 tiles to 5, then 8, and the amber circle on the ground grows with it. The circle is for a car standing still; the faster you drive, the earlier the gate opens.[/i]
+[i]While the window is open, the amber circle on the ground is the read range for a car standing still. It grows as the range goes from 3 tiles to 5, then 8. The faster you drive, the earlier the gate opens.[/i]
 [list]
 [*] [b]Read range and close delay[/b]: the owner, a co-manager or an admin sets them on the "Gate Settings" tab, limited to what the server allows (2–30 tiles and 0–30 seconds by default).
 [*] [b]Server default[/b]: follows the sandbox setting.
