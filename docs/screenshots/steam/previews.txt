@@ -7,4 +7,4 @@ en/20-sliding-gates-en.jpg
 en/19-painted-roll-doors-en.jpg
 en/21-fences-en.jpg
 en/14-trailer-pass-en.jpg
-en/05-manage-window-en.jpg
+gif/range-circle-en.gif

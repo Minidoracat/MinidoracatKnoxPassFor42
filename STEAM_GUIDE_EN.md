@@ -48,20 +48,21 @@ Knox Pass lets you drive home without getting out: put a tag in the car and a re
 [*] [b]Clear the doorway[/b]: if the gate was locked before and Knox Pass has it open, it must be able to close before you can remove the reader.
 [/list]
 [h3]Management window[/h3]
-{{img:05-manage-window-en.jpg}}
+{{img:manage-tabs-en.gif}}
+[i]The four tabs: Nearby, Registered, Gate Settings and Access.[/i]
 [list]
 [*] [b]Who can open it[/b]: the owner, co-managers and server admins.
 [*] [b]"Nearby" tab[/b]: cars with a tag that aren't registered yet, and people wearing a sensor module, within 15 tiles of the gate. Click rows to select them, several at once if you like, then press "Register". When the list is empty it says why.
 [*] [b]"Registered" tab[/b]: 64 entries at most, cars and watch modules together, most recently triggered first.
 [*] [b]Unregister[/b]: select one or more entries on the "Registered" tab, press "Unregister" and confirm. To let them open the gate again, bring the car or the person wearing the module within 15 tiles of the gate and register again.
-[*] [b]"Gate Settings" tab[/b]: read range, close delay, opening trigger, watch modules, speed and counts as indoors; "Indestructible" shows in single player, and for admins only in multiplayer.
-[*] [b]"Access" tab[/b]: the lock, who can open it on foot, co-managers, and removing the reader.
+[*] [b]"Gate Settings" tab[/b]: with the Map Watch mod you also get a switch for watch modules; "Indestructible" shows in single player, and for admins only in multiplayer.
+[*] [b]"Access" tab[/b]: this is also where you remove the reader.
 [*] [b]Durability[/b]: how much the weakest part of the gate has left; the gate breaks open when that part breaks. Reopen the window to update it.
 [/list]
-{{img:15-range-circle-en.jpg}}
-[i]While the window is open, the amber circle is the read range for a car standing still; the faster you drive, the earlier it opens.[/i]
 === 🧰 Per-gate settings and co-managers
 [h3]Per-gate settings[/h3]
+{{img:range-circle-en.gif}}
+[i]Read range goes from 3 tiles to 5, then 8, and the amber circle on the ground grows with it. The circle is for a car standing still; the faster you drive, the earlier the gate opens.[/i]
 [list]
 [*] [b]Read range and close delay[/b]: the owner, a co-manager or an admin sets them on the "Gate Settings" tab, limited to what the server allows (2–30 tiles and 0–30 seconds by default).
 [*] [b]Server default[/b]: follows the sandbox setting.
