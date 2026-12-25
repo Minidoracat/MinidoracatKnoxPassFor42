@@ -189,7 +189,7 @@ local function resolve(anchor)
     local host = anchor
     for _ = 2, KP.hostLane(g.width) do host = host and IsoDoor.getGarageDoorNext(host) end
     if not host then return false end
-    if host:hasModData() and host:getModData().KnoxPassTile and not (KP.barrierIndex(host) or KP.modelGate(host)) then return false end
+    if KP.SaveAs.waiting(host) then return false end
     anchors[anchor] = host
     align(host)
     local s = tracked[host]
