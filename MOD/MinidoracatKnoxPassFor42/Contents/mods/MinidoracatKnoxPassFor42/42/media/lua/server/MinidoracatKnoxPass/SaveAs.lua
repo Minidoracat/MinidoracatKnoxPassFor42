@@ -97,18 +97,21 @@ local function putBack(old)
     KP.Barrier.restored(new)
 end
 
--- 記過位置的一格：有記名卻沒有圖名的物件換回來，再照引擎載入一格的做法把回呼叫一遍（補牆、清孤兒、對齊讀頭、記名都在那裡）。
+-- 記過位置的一格：有記名卻沒有圖名的物件換回來，補上它載入時該跑的回呼（Barrier.lua B.restored）。
 -- 多格建築元件的腳本在沒有本 MOD 時也遺失了，留著每次載入都記錯誤（SpriteConfig.java:295-310），拿掉；閘門的一端本來就不靠它
--- （整座的物件由 Barrier.lua B.parts 找）。這時區塊已經登記過尋路與室內判定，要通知它們（Gates.lua setGarageOpen 同一套）
+-- （整座的物件由 Barrier.lua B.parts 找）。這時區塊已經登記過尋路與室內判定，要通知它們（Gates.lua setGarageOpen 同一套）。
+-- shortcut: 遠處殭屍群用的地圖碰撞資料（MapCollisionData）Lua 通知不到，這一格要到下次載入才擋牠們；真有影響再找別的時機換
 local function visit(x, y, z)
     local sq = getCell():getGridSquare(x, y, z)
     if not sq then return end
     local objects, lost = sq:getObjects(), {}
     for i = 0, objects:size() - 1 do
         local o = objects:get(i)
-        if o:hasModData() and o:getModData()[KEY] then
+        local tile = o:hasModData() and o:getModData()[KEY]
+        if tile and not lane(tile) then
             remember(o)
-            if not o:getSprite():getName() then lost[#lost + 1] = o end
+            -- 退回舊版時可能沒有這張圖：不動它，升回來再換（查不到的 getSprite 給沒有圖名的空圖，IsoSpriteManager.java:75-81）
+            if not o:getSprite():getName() and getSprite(tile):getName() then lost[#lost + 1] = o end
         end
     end
     if #lost == 0 then return end
@@ -119,14 +122,15 @@ local function visit(x, y, z)
         redraw(o)
     end
     sq:setSquareChanged()
-    MapObjects.loadGridSquare(sq)
+    for _, o in ipairs(lost) do KP.Barrier.restored(o) end
 end
 
 -- 一個區塊的格子每次載入重記一遍：已經拆掉的就不再記
 Events.LoadChunk.Add(function(chunk)
-    local sq = KP.ReaderPost.anySquare(chunk)
+    local places = ModData.get(PLACES)
+    local sq = places and KP.ReaderPost.anySquare(chunk)
     if not sq then return end
-    local places, c = ModData.getOrCreate(PLACES), chunkOf(sq)
+    local c = chunkOf(sq)
     local list = places[c]
     if not list then return end
     places[c] = nil

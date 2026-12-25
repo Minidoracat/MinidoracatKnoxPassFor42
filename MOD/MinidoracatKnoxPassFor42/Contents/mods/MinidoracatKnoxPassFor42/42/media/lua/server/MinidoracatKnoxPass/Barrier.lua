@@ -662,16 +662,12 @@ if not isClient() then
         if x then upperAdd[#upperAdd + 1] = { x, y, z, north, trans } end
     end
     MapObjects.OnLoadWithSprite(pieces, needUpper, 6)
-    -- SaveAs.lua 在載入途中把白門換回閘門的門片：引擎照載入時的圖名呼叫回呼，不會補叫，這裡接上
-    function B.restored(obj)
-        needUpper(obj)
-        KP.BarrierAnim.track(obj)
-    end
-    MapObjects.OnLoadWithSprite(walls, function(obj)
+    local function checkWall(obj)
         KP.SaveAs.keep(obj)
         local sq, n = obj:getSquare(), KP.upperWall(obj)
         if sq and n then upperCheck[#upperCheck + 1] = { sq:getX(), sq:getY(), sq:getZ(), n % 2 == 1 } end
-    end, 6)
+    end
+    MapObjects.OnLoadWithSprite(walls, checkWall, 6)
 
     -- 滑動門收納段的標記（MG.onCreate）：整座被移走時標記那格沒載入（跨 chunk）就收不到它（modelParts 找不到），留下一個
     -- 看不見、大錘游標也點不到的物件。標記載入時對一次：錨點那格載入了卻沒有這座門的車道 1 就是孤兒，移除；
@@ -684,10 +680,20 @@ if not isClient() then
             for b = 0, #def.widths * #def.faces - 1 do marks[#marks + 1] = ts .. "_" .. (b * 64 + SLOT.STOW_HOST) end
         end
     end
-    MapObjects.OnLoadWithSprite(marks, function(obj)
+    local function checkMark(obj)
         local sq = obj:getSquare()
         if sq then stowCheck[#stowCheck + 1] = { sq:getX(), sq:getY(), sq:getZ(), obj:getSprite():getName() } end
-    end, 6)
+    end
+    MapObjects.OnLoadWithSprite(marks, checkMark, 6)
+    -- SaveAs.lua 把物件換回本 MOD 的圖：引擎照載入時的圖名呼叫回呼，不會補叫，這裡替這一個物件接上
+    function B.restored(obj)
+        local mg = KP.modelGate(obj)
+        needUpper(obj)
+        if KP.upperWall(obj) then checkWall(obj) end
+        if mg and mg.slot == SLOT.STOW_HOST then checkMark(obj) end
+        if KP.readerCode(obj) then KP.ReaderPost.loaded(obj) end
+        KP.BarrierAnim.track(obj)
+    end
     local stowTick = 0
     Events.OnTick.Add(function()
         if #stowCheck == 0 then return end

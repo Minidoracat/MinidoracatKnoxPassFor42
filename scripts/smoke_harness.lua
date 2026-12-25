@@ -167,11 +167,14 @@ MapObjects = {
     end,
 }
 -- 世界的 ModData（world/moddata/ModData.java）：隨存檔走，本 MOD 不在時遊戲照樣存著
-ModData = { getOrCreate = function(tag)
-    W.modData = W.modData or {}
-    W.modData[tag] = W.modData[tag] or {}
-    return W.modData[tag]
-end }
+ModData = {
+    get = function(tag) return (W.modData or {})[tag] end,
+    getOrCreate = function(tag)
+        W.modData = W.modData or {}
+        W.modData[tag] = W.modData[tag] or {}
+        return W.modData[tag]
+    end,
+}
 local function onLoad(name, priority) return (W.onLoadSprite[name] or {})[priority or 5] end
 local function loadSprite(o)   -- 物件被換掉或圖名變了就停（:206-211）
     local name = o:getSprite():getName()
@@ -183,9 +186,6 @@ local function loadSprite(o)   -- 物件被換掉或圖名變了就停（:206-21
         cbs[p](o)
         if o:getObjectIndex() == -1 or o:getSprite():getName() ~= name then break end
     end
-end
-function MapObjects.loadGridSquare(sq)
-    for _, o in ipairs({ table.unpack(sq._objects) }) do loadSprite(o) end
 end
 
 local Square = {}
@@ -9373,7 +9373,9 @@ function scenarioSaveAs()
                 table.insert(chunks[c], sq)
             end
             for _, c in ipairs(chunks) do
-                for _, sq in ipairs(chunks[c]) do MapObjects.loadGridSquare(sq) end
+                for _, sq in ipairs(chunks[c]) do
+                    for _, o in ipairs({ table.unpack(sq._objects) }) do loadSprite(o) end
+                end
                 loadChunk(chunks[c][1]._x, chunks[c][1]._y)
             end
         end
@@ -9404,7 +9406,7 @@ function scenarioSaveAs()
         local o = IsoDoor.new(nil, nil, "MinidoracatKnoxPass_barrier_0", true)
         KP.SaveAs.keep(o)
         KP.SaveAs.keep(IsoObject.new(nil, nil, "MinidoracatKnoxPass_upperwall_0"))
-        check(next(W.spriteIds) == nil and next(W.modData or {}) == nil and onLoad("walls_garage_01_51", 4) == nil
+        check(next(W.spriteIds) == nil and next(W.modData or {}) == nil and W.onLoadSprite.walls_garage_01_51 == nil
             and onLoad("MinidoracatKnoxPass_barrier_0", 4) == nil
             and next(o._modData) == nil, mode .. "：不換圖塊編號、不掛載入回呼、不寫記名與位置")
     end
@@ -9440,7 +9442,7 @@ function scenarioSaveAs()
     local arm = buildBarrier(100, 100, "N", me)
     local armE = buildBarrier(110, 100, "E", me)
     local gw = buildModelGate("MinidoracatKnoxPass_gate_b", 0, 6, "N", true, 120, 100, me)
-    local sl = buildModelGate("MinidoracatKnoxPass_slide1_a6r", 0, 6, "N", true, 140, 100, me, "R")
+    local sl = buildModelGate("MinidoracatKnoxPass_slide2_a6r", 0, 6, "N", true, 140, 100, me, "R")
     step()
     local vanilla = makeGarage(160, 100)
     for _, p in ipairs(vanilla.pieces) do
@@ -9509,6 +9511,14 @@ function scenarioSaveAs()
     g3:ToggleDoor(me)
     check(not g3:IsOpen(), "沒有 MOD：白門關得起來")
     check(saveLoad(false) == true, "沒有 MOD：再存一次，不丟例外")
+    -- 先裝回沒有這張門柱圖的舊版：不動它，升回來照樣換得回來
+    local post = square(120, 100, 0)._objects[1]._modData.KnoxPassTile
+    local real = getSprite
+    getSprite = function(name) return name == post and setmetatable({ _id = 20000000 }, Sprite) or real(name) end
+    check(saveLoad(true) == true, "裝回較舊的版本：讀進來")
+    getSprite = real
+    local old1 = square(120, 100, 0)._objects[1]
+    check(old1:getSprite():getName() == nil and not old1._removedComponents and old1._modData.KnoxPassTile == post, "這一版沒有的圖：物件原樣留著")
     check(saveLoad(true) == true, "裝回 MOD：讀進來")
     local after = picture()
     gw = {}
@@ -9531,29 +9541,37 @@ function scenarioSaveAs()
     check(picture() == before, "裝回後照常跑，不增不減")
 
     -- 沒有 MOD 時把滑動門的白門全部打掉：裝回來第一次載入就收掉沒有門的二樓牆與標記，兩端看得見
+    -- 滑動門的物件：車道上方的二樓牆、收納段標記、兩端與它們的牆（記名認得，圖遺失的也算）
+    local function slideParts()
+        local over, marks, ends = 0, 0, 0
+        for _, sq in pairs(W.squares) do
+            for _, o in ipairs(sq._objects) do
+                local tile, mg = o._modData.KnoxPassTile or "", KP.modelGate(o)
+                if string.find(tile, "_upperwall_") and sq._x >= 141 and sq._x <= 146 then over = over + 1 end
+                if string.find(tile, "_slide2_") and not instanceof(o, "IsoDoor") then
+                    if instanceof(o, "IsoThumpable") then ends = ends + (mg and 1 or 0) else marks = marks + 1 end
+                end
+            end
+        end
+        return over .. "/" .. marks .. "/" .. ends
+    end
+    check(slideParts() == "6/1/2", "預備：兩層樓滑動門的車道上方 6 面牆、1 個標記、兩端")
+    local post = IsoObject.new(nil, nil, KP.readerTileName(0))   -- 帳本沒有的讀頭
+    square(200, 100, 0):AddTileObject(post)
+    KP.SaveAs.keep(post)
     check(saveLoad(false) == true, "再拿掉 MOD")
     for x = 141, 146 do
         for _, o in ipairs({ table.unpack(square(x, 100, 0)._objects) }) do if instanceof(o, "IsoDoor") then removeObj(o) end end
     end
     check(saveLoad(true) == true, "再裝回 MOD")
     runMs(1500)
-    local left, ends = 0, 0
-    for _, sq in pairs(W.squares) do
-        for _, o in ipairs(sq._objects) do
-            local mg = KP.modelGate(o)
-            if KP.upperWall(o) and sq._x >= 141 and sq._x <= 146 then left = left + 1 end
-            if mg and mg.def.kind == "Slide" then
-                if mg.slot == KP.GATE_SLOT.STOW_HOST then left = left + 1 else ends = ends + 1 end
-            end
-        end
-    end
-    check(left == 0 and ends == 2, "沒有 MOD 時門被打掉：裝回來第一次載入就收掉孤兒牆與標記，兩端恢復看得見")
-    local places = 0
-    for _, list in pairs(W.modData.MinidoracatKnoxPassTiles) do for _ in pairs(list) do places = places + 1 end end
+    check(slideParts() == "0/0/2" and #square(200, 100, 0)._objects == 0,
+        "沒有 MOD 時門被打掉：裝回來第一次載入就收掉孤兒牆、標記與讀頭，兩端恢復看得見")
     saveLoad(true)
-    local again = 0
-    for _, list in pairs(W.modData.MinidoracatKnoxPassTiles) do for _ in pairs(list) do again = again + 1 end end
-    check(again < places, "收掉的物件，下次載入就不再記它的位置")
+    local kept2 = {}
+    for _, list in pairs(W.modData.MinidoracatKnoxPassTiles) do for k in pairs(list) do kept2[k] = true end end
+    check(not kept2["141,100,1"] and kept2["140,100,0"] and not kept2["101,100,0"],
+        "收掉的物件，下次載入就不再記它的位置；門片的格子不記")
 
     -- 更新前蓋的：存檔裡是舊編號、沒有記名
     for _, sq in pairs(W.squares) do for _, o in ipairs(sq._objects) do o._modData.KnoxPassTile = nil end end
@@ -9563,6 +9581,10 @@ function scenarioSaveAs()
     check(saveLoad(true) == true and picture() == old, "更新前的存檔：照舊編號讀得到，圖不變")
     check(saveLoad(true) == true and #whites == 16 and picture() == old, "更新後第一次載入就補記名：下次存成原版編號，仍換得回來")
     check(saveLoad(false) == true and saveLoad(true) == true and picture() == old, "補記過的，拿掉 MOD 再裝回來照樣全部變回原樣")
+    removeObj(square(123, 100, 1)._objects[1])
+    check(picture() ~= old and saveLoad(true) == true, "預備：大門車道上方少一面牆")
+    runMs(1500)
+    check(picture() == old, "門片讀進來是白門也照樣補二樓牆")
 
     -- 認錯門：方向或第幾片對不上、記名不是門片，留著原版白門
     local w1 = IsoDoor.new(nil, nil, "walls_garage_01_51", true)

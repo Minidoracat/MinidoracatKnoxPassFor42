@@ -251,11 +251,12 @@ for c = 0, #KP.COLORS - 1 do
     for v = 0, 3 do names[#names + 1] = KP.readerTileName(c * 64 + v) end
     for v = 8, 8 + KP.READER_PILLAR_LOOKS * 4 - 1 do names[#names + 1] = KP.readerTileName(c * 64 + v) end
 end
-MapObjects.OnLoadWithSprite(names, function(obj)
+function R.loaded(obj)
     KP.SaveAs.keep(obj)
     local sq = obj:getSquare()
     if sq then queue[#queue + 1] = { sq:getX(), sq:getY(), sq:getZ() } end
-end, 5)
+end
+MapObjects.OnLoadWithSprite(names, R.loaded, 5)
 
 -- 這個物件是不是帳本裡某扇門的錨點：是就回帳本 key。看帳本不看錨點的讀頭標記（KP.MARKER_OWNER）：標記在門片 modData，
 -- 客戶端改得到（ObjectModDataPacket.java:50-72）。伺服器上每個物件被移除都會問一次，先用格子的數字索引過濾，沒登記過的格不組字串。
