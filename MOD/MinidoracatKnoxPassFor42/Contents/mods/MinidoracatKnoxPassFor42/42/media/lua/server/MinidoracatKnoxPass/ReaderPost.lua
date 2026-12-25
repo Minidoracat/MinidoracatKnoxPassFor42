@@ -29,6 +29,7 @@ end
 if isClient() then return end
 require "MinidoracatKnoxPass/Gates"
 require "MinidoracatKnoxPass/Ledger"
+require "MinidoracatKnoxPass/SaveAs"
 local G = KP.Gates
 local L = KP.Ledger
 
@@ -135,6 +136,7 @@ end
 -- MP 送給附近客戶端（transmitCompleteItemToClients，IsoObject.java:4593-4600；SP 是 no-op）
 local function add(sq, code)
     local o = IsoObject.new(getCell(), sq, KP.readerTileName(code))
+    KP.SaveAs.keep(o)
     sq:AddTileObject(o)
     o:transmitCompleteItemToClients()
 end
@@ -249,6 +251,7 @@ for c = 0, #KP.COLORS - 1 do
     for v = 8, 8 + KP.READER_PILLAR_LOOKS * 4 - 1 do names[#names + 1] = KP.readerTileName(c * 64 + v) end
 end
 MapObjects.OnLoadWithSprite(names, function(obj)
+    KP.SaveAs.keep(obj)
     local sq = obj:getSquare()
     if sq then queue[#queue + 1] = { sq:getX(), sq:getY(), sq:getZ() } end
 end, 5)

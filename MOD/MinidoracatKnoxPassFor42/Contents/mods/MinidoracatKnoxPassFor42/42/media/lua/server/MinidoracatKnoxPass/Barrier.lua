@@ -10,6 +10,7 @@
 -- media/lua/server 的檔 MP client 也會載入：函式照常定義（entity 腳本以名稱找 OnCreate），事件只在 server／SP 掛。
 require "MinidoracatKnoxPass/Core"
 require "MinidoracatKnoxPass/Gates"
+require "MinidoracatKnoxPass/SaveAs"
 require "BuildingObjects/ISBuildIsoEntity"   -- 下面包裝它的 isValidPerSquare；client 檔先 require 本檔時原版那個還沒載入
 local KP = MinidoracatKnoxPass
 local G = KP.Gates
@@ -204,7 +205,10 @@ function B.onCreate(params)
     local idx = KP.barrierIndex(thump)
     local real, base = nil, nil
     if idx then real, base = laneOf(idx) end
-    if not real then return nil end
+    if not real then
+        if idx then KP.SaveAs.keep(thump) end
+        return nil
+    end
     local north = base <= 2
     local sq = thump:getSquare()
     local x, y, z = sq:getX(), sq:getY(), sq:getZ()
@@ -214,6 +218,7 @@ function B.onCreate(params)
     end
     local dest = getCell():getGridSquare(x, y, z) or getCell():createNewGridSquare(x, y, z, true)
     local door = toGarageDoor(thump, dest, getSprite(KP.BARRIER_TILESET .. "_" .. real), north, KP.BARRIER_HEALTH)
+    KP.SaveAs.keep(door)
     if base == 0 or base == 3 then pending[#pending + 1] = { anchor = door, who = params.character } end
     -- SP 建造不觸發 OnObjectAdded（只有 MP client 收 AddItemToMapPacket 時，AddItemToMapPacket.java:94），
     -- 本機的模型掛載與動畫補播要直接收（每片都給：錨點與中間片哪片後放好都找得到）；專用伺服器沒有載 client 檔，KP.BarrierAnim 是 nil
@@ -436,6 +441,7 @@ local function placeUpper(x, y, z, north, trans)
     local sq = cell:getGridSquare(x, y, z) or cell:createNewGridSquare(x, y, z, true)
     if not sq or sq:has(north and IsoFlagType.cutN or IsoFlagType.cutW) then return false end
     local o = IsoObject.new(cell, sq, KP.UPPER_WALL_TILESET .. "_" .. ((trans and 2 or 0) + (north and 1 or 0)))
+    KP.SaveAs.keep(o)
     sq:AddTileObject(o)
     o:transmitCompleteItemToClients()
     return true
@@ -459,11 +465,13 @@ function MG.onCreate(params)
         sq:RemoveTileObject(thump, false)   -- false：只移這一格（單參數版會連整座一起移）
         if mg.slot - SLOT.STOW + 1 ~= KP.stowHost(mg.width) then return { replaceObject = true } end
         local mark = IsoObject.new(getCell(), sq, mg.tileset .. "_" .. (mg.index0 + SLOT.STOW_HOST))
+        KP.SaveAs.keep(mark)
         sq:AddTileObject(mark)
         return { replaceObject = true, object = mark }
     end
     local k = mg and mg.slot - SLOT.PLACEHOLDER + 1
     if not k or k < 1 or k > mg.width then
+        if mg then KP.SaveAs.keep(thump) end
         placeUpper(upperSpot(thump))   -- 兩端
         return nil
     end
@@ -474,6 +482,7 @@ function MG.onCreate(params)
     local real = mg.index0 + (k == 1 and 0 or k == mg.width and 2 or 1)
     local door = toGarageDoor(thump, dest, getSprite(mg.tileset .. "_" .. real), mg.face == "N" or mg.face == "S",
         mg.def.health[mg.width])
+    KP.SaveAs.keep(door)
     placeUpper(upperSpot(door))
     if k == 1 and mg.def.builtin then pending[#pending + 1] = { anchor = door, who = params.character } end
     if KP.BarrierAnim then KP.BarrierAnim.track(door) end   -- SP 建造不觸發 OnObjectAdded（見 B.onCreate）
@@ -648,11 +657,18 @@ if not isClient() then
         end
     end
     for i = 0, 3 do walls[#walls + 1] = KP.UPPER_WALL_TILESET .. "_" .. i end
-    MapObjects.OnLoadWithSprite(pieces, function(obj)
+    local function needUpper(obj)
         local x, y, z, north, trans = upperSpot(obj)
         if x then upperAdd[#upperAdd + 1] = { x, y, z, north, trans } end
-    end, 6)
+    end
+    MapObjects.OnLoadWithSprite(pieces, needUpper, 6)
+    -- SaveAs.lua 在載入途中把物件換回閘門的圖：引擎照載入時的圖名呼叫回呼，不會補叫，這裡接上
+    function B.restored(obj)
+        needUpper(obj)
+        KP.BarrierAnim.track(obj)
+    end
     MapObjects.OnLoadWithSprite(walls, function(obj)
+        KP.SaveAs.keep(obj)
         local sq, n = obj:getSquare(), KP.upperWall(obj)
         if sq and n then upperCheck[#upperCheck + 1] = { sq:getX(), sq:getY(), sq:getZ(), n % 2 == 1 } end
     end, 6)

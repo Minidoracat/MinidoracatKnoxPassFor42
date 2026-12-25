@@ -103,6 +103,7 @@ local function javaList(items)
     return {
         size = function() return #items end,
         get = function(_, i) return items[i + 1] end,
+        set = function(_, i, o) items[i + 1] = o end,
         _raw = items,
     }
 end
@@ -148,6 +149,8 @@ local function newWorld()
         engineErrors = 0,   -- Lua 呼叫的 Java 方法丟了幾次例外（引擎記錯誤、回 nil，Lua 照樣往下跑：MethodCaller.java:34-49）
         thumpSyncs = 0, modDataTx = 0,   -- IsoThumpable 在伺服器上改耐久時送出的同步（T:286-293）
         spriteTx = 0, spriteTxLog = {},   -- IsoObject:transmitUpdatedSpriteToClients（ISPaintAction.lua:76）
+        spriteIds = {},     -- 圖塊名 → 被 IsoSprite.setSpriteID 改過的編號（沒有＝"id:圖塊名"）；存檔寫的是編號
+        gameSprites = {},   -- 遊戲那份「編號→圖」表另外登的：編號 → 圖塊名
     }
 end
 -- 除錯選項：沒有這個名字回 false（DebugOptions.getBoolean，DebugOptions.java:363-365）
@@ -165,11 +168,16 @@ MapObjects = {
     end,
 }
 local function onLoad(name, priority) return (W.onLoadSprite[name] or {})[priority or 5] end
-local function loadSprite(o)
-    local cbs, ps = W.onLoadSprite[o:getSprite():getName()] or {}, {}
+local function loadSprite(o)   -- 物件被換掉或圖名變了就停（:206-211）
+    local name = o:getSprite():getName()
+    if not name then return end
+    local cbs, ps = W.onLoadSprite[name] or {}, {}
     for p in pairs(cbs) do ps[#ps + 1] = p end
     table.sort(ps, function(a, b) return a > b end)
-    for _, p in ipairs(ps) do cbs[p](o) end
+    for _, p in ipairs(ps) do
+        cbs[p](o)
+        if o:getObjectIndex() == -1 or o:getSprite():getName() ~= name then break end
+    end
 end
 
 local Square = {}
@@ -190,6 +198,7 @@ function Square:getZ() return self._z end
 function Square:IsOnScreen() return self._off ~= true end   -- IsoGridSquare.java:7835-7868；情境用 _off 把一格移出畫面
 function Square:getObjects() return javaList(self._objects) end
 function Square:getSpecialObjects()   -- 門屬於 special objects（IsoGridSquare.java:9251；雙開門重建時也加進這裡 IsoDoor.java:2738-2741）
+    if self._special then return javaList(self._special) end   -- saveLoad 讀回來的格子：和 getObjects 各自一份的清單，照引擎
     local list = {}
     for _, o in ipairs(self._objects) do
         if instanceof(o, "IsoDoor") or instanceof(o, "IsoThumpable") then list[#list + 1] = o end
@@ -536,12 +545,21 @@ function Base:getObjectIndex()
     for i, o in ipairs(sq._objects) do if o == self then return i - 1 end end
     return -1
 end
+function Base:getSpecialObjectIndex()
+    for i, o in ipairs(self._square and self._square:getSpecialObjects()._raw or {}) do if o == self then return i - 1 end end
+    return -1
+end
 function Base:sync() if self.syncIsoObject then self:syncIsoObject(false) else syncView(self) end end   -- IsoObject.java:887-889
-function Base:setLockedByKey(b)   -- server 上不 sync（D:1832-1847、T:2445-2460）
+function Base:setLockedByKey(b, doSync)   -- server 上不 sync（D:1832-1847、T:2445-2460）
     local changed = b ~= self._lockedByKey
     self._lockedByKey, self._locked = b, b
-    if changed and not isServer() then syncView(self) end
+    if changed and doSync ~= false and not isServer() then syncView(self) end
 end
+function Base:setModData(t) self._modData = t end
+function Base:getName() return self._name end
+function Base:setName(n) self._name = n end
+function Base:addToWorld() self._inWorld = true end
+function Base:removeFromWorld() self._inWorld = false end
 function Base:getSprite() return self._spriteObj end
 function Base:isAnimating() return self._animating == true end
 function Base:setAnimating(b) self._animating = b end
@@ -571,10 +589,12 @@ end
 local function removeObj(o)
     fire("OnObjectAboutToBeRemoved", o)
     local sq = o._square
-    for i, x in ipairs(sq._objects) do
-        if x == o then
-            table.remove(sq._objects, i)
-            break
+    for _, list in ipairs({ sq._objects, sq._special or {} }) do
+        for i, x in ipairs(list) do
+            if x == o then
+                table.remove(list, i)
+                break
+            end
         end
     end
     o._square = nil
@@ -585,6 +605,7 @@ function Square:AddSpecialObject(o, idx)
     else
         self._objects[#self._objects + 1] = o
     end
+    if self._special then self._special[#self._special + 1] = o end
     o._square = self
 end
 -- 單參數＝safelyRemove（chunk 已載入時，IsoGridSquare.java:5700-5703）：sprite 有 GarageDoor 的走車庫門鏈（這裡的用法只有自己）；
@@ -612,6 +633,7 @@ function Square:transmitRemoveItemFromSquare(o, safelyRemove)
     end
 end
 function Square:RecalcAllWithNeighbours() end
+function Square:RecalcProperties() end
 function Square:setSquareChanged()   -- IsoGridSquare.java:4719-4724（這裡只模擬室內判定那段；尋路通知記在 W.pathChanged）
     W.pathChanged = W.pathChanged or {}
     W.pathChanged[self] = true
@@ -636,15 +658,35 @@ end
 local Sprite = {}
 Sprite.__index = Sprite
 function Sprite:getName() return self._name end
+function Sprite:getID() return self._id or W.spriteIds[self._name] or "id:" .. self._name end
+function Sprite:getProperties()   -- 圖塊屬性：只有 GarageDoor（關著 1-3、開著 4-6），其餘設了不記
+    local prefix, i = string.match(self._name, "^(.-)_(%d+)$")
+    local k, open = garageProps(prefix, tonumber(i))
+    return {
+        get = function(_, key) return key == "GarageDoor" and k and tostring(open and k + 3 or k) or nil end,
+        set = function() end,
+    }
+end
+-- 圖塊管理員（IsoSpriteManager.java:78-94）：instance 是遊戲那份。setSpriteID 只在傳進來的那份登過這張圖的編號時才改，
+-- 連帶改那份的「編號→圖」表（IsoSprite.java:187-193）：對 instance 做會讓舊編號查不到，記進 W.brokenTable
+IsoSpriteManager = {
+    new = function() return { _ids = {}, AddSprite = function(self, _, id) self._ids[id] = true end } end,
+    instance = { AddSprite = function(_, name, id) W.gameSprites[id] = name end },
+}
+IsoSprite = { setSpriteID = function(manager, id, spr)
+    if manager == IsoSpriteManager.instance then W.brokenTable = true end
+    if not (manager._ids and manager._ids[spr:getID()]) then return end
+    manager._ids[spr:getID()], manager._ids[id] = nil, true
+    W.spriteIds[spr._name] = id
+end }
 local function namedSprite(name) return setmetatable({ _name = name }, Sprite) end
 local function barrierSprite(i) return namedSprite("MinidoracatKnoxPass_barrier_" .. i) end
 function getSprite(name) return namedSprite(name) end
 
--- 門柱讀頭模型：IsoObject(cell, square, spriteName)（IsoObject.java:333-338）是普通物件、沒有 modData；
+-- 門柱讀頭模型：IsoObject(cell, square, spriteName)（IsoObject.java:333-338）是普通物件；
 -- transmitCompleteItemToClients 只在伺服器送 AddItemToMap（:4593-4600）
 local Prop = setmetatable({}, { __index = Base })
 Prop.__index = Prop
-function Prop:hasModData() return false end
 function Prop:transmitCompleteItemToClients() if isServer() then W.postTx = W.postTx + 1 end end
 IsoObject = {
     new = function(_, _sq, name)
@@ -1005,14 +1047,17 @@ IsoDoor = {
         return o
     end,
     -- IsoDoor(cell, sq, IsoSprite, north)（D:610-626）：不加進格子（呼叫端 AddSpecialObject）；GarageDoor 的開關 sprite 差 8。
-    -- 建構子照沙盒 lockedHouses 可能上鎖（D:641-661），這裡一律鎖上，證明 MOD 有解；health 預設 500（D:629-630）
-    new = function(_, _sq, sprite, north)
+    -- 建構子照沙盒 lockedHouses 可能上鎖（D:641-661），這裡一律鎖上，證明 MOD 有解；health 預設 500（D:629-630）。
+    -- 給圖塊名的那一版（D:664-709）不上鎖
+    new = function(_, sq, sprite, north)
+        local named = type(sprite) == "string"
+        if named then sprite = getSprite(sprite) end
         local prefix, i = string.match(sprite:getName(), "^(.-)_(%d+)$")
         i = tonumber(i)
         local gd, open = garageProps(prefix, i)
         local closed = open and i - 8 or i
         local d = new("IsoDoor", Door, {
-            _open = open, _locked = true, _lockedByKey = true, _keyId = -1, _modData = {}, _north = north,
+            _open = open, _locked = not named, _lockedByKey = not named, _keyId = -1, _modData = {}, _north = north, _square = sq,
             _obstructed = false, _view = { modData = {} }, _spriteObj = sprite, _garage = gd, _health = 500,
             _closedName = prefix .. "_" .. closed, _openName = prefix .. "_" .. (closed + 8),
         })
@@ -9244,6 +9289,242 @@ function scenarioFence()
     clean(sFrom, "圍欄（sp）")
 end
 
+-- 單人移除本 MOD 再裝回來（server/SaveAs.lua）。saveLoad＝存檔、離開、再讀：寫的是 sprite 的編號，讀回來照遊戲那份「編號→圖」表找
+-- （IsoObject.save／load、IsoDoor.java:744-797）；withMod=false 時本 MOD 的圖塊與回呼都不在，找不到的圖變成沒有名稱、編號 20000000。
+-- 門的關、開圖有一張是 null 就存不了檔，回 false
+function scenarioSaveAs()
+    out("情境：單人移除 MOD 再裝回來，門片存成原版車庫門")
+    local whites   -- 讀回來時是原版白門的那些物件
+    local function enter() fire("OnLoadedTileDefinitions", IsoSpriteManager.instance) end
+    local function saveLoad(withMod)
+        local files, all = {}, {}
+        for _, sq in pairs(W.squares) do all[#all + 1] = sq end
+        table.sort(all, function(a, b)
+            if a._x ~= b._x then return a._x < b._x end
+            if a._y ~= b._y then return a._y < b._y end
+            return a._z < b._z
+        end)
+        for _, sq in ipairs(all) do
+            local recs = {}
+            for i, o in ipairs(sq._objects) do
+                if instanceof(o, "IsoDoor") and not (o._closedName and o._openName) then return false end
+                local rec = { o = o, id = o:getSprite():getID(), md = persist(o._modData) }
+                if o._closedName then
+                    rec.closed, rec.open = getSprite(o._closedName):getID(), getSprite(o._openName):getID()
+                end
+                recs[i] = rec
+            end
+            files[sq] = recs
+        end
+        if withMod then
+            restart()
+            W.spriteIds, W.gameSprites = {}, {}
+            enter()
+        end
+        local function nameOf(id)
+            if withMod and W.gameSprites[id] then return W.gameSprites[id] end
+            local name = type(id) == "string" and string.match(id, "^id:(.+)$") or nil
+            return name and (withMod or not string.find(name, "^MinidoracatKnoxPass")) and name or nil
+        end
+        whites = {}
+        for sq, recs in pairs(files) do
+            sq._objects, sq._special = {}, {}
+            for i, rec in ipairs(recs) do
+                local n, name = {}, nameOf(rec.id)
+                for k, v in pairs(rec.o) do n[k] = v end
+                rec.o._square = nil
+                n._smName, n._animating, n._rawOpen, n._inWorld = nil, false, nil, true
+                n._modData, n._square = rec.md, sq
+                n._spriteObj = name and getSprite(name) or setmetatable({ _id = 20000000 }, Sprite)
+                local class = instanceof(rec.o, "IsoDoor") and "IsoDoor" or instanceof(rec.o, "IsoThumpable") and "IsoThumpable" or "IsoObject"
+                new(class, getmetatable(rec.o), n)
+                if rec.closed then
+                    n._closedName, n._openName = nameOf(rec.closed), nameOf(rec.open)
+                    local prefix, idx = string.match(n._closedName or "", "^(.-)_(%d+)$")
+                    n._garage = garageProps(prefix, tonumber(idx))
+                    if string.find(name or "", "^walls_garage_01_") then whites[#whites + 1] = n end
+                end
+                sq._objects[i] = n
+                if class ~= "IsoObject" then sq._special[#sq._special + 1] = n end
+            end
+        end
+        if withMod then
+            for _, sq in ipairs(all) do
+                local snapshot = { table.unpack(sq._objects) }
+                for _, o in ipairs(snapshot) do loadSprite(o) end
+            end
+        end
+        return true
+    end
+    -- 全世界的樣子：每格每個物件的圖塊名（依序），門再加狀態
+    local function picture(noNames)
+        local rows = {}
+        for k, sq in pairs(W.squares) do
+            for i, o in ipairs(sq._objects) do
+                local row = k .. "#" .. i .. " " .. (noNames and "" or tostring(o:getSprite():getName()))
+                if instanceof(o, "IsoDoor") then
+                    row = row .. string.format(" open=%s locked=%s byKey=%s hp=%s key=%s name=%s idx=%d sp=%d", tostring(o._open),
+                        tostring(o._locked), tostring(o._lockedByKey), tostring(o._health), tostring(o._keyId), tostring(o._name),
+                        IsoDoor.getGarageDoorIndex(o), o:getSpecialObjectIndex())
+                end
+                rows[#rows + 1] = row
+            end
+        end
+        table.sort(rows)
+        return table.concat(rows, "\n")
+    end
+
+    -- 伺服器與 MP 客戶端：圖塊編號會進封包，完全不動
+    for _, mode in ipairs({ "server", "client" }) do
+        freshWorld(mode)
+        enter()
+        local o = IsoDoor.new(nil, nil, "MinidoracatKnoxPass_barrier_0", true)
+        KP.SaveAs.keep(o)
+        check(next(W.spriteIds) == nil and next(W.gameSprites) == nil and onLoad("walls_garage_01_51", 4) == nil
+            and onLoad("MinidoracatKnoxPassLost", 4) == nil and onLoad("MinidoracatKnoxPass_barrier_0", 4) == nil
+            and next(o._modData) == nil, mode .. "：不換圖塊編號、不掛載入回呼、不寫記名")
+    end
+
+    freshWorld("sp")
+    local from = #logLines + 1
+    enter()
+    -- 每一張門片圖：報的編號是原版白門同方向、同一片、同開關的那張；兩端與佔位圖不動；遊戲那份表沒被改（舊編號仍查得到圖）
+    local lanes, bad = 0, 0
+    local function tile(ts, i)
+        local prefix, name = ts, ts .. "_" .. i
+        local k, open = garageProps(prefix, i)
+        local id = getSprite(name):getID()
+        if not k then
+            if id ~= "id:" .. name then bad = bad + 1 end
+            return
+        end
+        lanes = lanes + 1
+        local mg = KP.modelGateOf(name)
+        local north
+        if mg then north = mg.face == "N" or mg.face == "S" else north = i % 8 < 3 end
+        if id ~= "id:walls_garage_01_" .. ((north and 51 or 48) + k - 1 + (open and 8 or 0)) then bad = bad + 1 end
+    end
+    for i = 0, 255 do tile("MinidoracatKnoxPass_barrier", i) end
+    for ts, def in pairs(KP.MODEL_GATES) do
+        for i = 0, #def.widths * #def.faces * 64 - 1 do tile(ts, i) end
+    end
+    check(bad == 0 and lanes > 3000 and not W.brokenTable, "單人：全部門片圖（" .. lanes .. " 張）存成原版白色車庫門同方向、同一片、同開關的編號；"
+        .. "其他圖塊與遊戲的編號表不動")
+
+    local me = newPlayer("me", 101, 103)
+    W.locals = { me }
+    local arm = buildBarrier(100, 100, "N", me)
+    local armE = buildBarrier(110, 100, "E", me)
+    local gw = buildModelGate("MinidoracatKnoxPass_gate_b", 0, 6, "N", true, 120, 100, me)
+    local sl = buildModelGate("MinidoracatKnoxPass_slide1_a6r", 0, 6, "N", true, 140, 100, me, "R")
+    step()
+    local vanilla = makeGarage(160, 100)
+    for _, p in ipairs(vanilla.pieces) do
+        local o = IsoDoor.new(nil, nil, "walls_garage_01_" .. (50 + IsoDoor.getGarageDoorIndex(p)), true)
+        local sq = p._square
+        removeObj(p)
+        sq:AddSpecialObject(o)
+    end
+    local byBuilder = IsoDoor.new(nil, nil, "MinidoracatKnoxPass_gate_c_1", true)   -- Builder 直接放的門片：只有它自己的記名
+    byBuilder._modData.builderEntry = "MinidoracatKnoxPass_gate_c_9"
+    square(170, 100, 0):AddSpecialObject(byBuilder)
+    loadSprite(byBuilder)   -- 載入過一次：二樓牆照樣補上
+    byBuilder._modData.KnoxPassTile = nil
+    -- 狀態各不相同；同一格還有別的物件，換回來順序不能變
+    square(101, 100, 0):AddTileObject(IsoObject.new(nil, nil, "floors_exterior_natural_01_8"))
+    makePiece("IsoThumpable", 102, 100, true, 0)._spriteObj = getSprite("carpentry_01_16")
+    arm[1]._health, arm[1]._keyId, arm[1]._locked, arm[1]._lockedByKey, arm[1]._name = 777, 555, true, false, "side gate"
+    arm[2]._health, arm[2]._locked, arm[2]._lockedByKey = 99999, true, true
+    gw.lanes[3]:ToggleDoor(me)
+    armE[84]._modData.other = { deep = "kept" }
+    runMs(4500)
+    local before = picture()
+    check(gw.lanes[1]:IsOpen(), "預備：大門開著存檔")
+
+    -- 裝著 MOD 存檔再讀
+    check(saveLoad(true) == true and #whites == 22, "存檔再讀：四座門的 18 片、Builder 放的 1 片、原版車庫門 3 片讀進來都是原版白門")
+    local leaked, swapped = 0, 0
+    for _, w in ipairs(whites) do
+        if w._smName then leaked = leaked + 1 end
+        if w:getObjectIndex() == -1 then swapped = swapped + 1 end
+    end
+    check(picture() == before and swapped == #whites - 3, "載入時原位換回：圖、開關、鎖、鑰匙、耐久、名字、同格順序都和存檔前一樣")
+    check(leaked == 0, "逐片換回途中，模型沒有掛到還沒換回的白門上")
+    local deep
+    for _, sq in pairs(W.squares) do
+        for _, o in ipairs(sq._objects) do if o._modData.other then deep = o._modData.other.deep end end
+    end
+    check(deep == "kept", "門片的 modData（含別的 MOD 寫的）照搬")
+    step()
+    runMs(1500)
+    check(picture() == before, "換回後照常跑：沒有把閘門當成被拆，二樓牆與標記不增不減")
+    local host, extra = 0, 0
+    for x = 121, 126 do
+        for _, o in ipairs(square(x, 100, 0)._objects) do
+            if o._smName then if x == 123 or x == 124 then host = host + 1 else extra = extra + 1 end end
+        end
+    end
+    check(host == 1 and extra == 0, "大門模型只掛在中間那一片")
+
+    -- 拿掉 MOD：存檔讀檔兩次，中間把門關上、鎖打開
+    check(saveLoad(false) == true, "拿掉 MOD：讀進來")
+    local nameless, garage = 0, 0
+    for _, sq in pairs(W.squares) do
+        for _, o in ipairs(sq._objects) do
+            if instanceof(o, "IsoDoor") then
+                if string.find(o:getSprite():getName() or "", "^walls_garage_01_") and IsoDoor.getGarageDoorIndex(o) >= 1 then garage = garage + 1 end
+            elseif o:getSprite():getName() == nil then nameless = nameless + 1 end
+        end
+    end
+    check(garage == #whites and nameless > 0, "沒有 MOD：每一片都是有圖、編好號的原版白色車庫門；只有兩端、標記、二樓牆沒有圖")
+    local g3
+    for _, o in ipairs(square(123, 100, 0)._objects) do if instanceof(o, "IsoDoor") then g3 = o end end
+    g3:ToggleDoor(me)
+    check(not g3:IsOpen(), "沒有 MOD：白門關得起來")
+    check(saveLoad(false) == true, "沒有 MOD：再存一次，不丟例外")
+    check(saveLoad(true) == true, "裝回 MOD：讀進來")
+    local after = picture()
+    gw = {}
+    for x = 121, 126 do
+        for _, o in ipairs(square(x, 100, 0)._objects) do if instanceof(o, "IsoDoor") then gw[#gw + 1] = o end end
+    end
+    check(#gw == 6 and not gw[1]:IsOpen() and not gw[6]:IsOpen() and KP.modelGate(gw[1]) ~= nil, "沒有 MOD 時關上的門，裝回來是關著的閘門")
+    gw[1]:ToggleDoor(me)
+    check(picture() == before, "裝回 MOD：門片、機箱、門柱、標記、二樓牆全部變回原來的圖，其餘狀態不變")
+    local kept = 0
+    for _, sq in pairs(W.squares) do
+        for _, o in ipairs(sq._objects) do
+            local name = o:getSprite():getName()
+            if instanceof(o, "IsoThumpable") and string.find(name, "^MinidoracatKnoxPass")
+                and not (o._removedComponents and o._removedComponents.SpriteConfig) then kept = kept + 1 end
+        end
+    end
+    check(kept == 0 and after ~= before, "兩端的圖遺失過：腳本已經不見的多格建築元件拿掉，不會每次載入都記錯誤")
+    runMs(1500)
+    check(picture() == before, "裝回後照常跑，不增不減")
+
+    -- 更新前蓋的：存檔裡是舊編號、沒有記名
+    for _, sq in pairs(W.squares) do for _, o in ipairs(sq._objects) do o._modData.KnoxPassTile = nil end end
+    W.spriteIds = {}
+    check(saveLoad(true) == true and picture() == before, "更新前的存檔：照舊編號讀得到，圖不變")
+    check(saveLoad(true) == true and #whites == 22 and picture() == before, "更新後第一次載入就補記名：下次存成原版編號，仍換得回來")
+
+    -- 認錯門：方向或第幾片對不上、記名不是門片，留著原版白門
+    local w1 = IsoDoor.new(nil, nil, "walls_garage_01_51", true)
+    w1._modData.KnoxPassTile = "MinidoracatKnoxPass_barrier_3"    -- 西向的圖
+    local w2 = IsoDoor.new(nil, nil, "walls_garage_01_51", true)
+    w2._modData.KnoxPassTile = "MinidoracatKnoxPass_barrier_1"    -- 第 2 片
+    local w3 = IsoDoor.new(nil, nil, "walls_garage_01_48", false)
+    w3._modData.KnoxPassTile = "MinidoracatKnoxPass_barrier_6"    -- 機箱
+    for i, o in ipairs({ w1, w2, w3 }) do
+        square(300 + i * 5, 100, 0):AddSpecialObject(o)
+        loadSprite(o)
+    end
+    check(w1:getObjectIndex() == 0 and w2:getObjectIndex() == 0 and w3:getObjectIndex() == 0,
+        "記名和門對不上（方向、第幾片、不是門片）：不換")
+    clean(from, "移除 MOD 的存檔")
+end
+
 -- 清單直接放進 for：主程式的 local 已到 Lua 的 200 個上限
 for _, t in ipairs({
     scenarioParts, scenarioDock, scenarioDetection, scenarioAutoClose, scenarioLocks, scenarioCommands,
@@ -9258,7 +9539,7 @@ for _, t in ipairs({
     scenarioFlash,
     scenarioDismantle,
     scenarioBattery, scenarioModDataTrust,
-    scenarioFence,
+    scenarioFence, scenarioSaveAs,
     function()
         out("情境：原登入名與逐門舊帳本")
         local function buildOK(p, tile)
