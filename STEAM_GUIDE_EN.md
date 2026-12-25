@@ -440,7 +440,15 @@ Check that:
 [list]
 [*] Take car batteries out of the readers first: right-click the gate → Knox Pass → "Remove car battery". You can't get them back once the mod is gone.
 [*] Turn off "Knox Pass Lock" on every locked gate, or take its reader back; otherwise the gate stays locked after removal and can only be broken down unless someone has its original key. Take the reader back from gates set to Indestructible too, so they get their normal durability back; otherwise they stay unbreakable after removal. Untick "Counts as indoors" or take the reader back as well; otherwise a vanilla garage door may keep counting as wall while open after removal.
-[*] Also dismantle Knox Pass barriers, roll-up doors and gates, as they may not display or work after removal. Fences simply disappear after removal: they can't be seen and no longer block anyone; dismantle them first if you want the materials back.
+[*] [b]Dismantle Knox Pass boom barriers, double boom barriers, two-story roll-up doors, two-story gates and sliding gates too[/b] (one-story roll-up garage doors aren't affected). If you remove the mod with them still standing:
+[list]
+[*] [b]0.16.0 and earlier[/b]: the map around them can no longer be saved. Items you leave near the gate are gone the next time you load, and items you took from a container there come back as a second copy. Other places nearby and the last bit of progress may not be saved either. The game shows no warning.
+[*] [b]Later versions[/b]: they turn into vanilla white garage doors and the area saves normally. Unlocked ones still open and close; locked ones stay locked. The cabinets and pillars at the ends can't be seen but still block the way.
+[*] [b]After updating, before removing[/b]: back up your save, walk up to every gate, then quit the game normally so it saves. Gates you haven't visited still behave as in the first case.
+[*] [b]Already removed it and items keep disappearing[/b]: put the mod back and the gates still standing get their look and functions back. Dismantle them, save, then remove the mod. Items already lost can't be recovered.
+[*] [b]Moving a single-player save to multiplayer, or going back to 0.16.0 or earlier[/b]: the gates turn into white garage doors as well, so dismantle them first.
+[/list]
+[*] Fences can't be seen after removal, and putting the mod back doesn't restore them. Dismantle them first; you also get the materials back.
 [*] Take sensor modules out of Map Watches too; after removal they can't be taken out and keep the slot taken.
 [*] Tags in cars and all other Knox Pass items disappear.
 [/list]
