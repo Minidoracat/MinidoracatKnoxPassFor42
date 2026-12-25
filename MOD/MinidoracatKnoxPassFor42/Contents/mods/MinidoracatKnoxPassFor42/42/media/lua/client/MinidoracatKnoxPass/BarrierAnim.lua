@@ -183,12 +183,13 @@ local function align(host)
 end
 
 -- 沿車庫門鏈從錨點走到掛模型那片並開始追（已在追就只更新錨點）；那一格還沒載入（跨 chunk）回 false，每秒再找。
--- 單人載入途中鏈上可能還有白色車庫門（server/SaveAs.lua 逐片換回）：那片馬上會被換掉，不掛，換回時它自己再進來
+-- 單人載入途中，鏈上可能還有帶記名的白色車庫門（server/SaveAs.lua 逐片換回）：那片馬上會被換掉，不掛，換回時它自己再進來
 local function resolve(anchor)
     local g = gateOf(anchor)
     local host = anchor
     for _ = 2, KP.hostLane(g.width) do host = host and IsoDoor.getGarageDoorNext(host) end
-    if not (KP.barrierIndex(host) or KP.modelGate(host)) then return false end
+    if not host then return false end
+    if host:hasModData() and host:getModData().KnoxPassTile and not (KP.barrierIndex(host) or KP.modelGate(host)) then return false end
     anchors[anchor] = host
     align(host)
     local s = tracked[host]

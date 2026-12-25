@@ -662,7 +662,7 @@ if not isClient() then
         if x then upperAdd[#upperAdd + 1] = { x, y, z, north, trans } end
     end
     MapObjects.OnLoadWithSprite(pieces, needUpper, 6)
-    -- SaveAs.lua 在載入途中把物件換回閘門的圖：引擎照載入時的圖名呼叫回呼，不會補叫，這裡接上
+    -- SaveAs.lua 在載入途中把白門換回閘門的門片：引擎照載入時的圖名呼叫回呼，不會補叫，這裡接上
     function B.restored(obj)
         needUpper(obj)
         KP.BarrierAnim.track(obj)

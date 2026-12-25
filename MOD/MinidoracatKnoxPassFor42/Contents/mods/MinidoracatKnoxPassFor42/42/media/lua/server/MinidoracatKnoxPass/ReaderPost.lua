@@ -228,6 +228,7 @@ local function anySquare(chunk)
         end
     end
 end
+R.anySquare = anySquare
 
 -- LoadChunk：伺服器與 SP 每載入一個 chunk 觸發一次，在這個 chunk 的物件都 addToWorld 之後（IsoChunk.java:3694-3968；
 -- 伺服器一次載入 64×64 格、逐 chunk 呼叫，ServerMap.java:963-969）。有讀頭大門的錨點就叫醒掃描（Sensor.lua S.wake），

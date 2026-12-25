@@ -1,12 +1,14 @@
 -- 單人：沒先拆閘門就移除本 MOD，地圖照樣存得了檔；裝回來閘門變回原樣。
 -- 問題：IsoDoor 讀檔照編號查開、關兩張圖（IsoDoor.java:752-753），MOD 不在就是 null，存檔直接讀 closedSprite.id 丟例外
 -- （:774-775）：那個區塊從此寫不進去，離開遊戲時排在它後面的區塊、時間與玩家也沒存（gate-uninstall-sp 修前實測）。
--- 一、門片的圖在存檔裡改報原版白色車庫門同一片的編號（tilesOf）。沒有本 MOD 時讀到的是看得見、開得了、存得了檔的
+-- 一、門片的圖在存檔裡改報原版白色車庫門同一片的編號（下面的 OnLoadedTileDefinitions）。沒有本 MOD 時讀到的是看得見、開得了、存得了檔的
 --     白色車庫門。
 -- 二、物件的 modData 記下自己的圖塊名（S.keep）；載入時帶記名的白門原位換回本 MOD 的門片（putBack）。
 -- 三、機箱、門柱、收納段標記、二樓牆、讀頭不是 IsoDoor，沒有圖也存得了檔，編號不改（改了會讓多格建築元件在載入時認不出自己，
---     SpriteConfig.java:51-71）。沒有本 MOD 時存過一次，它們的編號就變成引擎的預設值，圖再也找不回來；給那個編號登一張圖，
---     載入時才有名稱觸發回呼，照記名換回（repair）。
+--     SpriteConfig.java:51-71）。沒有本 MOD 時存過一次，它們就變成沒有圖名的物件，引擎的載入回呼叫不到
+--     （Lua/MapObjects.java:195-197）；所以另外在世界的 ModData 記下它們在哪幾格，區塊載入時只看那幾格，照記名換回（visit）。
+--     不能替引擎給它們的預設編號 20000000 登一張圖：別的物件也用那個編號，存的是自己的圖名（IsoObject.java:1370-1373），
+--     登了它們就拿不到自己的圖。
 -- 只在單人：伺服器開過的存檔本來就不能移除 MOD，圖塊編號又會進多人封包（IsoObject.java:4484、4587、4695）。
 -- MP client 也會載入本檔：S.keep 什麼都不做，其餘不掛。
 require "MinidoracatKnoxPass/Core"
@@ -17,7 +19,7 @@ KP.SaveAs = S
 
 local KEY = "KnoxPassTile"                       -- modData：這個物件的圖塊名（門片記關著的那張）
 local WHITE = "walls_garage_01_"                 -- 西向第 1 片 48、北向第 1 片 51，開著＋8（同 Barrier.lua ROLL_STYLES）
-local LOST, LOST_ID = "MinidoracatKnoxPassLost", 20000000   -- 引擎給沒有圖的物件的編號（IsoSprite.java:128-129）
+local PLACES = "MinidoracatKnoxPassTiles"        -- 世界的 ModData："chunkX,chunkY" → { "x,y,z" → { x, y, z } }，不是門片的物件在哪幾格
 local SLOT = KP.GATE_SLOT
 local active = not isClient() and not isServer()
 
@@ -37,22 +39,32 @@ local function lane(name)
     return k % 3 + 1, k < 3, rel >= 8, KP.BARRIER_TILESET .. "_" .. (i - rel + k)
 end
 
+local function chunkOf(sq) return math.floor(sq:getX() / 8) .. "," .. math.floor(sq:getY() / 8) end
+
+local function remember(obj)
+    local sq = obj:getSquare()
+    local x, y, z, c = sq:getX(), sq:getY(), sq:getZ(), chunkOf(sq)
+    local places = ModData.getOrCreate(PLACES)
+    places[c] = places[c] or {}
+    places[c][x .. "," .. y .. "," .. z] = { x, y, z }
+end
+
 -- 記下物件自己的圖塊名。建造時與載入時（更新前蓋的）都要記：沒記到的門片下次讀檔就是一扇白色車庫門
 function S.keep(obj)
     if not active then return end
     local name = obj:getSprite():getName()
     local _, _, _, closed = lane(name)
     obj:getModData()[KEY] = closed or name
+    if not closed then remember(obj) end
 end
 if not active then return end
 
--- 圖變了：格子屬性、碰撞、尋路重算，畫面重畫（64＋128＝物件增減，連切牆資料一起，FBORenderChunk.java:42-43）
-local function settle(obj)
+-- 圖變了：格子屬性、碰撞重算，畫面重畫（64＋128＝物件增減，連切牆資料一起，FBORenderChunk.java:42-43）
+local function redraw(obj)
     local sq = obj:getSquare()
     sq:RecalcProperties()
     sq:RecalcAllWithNeighbours(true)
     obj:invalidateRenderChunkLevel(192)
-    KP.Barrier.restored(obj)
 end
 
 -- 載入時的白門：有記名、方向與第幾片都對得上，就原位換成本 MOD 的門片。closedSprite 沒有設定的方法，只能換一個新的物件；
@@ -75,22 +87,51 @@ local function putBack(old)
     new:setHealth(old:getHealth())
     new:setModData(md)
     new:setName(old:getName())
+    new:setAttachedAnimSprite(old:getAttachedAnimSprite())   -- 掛在門上的圖（別的 MOD）
+    new:setCustomColor(old:getCustomColor())
     old:removeFromWorld()
     sq:getObjects():set(i, new)
     sq:getSpecialObjects():set(j, new)
     new:addToWorld()
-    settle(new)
+    redraw(new)
+    KP.Barrier.restored(new)
 end
 
--- 載入時圖已經遺失的物件：有記名就換回來。多格建築元件的腳本在沒有本 MOD 時也遺失了，留著每次載入都記錯誤
--- （SpriteConfig.java:300-316），拿掉；閘門的一端本來就不靠它（整座的物件由 Barrier.lua B.parts 找）
-local function repair(obj)
-    local tile = obj:hasModData() and obj:getModData()[KEY]
-    if not tile then return end
-    obj:setSpriteFromName(tile)
-    GameEntityFactory.RemoveComponentType(obj, ComponentType.SpriteConfig)
-    settle(obj)
+-- 記過位置的一格：有記名卻沒有圖名的物件換回來，再照引擎載入一格的做法把回呼叫一遍（補牆、清孤兒、對齊讀頭、記名都在那裡）。
+-- 多格建築元件的腳本在沒有本 MOD 時也遺失了，留著每次載入都記錯誤（SpriteConfig.java:295-310），拿掉；閘門的一端本來就不靠它
+-- （整座的物件由 Barrier.lua B.parts 找）。這時區塊已經登記過尋路與室內判定，要通知它們（Gates.lua setGarageOpen 同一套）
+local function visit(x, y, z)
+    local sq = getCell():getGridSquare(x, y, z)
+    if not sq then return end
+    local objects, lost = sq:getObjects(), {}
+    for i = 0, objects:size() - 1 do
+        local o = objects:get(i)
+        if o:hasModData() and o:getModData()[KEY] then
+            remember(o)
+            if not o:getSprite():getName() then lost[#lost + 1] = o end
+        end
+    end
+    if #lost == 0 then return end
+    IsoRegions.setPreviousFlags(sq)
+    for _, o in ipairs(lost) do
+        o:setSpriteFromName(o:getModData()[KEY])
+        GameEntityFactory.RemoveComponentType(o, ComponentType.SpriteConfig)
+        redraw(o)
+    end
+    sq:setSquareChanged()
+    MapObjects.loadGridSquare(sq)
 end
+
+-- 一個區塊的格子每次載入重記一遍：已經拆掉的就不再記
+Events.LoadChunk.Add(function(chunk)
+    local sq = KP.ReaderPost.anySquare(chunk)
+    if not sq then return end
+    local places, c = ModData.getOrCreate(PLACES), chunkOf(sq)
+    local list = places[c]
+    if not list then return end
+    places[c] = nil
+    for _, p in pairs(list) do visit(p[1], p[2], p[3]) end
+end)
 
 -- 閘門自己的圖塊：門片（關與開）、兩端、收納段標記。二樓牆與讀頭由它們自己的載入回呼記名（Barrier.lua、ReaderPost.lua）
 local tiles = {}
@@ -125,7 +166,6 @@ Events.OnLoadedTileDefinitions.Add(function()
             n = n + 1
         end
     end
-    IsoSpriteManager.instance:AddSprite(LOST, LOST_ID)
     KP.log(string.format("single player: %d gate tiles saved as the white garage door (%d ms)", n, getTimestampMs() - t0))
 end)
 
@@ -135,6 +175,5 @@ for i = 48, 53 do
     whites[#whites + 1] = WHITE .. i
     whites[#whites + 1] = WHITE .. (i + 8)
 end
-MapObjects.OnLoadWithSprite(whites, putBack, 4)
-MapObjects.OnLoadWithSprite(LOST, repair, 4)
+MapObjects.OnLoadWithSprite(whites, putBack, 9)   -- 先於別的 MOD 對白色車庫門的處理（預設 5）；換掉後引擎就不再往下叫（:206-211）
 MapObjects.OnLoadWithSprite(tiles, S.keep, 4)
